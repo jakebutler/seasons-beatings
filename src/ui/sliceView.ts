@@ -1,0 +1,158 @@
+/**
+ * A campaign view as it stood at an earlier point of its own stored feed.
+ * Used by the replay (cursor moves through time) and by the paced fight
+ * screen (cursor trails the live feed by a beat or two). Nothing here invents
+ * data: every field is the stored value, or is left out when the feed does
+ * not say what it was at that moment.
+ */
+import { ROUND_TABLE } from "@/src/domain/rounds";
+import type { CampaignView, RuntimeFeedEvent } from "./types";
+
+function evidenceFromFeed(
+  full: CampaignView,
+  visibleFeed: readonly RuntimeFeedEvent[],
+): CampaignView["evidence"] {
+  const written = new Set<number>();
+  for (const e of visibleFeed) {
+    if (e.kind !== "evidence.written") continue;
+    // Evidence events are filed under their primitive's round.
+    if (e.round >= 1 && e.round <= 12) written.add(e.round);
+  }
+  return full.evidence.filter((row) => written.has(row.primitive));
+}
+
+/** The round attempt on screen: the newest `round.begun` of that round. */
+function attemptFromFeed(
+  visibleFeed: readonly RuntimeFeedEvent[],
+  round: number,
+): number | undefined {
+  for (let i = visibleFeed.length - 1; i >= 0; i--) {
+    const e = visibleFeed[i]!;
+    if (e.kind !== "round.begun" || e.round !== round) continue;
+    const attempt = e.data?.attempt;
+    return typeof attempt === "number" ? attempt : e.roundAttempt;
+  }
+  return undefined;
+}
+
+export function sliceView(
+  full: CampaignView,
+  visibleFeed: RuntimeFeedEvent[],
+  cursorAt: number,
+): CampaignView {
+  const maxRound =
+    visibleFeed.reduce((m, e) => Math.max(m, e.round), 0) || 1;
+  const useFullEvidence =
+    full.status === "completed" && visibleFeed.length === full.feed.length;
+  const hugSeen = visibleFeed.some((e) => e.kind === "hug.committed");
+
+  const jobs = (full.jobs ?? []).map((j) => {
+    if (j.startedAt != null && j.startedAt > cursorAt) {
+      return {
+        ...j,
+        status: "pending" as const,
+        startedAt: undefined,
+        endedAt: undefined,
+        attempts: 0,
+      };
+    }
+    if (j.endedAt != null && j.endedAt > cursorAt) {
+      return {
+        ...j,
+        status: "running" as const,
+        endedAt: undefined,
+      };
+    }
+    return j;
+  });
+
+  const roundsSeen = new Set(visibleFeed.map((e) => e.round));
+  const inputsVisible = (full.inputs ?? []).filter((row) =>
+    roundsSeen.has(row.round),
+  );
+
+  const releaseDone = jobs.some(
+    (j) => j.kind === "charge-release" && j.status === "done",
+  );
+  const inputs = inputsVisible.map((row) => {
+    if (row.kind !== "charge" || releaseDone) return row;
+    if (row.status === "superseded" || row.status === "applied") {
+      return { ...row, status: "accepted" as const };
+    }
+    return row;
+  });
+
+  const round = Math.min(Math.max(1, maxRound), 12);
+  const attempt = attemptFromFeed(visibleFeed, round) ?? full.attempt;
+  // Who stands in the ring is fixed per round. Their health and Mike's spirit
+  // at this moment are not in the stored feed, so a replay's HUD leaves them
+  // out until the slice reaches the end.
+  const def = ROUND_TABLE.find((r) => r.n === round);
+
+  return {
+    ...full,
+    status: hugSeen || useFullEvidence ? "completed" : "active",
+    round,
+    attempt,
+    mercy: attempt === 3,
+    opponent: def
+      ? { ...full.opponent, id: def.opponentId, name: def.opponentName }
+      : full.opponent,
+    control: hugSeen ? { type: "react" } : { type: "watch" },
+    feed: visibleFeed,
+    evidence: useFullEvidence
+      ? full.evidence
+      : evidenceFromFeed(full, visibleFeed),
+    jobs,
+    inputs,
+    finale: hugSeen ? full.finale : undefined,
+  };
+}
+
+const CONTROL_OPENERS = new Set([
+  "prompt.opened",
+  "window.opened",
+  "windup.opened",
+]);
+
+/**
+ * The seq of the event that opened the control the player can use right now
+ * (a prompt, a mash window or the alarm), or null. The paced screen jumps
+ * straight to it, because those controls run on the workflow's clock.
+ */
+export function liveControlSeq(full: CampaignView): number | null {
+  if (full.status !== "active") return null;
+  const type = full.control.type;
+  if (type !== "prompt" && type !== "mash" && type !== "cancel") return null;
+  let seq: number | null = null;
+  for (const e of full.feed) {
+    if (!CONTROL_OPENERS.has(e.kind) || e.round !== full.round) continue;
+    if (e.roundAttempt != null && e.roundAttempt !== full.attempt) continue;
+    if (seq == null || e.seq > seq) seq = e.seq;
+  }
+  return seq;
+}
+
+/**
+ * The live view with its feed held back to `shownSeq`. When nothing is held
+ * back it is the live view itself. While events are held back, the player's
+ * control stays live as long as the event that opened it is on screen.
+ */
+export function presentView(full: CampaignView, shownSeq: number): CampaignView {
+  const maxSeq = full.feed.reduce((m, e) => Math.max(m, e.seq), 0);
+  if (shownSeq >= maxSeq) return full;
+  if (full.status === "abandoned") return full;
+
+  const visible = full.feed.filter((e) => e.seq <= shownSeq);
+  const cursorAt = visible.reduce((m, e) => Math.max(m, e.at), 0);
+  const sliced = sliceView(full, visible, cursorAt);
+  const opener = liveControlSeq(full);
+  const controlOnScreen =
+    opener != null && opener <= shownSeq && sliced.round === full.round;
+  return {
+    ...sliced,
+    // A live fight has live meters even while a few events are held back.
+    spirit: full.spirit,
+    control: controlOnScreen ? full.control : sliced.control,
+  };
+}

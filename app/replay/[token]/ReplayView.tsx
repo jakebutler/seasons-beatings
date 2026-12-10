@@ -10,98 +10,14 @@ import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
-import { ROUND_TABLE } from "@/src/domain/rounds";
-import type { CampaignView, RuntimeFeedEvent } from "@/src/ui/types";
+import { sliceView } from "@/src/ui/sliceView";
+import type { CampaignView } from "@/src/ui/types";
 
 type Props = {
   featuredToken?: string | null;
 };
 
 type Bounds = { start: number; end: number };
-
-function evidenceFromFeed(
-  full: CampaignView,
-  visibleFeed: RuntimeFeedEvent[],
-): CampaignView["evidence"] {
-  const written = new Set<number>();
-  for (const e of visibleFeed) {
-    if (e.kind !== "evidence.written") continue;
-    // Evidence events are filed under their primitive's round.
-    if (e.round >= 1 && e.round <= 12) written.add(e.round);
-  }
-  return full.evidence.filter((row) => written.has(row.primitive));
-}
-
-function sliceView(
-  full: CampaignView,
-  visibleFeed: RuntimeFeedEvent[],
-  cursorAt: number,
-): CampaignView {
-  const maxRound =
-    visibleFeed.reduce((m, e) => Math.max(m, e.round), 0) || 1;
-  const useFullEvidence =
-    full.status === "completed" && visibleFeed.length === full.feed.length;
-  const hugSeen = visibleFeed.some((e) => e.kind === "hug.committed");
-
-  const jobs = (full.jobs ?? []).map((j) => {
-    if (j.startedAt != null && j.startedAt > cursorAt) {
-      return {
-        ...j,
-        status: "pending" as const,
-        startedAt: undefined,
-        endedAt: undefined,
-        attempts: 0,
-      };
-    }
-    if (j.endedAt != null && j.endedAt > cursorAt) {
-      return {
-        ...j,
-        status: "running" as const,
-        endedAt: undefined,
-      };
-    }
-    return j;
-  });
-
-  const roundsSeen = new Set(visibleFeed.map((e) => e.round));
-  const inputsVisible = (full.inputs ?? []).filter((row) =>
-    roundsSeen.has(row.round),
-  );
-
-  const releaseDone = jobs.some(
-    (j) => j.kind === "charge-release" && j.status === "done",
-  );
-  const inputs = inputsVisible.map((row) => {
-    if (row.kind !== "charge" || releaseDone) return row;
-    if (row.status === "superseded" || row.status === "applied") {
-      return { ...row, status: "accepted" as const };
-    }
-    return row;
-  });
-
-  const round = Math.min(Math.max(1, maxRound), 12);
-  // Who stands in the ring is fixed per round. Their health and Mike's spirit
-  // at this moment are not in the stored feed, so the HUD leaves them out
-  // until the slice reaches the end (see `meters` below).
-  const def = ROUND_TABLE.find((r) => r.n === round);
-
-  return {
-    ...full,
-    status: hugSeen || useFullEvidence ? "completed" : "active",
-    round,
-    opponent: def
-      ? { ...full.opponent, id: def.opponentId, name: def.opponentName }
-      : full.opponent,
-    control: hugSeen ? { type: "react" } : { type: "watch" },
-    feed: visibleFeed,
-    evidence: useFullEvidence
-      ? full.evidence
-      : evidenceFromFeed(full, visibleFeed),
-    jobs,
-    inputs,
-    finale: hugSeen ? full.finale : undefined,
-  };
-}
 
 function replayDateLabel(view: CampaignView): string {
   const at = view.huggedAt ?? view.createdAt ?? view.feed[0]?.at ?? 0;

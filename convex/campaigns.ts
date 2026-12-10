@@ -419,7 +419,7 @@ export const view = query({
         .query("runtimeEvents")
         .withIndex("by_campaign_seq", (q) => q.eq("campaignId", campaign._id))
         .order("desc")
-        .take(200)
+        .take(400)
     ).reverse();
 
     const evidenceRows = await ctx.db
