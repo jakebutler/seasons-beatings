@@ -38,6 +38,16 @@ The floor is 34 images. Everything else is a stretch.
 
 All 34 are drawn. Stretch, in order: a defeated pose per opponent (drawn for the eleven who are knocked out; S.A.N.T.A. is hugged, never knocked out, so he has none); round-specific extras (Carl's four clones, the Twins' two heads reacting separately, Snooze asleep: all drawn); two more arenas (Winter Circuit for rounds 1 to 4, Workshop for 5 to 8: not drawn).
 
+Twelve more poses were drawn for the title screen. They are extras: the fight stage never asks for them, so they are fetched by file stem, not through the pose list.
+
+| Set | Images | Count |
+|---|---|---|
+| Mike, from behind | `block` (high guard) and `dodge` (ducked under a swing) | 2 |
+| Attract-loop opponents | `attack` for Frank N. Checkpoint, Turbo Dasher, Mash Kraken and Batch Cassidy: the near glove thrown low and large at the camera | 4 |
+| Signature moves | Cole Hardstop `pound`, Don Delegato `delegate`, Flurry the Listener `telegraph`, Mutex Twins `argue`, King Queue `decree`, S.A.N.T.A. `scan` | 6 |
+
+Every opponent now has one frame that shows what they do. Snooze Bruise reuses `asleep` and Copycat Carl reuses `clones`. Each new pose shares its drawing code with the fighter's idle, so the two frames register and can be swapped in place. Mike has no hug pose in this set on purpose, and S.A.N.T.A.'s frame gives nothing away: the title screen must not show how the last round ends.
+
 ## Pipeline
 
 1. **Renderer.** `art/src/lib/sprite.ts` fills shapes (balls, capsule limbs, polygons, slabs, hand-placed pixel stamps) with a material. A material is a five-tone ramp: deep shadow, shadow, base, light, highlight. Every pixel's tone comes from its surface normal against one light, upper left and warm. There is no anti-aliasing.
@@ -50,7 +60,10 @@ All 34 are drawn. Stretch, in order: a defeated pose per opponent (drawn for the
 8. **Display** at integer scale with `image-rendering: pixelated`: 2× below 640 px wide, 3× from 640 px.
 9. **Inspect at actual size.** `pnpm exec tsx art/src/contact.ts` writes the contact sheet (`docs/screenshots/m3/contact-sheet.png`) and side-by-side lineups; `pnpm exec tsx art/src/dev.ts <id>` previews one fighter.
 
-Motion comes from the frontend: shakes, squashes, flashes and slides on static poses. No frame-by-frame animation is planned.
+Motion comes from the frontend: shakes, squashes, flashes and slides on static poses. There is no frame-by-frame animation in the fight. The title screen goes one step further and swaps whole poses on a timer, always in stepped time so nothing tweens between pixels:
+
+- **Attract loop.** `src/ui/attractLoop.ts` is a pure function from elapsed time to a scene (who is in the ring, each fighter's pose, whether a punch landed). The hero stacks every sprite it will need, decodes them all before the first beat, and shows one at a time. If any drawing is missing, or the viewer prefers reduced motion, the key art stays up instead.
+- **Two-frame loops.** `src/ui/dossier.ts` names each opponent's signature frame (`SIGNATURE_MOVES`). A fight card or dossier alternates idle and that frame. To give an opponent a new move, add the pose to their file in `art/src/fighters/`, run `pnpm art`, and point `SIGNATURE_MOVES` at the stem.
 
 ## The hug
 
