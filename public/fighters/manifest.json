@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cellSize": 128,
+  "arenaSize": {
+    "width": 512,
+    "height": 288
+  },
+  "fighters": {},
+  "arena": null,
+  "hug": []
+}

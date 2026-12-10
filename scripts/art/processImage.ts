@@ -1,0 +1,295 @@
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+import type { ProcessOptions, SidecarMeta } from "./types";
+
+const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+
+export function isImageFile(filePath: string): boolean {
+  return IMAGE_EXTS.has(path.extname(filePath).toLowerCase());
+}
+
+export function readSidecar(imagePath: string): SidecarMeta | null {
+  const sidecar = imagePath.replace(/\.(png|jpe?g|webp)$/i, ".json");
+  if (!fs.existsSync(sidecar)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(sidecar, "utf8")) as SidecarMeta;
+    return {
+      model: typeof raw.model === "string" ? raw.model : undefined,
+      date: typeof raw.date === "string" ? raw.date : undefined,
+      prompt: typeof raw.prompt === "string" ? raw.prompt : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function colourDistance(
+  r: number,
+  g: number,
+  b: number,
+  tr: number,
+  tg: number,
+  tb: number,
+): number {
+  const dr = r - tr;
+  const dg = g - tg;
+  const db = b - tb;
+  return Math.sqrt(dr * dr + dg * dg + db * db);
+}
+
+/** Sample the four corner pixels and average them as the flat background. */
+export function sampleCornerBackground(
+  data: Buffer,
+  width: number,
+  height: number,
+  channels: number,
+): { r: number; g: number; b: number } {
+  const at = (x: number, y: number) => {
+    const i = (y * width + x) * channels;
+    return { r: data[i]!, g: data[i + 1]!, b: data[i + 2]! };
+  };
+  const corners = [
+    at(0, 0),
+    at(width - 1, 0),
+    at(0, height - 1),
+    at(width - 1, height - 1),
+  ];
+  return {
+    r: Math.round(corners.reduce((s, c) => s + c.r, 0) / 4),
+    g: Math.round(corners.reduce((s, c) => s + c.g, 0) / 4),
+    b: Math.round(corners.reduce((s, c) => s + c.b, 0) / 4),
+  };
+}
+
+export function removeFlatBackground(
+  data: Buffer,
+  width: number,
+  height: number,
+  channels: number,
+  tolerance: number,
+): { data: Buffer; channels: 4 } {
+  const bg = sampleCornerBackground(data, width, height, channels);
+  const out = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const si = (y * width + x) * channels;
+      const di = (y * width + x) * 4;
+      const r = data[si]!;
+      const g = data[si + 1]!;
+      const b = data[si + 2]!;
+      const a = channels === 4 ? data[si + 3]! : 255;
+      const dist = colourDistance(r, g, b, bg.r, bg.g, bg.b);
+      out[di] = r;
+      out[di + 1] = g;
+      out[di + 2] = b;
+      out[di + 3] = dist <= tolerance ? 0 : a;
+    }
+  }
+  return { data: out, channels: 4 };
+}
+
+/** Bounding box of non-transparent pixels. */
+export function contentBounds(
+  data: Buffer,
+  width: number,
+  height: number,
+): { left: number; top: number; width: number; height: number } | null {
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = data[(y * width + x) * 4 + 3]!;
+      if (a > 0) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return null;
+  return {
+    left: minX,
+    top: minY,
+    width: maxX - minX + 1,
+    height: maxY - minY + 1,
+  };
+}
+
+/**
+ * Pad trimmed content into a square so the feet sit on a shared baseline
+ * (bottom of content aligned to cellHeight - baselinePad).
+ */
+export async function padToSquareBaseline(
+  input: sharp.Sharp,
+  cell: number,
+  baselinePad: number,
+): Promise<Buffer> {
+  const { data, info } = await input
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const bounds = contentBounds(data, info.width, info.height);
+  if (!bounds) {
+    // Fully transparent — emit empty cell.
+    return sharp({
+      create: {
+        width: cell,
+        height: cell,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+  }
+
+  const cropped = await sharp(data, {
+    raw: {
+      width: info.width,
+      height: info.height,
+      channels: 4,
+    },
+  })
+    .extract(bounds)
+    .png()
+    .toBuffer();
+
+  const meta = await sharp(cropped).metadata();
+  const cw = meta.width ?? bounds.width;
+  const ch = meta.height ?? bounds.height;
+
+  // Fit inside (cell - baselinePad) height and full cell width, nearest later.
+  const usableH = Math.max(1, cell - baselinePad);
+  const scale = Math.min(cell / cw, usableH / ch);
+  const tw = Math.max(1, Math.round(cw * scale));
+  const th = Math.max(1, Math.round(ch * scale));
+
+  const resized = await sharp(cropped)
+    .resize(tw, th, { kernel: sharp.kernel.nearest, fit: "fill" })
+    .ensureAlpha()
+    .png()
+    .toBuffer();
+
+  const left = Math.floor((cell - tw) / 2);
+  const top = cell - baselinePad - th;
+
+  return sharp({
+    create: {
+      width: cell,
+      height: cell,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([{ input: resized, left, top }])
+    .png()
+    .toBuffer();
+}
+
+export async function processFighterSprite(
+  sourcePath: string,
+  destPath: string,
+  options: Pick<
+    ProcessOptions,
+    "cellSize" | "bgTolerance" | "maxColors" | "baselinePad"
+  >,
+): Promise<{ cell: number }> {
+  const cell = options.cellSize;
+  const img = sharp(sourcePath).ensureAlpha();
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
+
+  const cleared = removeFlatBackground(
+    data,
+    info.width,
+    info.height,
+    info.channels,
+    options.bgTolerance,
+  );
+
+  const transparent = sharp(cleared.data, {
+    raw: {
+      width: info.width,
+      height: info.height,
+      channels: 4,
+    },
+  });
+
+  const squared = await padToSquareBaseline(
+    transparent,
+    cell,
+    options.baselinePad,
+  );
+
+  // Re-assert nearest scale (pad already sized) then quantize without dither.
+  await sharp(squared)
+    .resize(cell, cell, { kernel: sharp.kernel.nearest, fit: "fill" })
+    .png({
+      palette: true,
+      colours: options.maxColors,
+      effort: 10,
+      dither: 0,
+    })
+    .toFile(destPath);
+
+  return { cell };
+}
+
+export async function processArenaImage(
+  sourcePath: string,
+  destPath: string,
+  width: number,
+  height: number,
+): Promise<{ width: number; height: number }> {
+  await sharp(sourcePath)
+    .resize(width, height, { kernel: sharp.kernel.nearest, fit: "fill" })
+    .png({ compressionLevel: 9, effort: 10 })
+    .toFile(destPath);
+  return { width, height };
+}
+
+/** Hug frames: same fighter treatment (bg remove + pad + quantize). */
+export async function processHugFrame(
+  sourcePath: string,
+  destPath: string,
+  options: Pick<
+    ProcessOptions,
+    "cellSize" | "bgTolerance" | "maxColors" | "baselinePad"
+  >,
+): Promise<{ cell: number }> {
+  // Hug needs both characters; use a larger default cell if options.cellSize
+  // is the fighter cell — callers may pass 2× for hug. Keep as given.
+  return processFighterSprite(sourcePath, destPath, options);
+}
+
+export function listImageFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => isImageFile(name))
+    .map((name) => path.join(dir, name))
+    .sort();
+}
+
+export function ensureDir(dir: string): void {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+/** Count unique opaque colours in a PNG (upper bound check for tests). */
+export async function countOpaqueColours(filePath: string): Promise<number> {
+  const { data, info } = await sharp(filePath)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const set = new Set<string>();
+  for (let i = 0; i < data.length; i += info.channels) {
+    const a = data[i + 3]!;
+    if (a === 0) continue;
+    set.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+  }
+  return set.size;
+}
