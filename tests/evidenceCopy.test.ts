@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import {
+  evidenceFactSummary,
+  evidencePlainEnglish,
+} from "../src/ui/evidenceCopy";
+
+describe("evidencePlainEnglish", () => {
+  it("explains round 1 without engineer jargon", () => {
+    const line = evidencePlainEnglish(
+      1,
+      { windUpExecutions: 1, followThroughAttempts: 2, hits: 1 },
+      "observed",
+    );
+    expect(line).toMatch(/hit once/i);
+    expect(line).toMatch(/follow-through/i);
+    expect(line).not.toMatch(/lane overlap/i);
+  });
+
+  it("explains round 2 as 1 of 4 allowed", () => {
+    const line = evidencePlainEnglish(
+      2,
+      { childAttempts: 1, onFailureRan: true },
+      "observed",
+    );
+    expect(line).toMatch(/1 attempt of 4 allowed/);
+  });
+
+  it("keeps facts available for engineers", () => {
+    expect(
+      evidenceFactSummary({ windUpExecutions: 1, hits: 1 }),
+    ).toMatch(/windUpExecutions=1/);
+  });
+});

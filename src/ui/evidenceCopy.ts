@@ -34,6 +34,23 @@ export function primitiveLabel(n: number): string {
   return labels[row.primitive] ?? row.primitive;
 }
 
+/** Compact engineer-facing fact dump for expand/hover. */
+export function evidenceFactSummary(facts: Record<string, unknown>): string {
+  const keys = Object.keys(facts);
+  if (keys.length === 0) return "no facts recorded";
+  return keys
+    .slice(0, 10)
+    .map((k) => {
+      const v = facts[k];
+      if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+        return `${k}=${v}`;
+      }
+      if (Array.isArray(v)) return `${k}=[${v.length}]`;
+      return `${k}={…}`;
+    })
+    .join(", ");
+}
+
 export function evidencePlainEnglish(
   primitive: number,
   facts: Record<string, unknown>,
@@ -49,7 +66,7 @@ export function evidencePlainEnglish(
       const follow = num(facts.followThroughAttempts);
       const hits = num(facts.hits);
       if (wind != null && follow != null && hits != null) {
-        return `wind-up ran ${wind}× across ${follow} follow-through attempts; hits=${hits}`;
+        return `Frank was hit ${hits === 1 ? "once" : `${hits} times`}. The follow-through failed and was retried (${follow} attempts), and the wind-up ran ${wind === 1 ? "only once" : `${wind} times`} — it did not run again.`;
       }
       break;
     }
@@ -57,7 +74,7 @@ export function evidencePlainEnglish(
       const attempts = num(facts.childAttempts);
       const onFailure = bool(facts.onFailureRan);
       if (attempts != null && onFailure != null) {
-        return `${attempts} attempt, onFailure ${onFailure ? "ran" : "did not run"} (3 retries configured)`;
+        return `The referee disqualified the move after ${attempts} attempt of 4 allowed (3 retries configured). ${onFailure ? "The onFailure handler rang the DQ bell." : "The onFailure handler did not run."}`;
       }
       break;
     }
@@ -66,7 +83,7 @@ export function evidencePlainEnglish(
       const parent = num(facts.parentInvokeCount);
       const tip = str(facts.tip);
       if (child != null && parent != null) {
-        return `${child} child attempts, parent invoke ×${parent}${tip ? `, tip=${tip}` : ""}`;
+        return `The coach's corner retried on its own (${child} attempts) while the parent waited once (invoke ×${parent})${tip ? `. Tip returned: ${tip}.` : "."}`;
       }
       break;
     }
@@ -75,10 +92,19 @@ export function evidencePlainEnglish(
       const ms = num(facts.waitDurationMs);
       const correct = bool(facts.correct);
       if (woke != null) {
-        const parts = [`woke by ${woke}`];
-        if (ms != null) parts.push(`wait ${ms}ms`);
-        if (correct != null) parts.push(correct ? "correct" : "wrong");
-        return parts.join(", ");
+        const how =
+          woke === "event"
+            ? "the matching answer event"
+            : "the ledger after the wait timed out";
+        const wait =
+          ms != null ? ` Wait lasted about ${Math.round(ms / 100) / 10}s.` : "";
+        const ok =
+          correct === true
+            ? " The answer was correct."
+            : correct === false
+              ? " The answer was wrong."
+              : "";
+        return `Flurry's telegraph waited; the answer arrived by ${how}.${wait}${ok}`;
       }
       break;
     }
@@ -87,7 +113,9 @@ export function evidencePlainEnglish(
       const applied = num(facts.damageApplied);
       const cleared = bool(facts.clearedByCancel);
       if (dmg != null && cleared != null) {
-        return `cancelled run damage=${dmg}, damage applied=${applied ?? "?"}, cleared by cancel=${cleared}`;
+        return cleared
+          ? `The haymaker sleep was cancelled. The cancelled run dealt ${dmg} damage; applied damage was ${applied ?? 0}.`
+          : `Cancel did not clear the round. Cancelled-run damage ${dmg}; applied ${applied ?? "?"}.`;
       }
       break;
     }
@@ -96,21 +124,22 @@ export function evidencePlainEnglish(
       const noOverlap = bool(facts.noOverlapWithinLane);
       const cross = bool(facts.someCrossLaneOverlap);
       if (jobs != null && noOverlap != null && cross != null) {
-        return `${jobs} jobs; lane overlap=${!noOverlap}; cross-lane overlap=${cross}`;
+        return `${jobs} punches across two heads. Each head took one at a time (${noOverlap ? "no overlap in a lane" : "lane overlap detected"}), and the two heads ${cross ? "overlapped in time" : "did not overlap"}.`;
       }
       break;
     }
     case 7: {
       const taps = num(facts.tapsAccepted);
+      const starts = Array.isArray(facts.starts) ? facts.starts.length : undefined;
       const gaps = Array.isArray(facts.gaps)
         ? (facts.gaps as unknown[]).filter((g): g is number => typeof g === "number")
         : [];
       if (taps != null) {
-        const gapText =
+        const pace =
           gaps.length > 0
-            ? ` gaps ${gaps.map((g) => `${Math.round(g)}ms`).join(", ")}`
+            ? ` Pace between starts: ${gaps.map((g) => `${Math.round(g)}ms`).join(", ")}.`
             : "";
-        return `${taps} taps accepted, starts spread${gapText}`;
+        return `${taps} taps accepted${starts != null ? `; ${starts} jabs landed` : ""}. Starts spread at throttle pace.${pace}`;
       }
       break;
     }
@@ -119,7 +148,7 @@ export function evidencePlainEnglish(
       const runs = num(facts.runCount);
       const last = num(facts.lastTapCount);
       if (events != null && runs != null) {
-        return `${events} events, ${runs} run, last tap count=${last ?? "?"}`;
+        return `Waiting for quiet: ${events} charges arrived, then ${runs === 1 ? "one" : runs} release fired${last != null ? ` with count ${last}` : ""}. Earlier charges were superseded.`;
       }
       break;
     }
@@ -128,7 +157,7 @@ export function evidencePlainEnglish(
       const unique = num(facts.uniqueResults);
       const runs = Array.isArray(facts.runIds) ? facts.runIds.length : undefined;
       if (second != null && unique != null) {
-        return `${runs ?? "?"} runs, ${second} with a second attempt, ${unique} unique results`;
+        return `Four clones fan out (${runs ?? "?"} runs). ${second} clone retried on its own; ${unique} unique results.`;
       }
       break;
     }
@@ -136,10 +165,22 @@ export function evidencePlainEnglish(
       const jumped = bool(facts.expressJumped);
       const chosen = bool(facts.expressChosen);
       const order = Array.isArray(facts.startOrder)
-        ? (facts.startOrder as unknown[]).length
+        ? (facts.startOrder as unknown[])
         : undefined;
       if (order != null) {
-        return `start order length ${order}; express chosen=${chosen ?? "?"}, jumped=${jumped ?? "?"}`;
+        const jump =
+          jumped === true
+            ? " Mike's express entrance jumped ahead of the courtiers."
+            : jumped === false
+              ? " Express did not jump ahead this time."
+              : "";
+        const choice =
+          chosen === true
+            ? " Express was chosen."
+            : chosen === false
+              ? " Standard shipping was chosen."
+              : "";
+        return `Queue start order recorded (${order.length} entrants).${choice}${jump}`;
       }
       break;
     }
@@ -148,7 +189,7 @@ export function evidencePlainEnglish(
       const runs = num(facts.runCount);
       const writes = num(facts.writeCount);
       if (events != null && runs != null && writes != null) {
-        return `${events} events, ${runs} run, ${writes} aggregate write`;
+        return `Order form filled with ${events} punches; they arrived as ${runs === 1 ? "one batch run" : `${runs} runs`} with ${writes} aggregate write.`;
       }
       break;
     }
@@ -156,13 +197,12 @@ export function evidencePlainEnglish(
       const variant = str(facts.variant);
       const name = str(facts.experimentName);
       if (variant != null && name != null) {
-        return `experiment ${name}, variant ${variant}`;
+        return `Pep talk variant “${variant}” from experiment ${name}. The ultimate move was a hug.`;
       }
       break;
     }
   }
 
-  // Fallback: list known fact keys without inventing meaning.
   const keys = Object.keys(facts).slice(0, 6);
   return keys.length > 0
     ? `recorded: ${keys.join(", ")}`
