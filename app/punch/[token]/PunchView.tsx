@@ -1,222 +1,257 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { api } from "@/convex/_generated/api";
+import { Arena } from "@/app/components/fight/Arena";
+import { ControlArea } from "@/app/components/fight/ControlArea";
+import { Receipt } from "@/app/components/receipt/Receipt";
+import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
+import { StatusBanner } from "@/app/components/StatusBanner";
+import { startPunch } from "@/src/ui/startPunch";
+import {
+  clearContinueToken,
+  writeContinueToken,
+} from "@/src/ui/tokenStorage";
+import type { CampaignView } from "@/src/ui/types";
+import { useAutoplay } from "@/src/ui/useAutoplay";
+import { useCampaignInput } from "@/src/ui/useCampaignInput";
 
-export function PunchView() {
+type Props = {
+  featuredToken?: string | null;
+};
+
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+export function PunchView({ featuredToken }: Props) {
   const params = useParams<{ token: string }>();
   const token = params.token;
-  const view = useQuery(api.campaigns.view, token ? { token } : "skip");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  // One UUID per click, reused on retry
-  const inputIdRef = useRef<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const router = useRouter();
+  const view = useQuery(
+    api.campaigns.view,
+    token ? { token } : "skip",
+  ) as CampaignView | null | undefined;
+
+  const { submit, pending, error, rejected, clearError } =
+    useCampaignInput(token);
+  const [anticipateAfterSeq, setAnticipateAfterSeq] = useState<number | null>(
+    null,
+  );
+  const [runtimeOpen, setRuntimeOpen] = useState(false);
+
+  const connectionLost = useSyncExternalStore(
+    subscribeOnline,
+    () => !navigator.onLine,
+    () => false,
+  );
+
+  const maxSeq = useMemo(() => {
+    if (!view) return 0;
+    return view.feed.reduce((m, e) => Math.max(m, e.seq), 0);
+  }, [view]);
+
+  const anticipation =
+    anticipateAfterSeq != null && maxSeq <= anticipateAfterSeq;
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 200);
-    return () => clearInterval(t);
-  }, []);
+    if (token) writeContinueToken(token);
+  }, [token]);
 
-  async function submitInput(
-    kind: "answer" | "cancel" | "jab" | "charge" | "combo" | "react",
-    choice?: string,
-  ) {
-    if (!token) return;
-    if (!inputIdRef.current) {
-      inputIdRef.current = crypto.randomUUID();
+  useEffect(() => {
+    if (view === null) clearContinueToken();
+  }, [view]);
+
+  const autoplayOn = view?.mode === "autoplay" && view.status === "active";
+  useAutoplay(Boolean(autoplayOn), view ?? null, submit);
+
+  const markAnticipate = useCallback(() => {
+    setAnticipateAfterSeq(maxSeq);
+  }, [maxSeq]);
+
+  const onAnswer = useCallback(
+    async (choice: string) => {
+      markAnticipate();
+      await submit("answer", choice);
+    },
+    [submit, markAnticipate],
+  );
+  const onCancel = useCallback(async () => {
+    markAnticipate();
+    await submit("cancel");
+  }, [submit, markAnticipate]);
+  const onMash = useCallback(
+    async (kind: "jab" | "charge" | "combo") => {
+      markAnticipate();
+      await submit(kind, undefined, { freshId: true });
+    },
+    [submit, markAnticipate],
+  );
+  const onReact = useCallback(
+    async (choice: "loved" | "humbug") => {
+      await submit("react", choice, { freshId: true });
+    },
+    [submit],
+  );
+
+  const throwAnother = useCallback(async () => {
+    const result = await startPunch("play");
+    if ("token" in result) {
+      writeContinueToken(result.token);
+      router.push(`/punch/${result.token}`);
+      return;
     }
-    const inputId = inputIdRef.current;
-    setPending(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/input", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          token,
-          inputId,
-          kind,
-          ...(choice != null ? { choice } : {}),
-        }),
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          reason?: string;
-        };
-        throw new Error(body.reason ?? `input failed: ${res.status}`);
-      }
-      inputIdRef.current = null;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "unknown error");
-    } finally {
-      setPending(false);
-    }
-  }
+    router.push("/");
+  }, [router]);
 
-  async function submitAnswer(choice: string) {
-    return submitInput("answer", choice);
-  }
-
-  async function submitCancel() {
-    return submitInput("cancel");
-  }
-
-  async function submitMash(kind: "jab" | "charge" | "combo") {
-    // Fresh inputId every mash tap.
-    inputIdRef.current = crypto.randomUUID();
-    return submitInput(kind);
-  }
-
-  async function submitReact(choice: "loved" | "humbug") {
-    inputIdRef.current = crypto.randomUUID();
-    return submitInput("react", choice);
-  }
+  const hugDone = useMemo(() => {
+    if (!view) return false;
+    return (
+      view.status === "completed" ||
+      view.feed.some((e) => e.kind === "hug.committed")
+    );
+  }, [view]);
 
   if (view === undefined) {
     return (
-      <main style={{ fontFamily: "system-ui", padding: 24 }}>
-        <p>Loading…</p>
+      <main className="flex flex-1 items-center justify-center p-8">
+        <p className="text-steel" role="status">
+          Loading the punch…
+        </p>
       </main>
     );
   }
 
   if (view === null) {
     return (
-      <main style={{ fontFamily: "system-ui", padding: 24 }}>
-        <p>No campaign for this token.</p>
+      <main className="flex flex-1 items-center justify-center p-6">
+        <StatusBanner
+          title="Unknown token"
+          body="No campaign matches this link. It may be mistyped or from another deployment."
+          featuredToken={featuredToken}
+          primaryHref="/"
+          primaryLabel="Throw another"
+        />
       </main>
     );
   }
 
-  const control = view.control;
-  const promptEnabled =
-    control.type === "prompt" && now >= control.enabledAt;
+  if (view.status === "abandoned") {
+    const idle = view.abandonedReason === "idle";
+    return (
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
+        <StatusBanner
+          title={idle ? "Abandoned — idle" : "Abandoned — outage"}
+          body={
+            idle
+              ? "No input for too long. The run stopped so idle tabs do not burn quota."
+              : "The workflow failed for good. The onFailure handler marked this campaign abandoned."
+          }
+          featuredToken={featuredToken}
+          onRetry={() => void throwAnother()}
+          retryLabel="Throw another"
+        />
+        <div className="w-full max-w-3xl">
+          <RuntimePanel view={view} />
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main style={{ fontFamily: "system-ui", padding: 24, maxWidth: 720 }}>
-      <h1>Season&apos;s Beatings</h1>
-      <p>
-        Round {view.round}: {view.opponent.name}{" "}
-        {view.mercy ? "(mercy)" : `attempt ${view.attempt}`}
-      </p>
-      <p>
-        status={view.status}
-        {view.abandonedReason ? ` (${view.abandonedReason})` : ""} spirit=
-        {view.spirit} opponentHP={view.opponent.health}
-      </p>
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 p-3 md:p-4">
+      {connectionLost ? (
+        <div
+          className="rounded border border-failure/60 bg-failure/10 px-3 py-2 text-sm text-failure"
+          role="alert"
+        >
+          Connection lost. Reconnecting when the network returns…
+          <Link href="/" className="ml-2 underline">
+            Title
+          </Link>
+        </div>
+      ) : null}
 
-      <section>
-        <h2>Control</h2>
-        {control.type === "watch" ? <p>Watching…</p> : null}
-        {control.type === "prompt" ? (
-          <div>
-            {control.hint ? <p>{control.hint}</p> : null}
-            {!promptEnabled ? <p>Buttons enable shortly…</p> : null}
-            <div style={{ display: "flex", gap: 8 }}>
-              {control.options.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={!promptEnabled || pending}
-                  onClick={() => submitAnswer(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
+      {rejected || error ? (
+        <div
+          className="rounded border border-retry/60 bg-retry/10 px-3 py-2 text-sm text-retry"
+          role="alert"
+        >
+          {rejected ? `Input rejected: ${error}` : error}
+          <button
+            type="button"
+            className="ml-3 underline"
+            onClick={clearError}
+          >
+            Dismiss
+          </button>
+          <Link href="/" className="ml-3 underline">
+            Throw another
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="grid flex-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-h-0 flex-col gap-3">
+          <Arena view={view} anticipation={anticipation} />
+
+          {hugDone ? (
+            <Receipt
+              view={view}
+              token={token}
+              pending={pending}
+              onReact={onReact}
+              onThrowAnother={() => void throwAnother()}
+            />
+          ) : (
+            <div className="panel p-4">
+              <ControlArea
+                control={view.control}
+                pending={pending}
+                onAnswer={onAnswer}
+                onCancel={onCancel}
+                onMash={onMash}
+                onReact={onReact}
+                anticipation={anticipation}
+              />
             </div>
-          </div>
-        ) : null}
-        {control.type === "cancel" ? (
-          <div>
-            <p>
-              Haymaker lands at{" "}
-              {new Date(control.landsAt).toLocaleTimeString()} (
-              {Math.max(0, Math.ceil((control.landsAt - now) / 1000))}s)
-            </p>
-            <button
-              type="button"
-              disabled={pending || now >= control.landsAt}
-              onClick={() => submitCancel()}
-            >
-              Ring the alarm
-            </button>
-          </div>
-        ) : null}
-        {control.type === "mash" ? (
-          <div>
-            <p>
-              Mash {control.kind}: {control.accepted}/{control.cap}
-              {control.closesAt
-                ? ` · closes in ${Math.max(0, Math.ceil((control.closesAt - now) / 1000))}s`
-                : ""}
-            </p>
-            <button
-              type="button"
-              disabled={pending || control.accepted >= control.cap}
-              onClick={() => submitMash(control.kind)}
-            >
-              {control.kind}
-            </button>
-          </div>
-        ) : null}
-        {control.type === "react" ? (
-          <div>
-            <p>Did you love the hug?</p>
-            {view.finale ? (
-              <p>
-                Coach ({view.finale.variant}): {view.finale.pepTalk}
-              </p>
-            ) : null}
-            <div style={{ display: "flex", gap: 8 }}>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => submitReact("loved")}
-              >
-                Aww
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => submitReact("humbug")}
-              >
-                Bah humbug
-              </button>
-            </div>
-          </div>
-        ) : null}
-        {error ? <p role="alert">{error}</p> : null}
-      </section>
+          )}
+        </div>
 
-      <section>
-        <h2>Evidence</h2>
-        {view.evidence.length === 0 ? <p>None yet.</p> : null}
-        <ul>
-          {view.evidence.map((e) => (
-            <li key={e.primitive}>
-              r{e.primitive}: {e.status}{" "}
-              <code>{JSON.stringify(e.facts)}</code>
-              {e.runIds.length ? ` runs=${e.runIds.join(",")}` : ""}
-            </li>
-          ))}
-        </ul>
-      </section>
+        <div className="hidden min-h-[28rem] lg:block">
+          <RuntimePanel view={view} />
+        </div>
+      </div>
 
-      <section>
-        <h2>Feed</h2>
-        <ol>
-          {view.feed.map((event) => (
-            <li key={event.seq}>
-              #{event.seq} r{event.round} {event.kind}
-              {event.step ? ` / ${event.step}` : ""}
-              {event.runId ? ` run=${event.runId}` : ""}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="lg:hidden">
+        <button
+          type="button"
+          className="btn btn-secondary w-full"
+          aria-expanded={runtimeOpen}
+          onClick={() => setRuntimeOpen((o) => !o)}
+        >
+          {runtimeOpen ? "Hide runtime panel" : "Show runtime panel"}
+        </button>
+        {runtimeOpen ? (
+          <div className="mt-2 max-h-[55dvh] overflow-y-auto">
+            <RuntimePanel view={view} />
+          </div>
+        ) : null}
+      </div>
     </main>
   );
 }
