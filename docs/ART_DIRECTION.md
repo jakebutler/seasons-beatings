@@ -55,3 +55,10 @@ Three frames of Mike and S.A.N.T.A. using both approved sheets as references: Mi
 ## Checks before an asset ships
 
 Matches its canonical sheet; readable silhouette at game size; palette and lighting consistent with the set; shared baseline; clean transparency; no clipped limbs; no text or watermark; nothing resembling an existing character. Keep a provenance log in `public/fighters/PROVENANCE.md`: model, date and prompt for each file.
+
+## How to add art
+
+1. Drop exports under `art/raw/` using the folder and file names in `art/raw/README.md` (fighter ids match `src/domain/rounds.ts`, plus `mike-retry`). Optional sidecar: `art/raw/<id>/<pose>.json` with `{ "model", "date", "prompt" }`.
+2. Mike: `idle.png`, `punch.png`, `hug.png`. Opponents: `idle.png`, `hit.png`. Arena: `art/raw/arena/*.png`. Hug frames: `art/raw/hug/open.png`, `embrace.png`, `mutual.png`.
+3. Run one command: `pnpm art:process`.
+4. Check: open a fight (`pnpm dev` + punch); Mike/opponents with files show pixel sprites, missing ones stay on the placeholder; round 12 hug plays the three frames when present, otherwise the gold CSS moment. Inspect `public/fighters/manifest.json` and `PROVENANCE.md` (fill any blank model/prompt rows).

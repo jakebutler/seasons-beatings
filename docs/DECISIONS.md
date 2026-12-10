@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M3 prep (art pipeline)
+
+| Decision | Why |
+|---|---|
+| Logical fighter cell defaults to **128×128**; arena **512×288**; hug frames processed at **256×256** | ART_DIRECTION starts at 128; arena is a wide stage behind the pair; hug needs both characters in frame |
+| Background removal samples the four corners and clears pixels within `--tolerance` (default 28) Euclidean RGB distance | Flat export backgrounds; configurable without re-coding |
+| Feet baseline: content bottom aligned to `cell - baselinePad` (default 4px) after trim | Shared ground line across the roster |
+| Quantize fighters/hug to ≤32 colours with `sharp` palette + `dither: 0`; arena is nearest-neighbour resize only | Matches the art floor; arena keeps soft gradients from the generator |
+| Mike file stem `punch` maps from pose `attack`; other missing poses fall back to `idle` then `FighterPlaceholder` | ART_DIRECTION Mike set is idle/punch/hug; placeholders remain when art is absent |
+| Front-facing sprites are CSS `scaleX(-1)` so the right-side opponent faces Mike; rear (Mike) is unflipped | Ring layout is Mike left / opponent right; art is authored without a left/right facing pair |
+| Sprites use plain `<img>` + `image-rendering: pixelated`, not `next/image` | next/image resampling softens pixel clusters; integer CSS scale keeps crisp edges |
+| Empty `art/raw` → `pnpm art:process` prints `nothing to process` and writes nothing | Game stays on the committed empty manifest / placeholders |
+| `sharp` pinned at **0.34.5** (devDependency) | Deterministic CLI; avoid floating majors mid-hackathon |
+
 ## 2026-12-10: M2 gate in production
 
 | Check | Result |
