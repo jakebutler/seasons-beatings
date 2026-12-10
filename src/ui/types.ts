@@ -1,0 +1,72 @@
+export type CampaignControl =
+  | { type: "watch" }
+  | {
+      type: "prompt";
+      options: { id: string; label: string }[];
+      hint?: string;
+      enabledAt: number;
+    }
+  | {
+      type: "mash";
+      kind: "jab" | "charge" | "combo";
+      accepted: number;
+      cap: number;
+      closesAt?: number;
+    }
+  | { type: "cancel"; landsAt: number }
+  | { type: "react" };
+
+export type RuntimeFeedEvent = {
+  seq: number;
+  at: number;
+  round: number;
+  source: "app" | "inngest";
+  kind: string;
+  fn?: string;
+  runId?: string;
+  step?: string;
+  attempt?: number;
+  roundAttempt?: number;
+  data?: Record<string, unknown>;
+};
+
+export type CampaignView = {
+  status: "active" | "completed" | "abandoned";
+  abandonedReason?: "idle" | "outage";
+  mode: "play" | "autoplay";
+  round: number;
+  attempt: number;
+  mercy: boolean;
+  spirit: number;
+  opponent: { id: string; name: string; health: number };
+  control: CampaignControl;
+  feed: RuntimeFeedEvent[];
+  evidence: {
+    primitive: number;
+    status: "observed" | "missing";
+    facts: Record<string, unknown>;
+    runIds: string[];
+  }[];
+  finale?: {
+    variant: "classic" | "warm";
+    pepTalk: string;
+    reaction?: "loved" | "humbug";
+  };
+  scores?: Array<{ name: string; value: unknown; at: number }>;
+  coachTip?: "block" | "dodge";
+  runId?: string;
+};
+
+export type FighterPose =
+  | "idle"
+  | "windup"
+  | "attack"
+  | "hit"
+  | "defeated"
+  | "hug";
+
+export type PunchStartError =
+  | { kind: "capacity" }
+  | { kind: "rate" }
+  | { kind: "network"; message: string }
+  | { kind: "other"; message: string };
