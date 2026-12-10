@@ -2,6 +2,64 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M3 round two (owner feedback: the bell, pacing, lessons, title screen)
+
+The owner reviewed the first M3 pass and scored it 7 of 10: the detail was there, the arc was not. Five points: do not give the ending away on the landing page; animate the hero; make the opponent cards open a dossier; the fight moves too fast to read; say plainly what each opponent teaches. Done on the `visuals` branch. The fight-screen work and the title-screen work ran as two agents in one checkout, each committing only its own files.
+
+### The bell (backend change, approved by the owner)
+
+The earlier rule that M3 leaves `convex/`, `src/inngest/` and the API routes alone was lifted for this one change.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Before every round the parent run opens a bell and waits on `step.waitForEvent("game/bell.rung")`. `POST /api/input` accepts `kind: "bell"`. Code: `src/domain/bell.ts`, `convex/bells.ts`, `bell()` in `src/inngest/patterns.ts` | Pacing done only in the browser cannot hold a round back: the workflow would open the next prompt, mash window or six-second haymaker while the player was still reading. The wait has to be real, and it is one more honest use of `waitForEvent` | Rounds starting back to back with no pause |
+| The wait is nine 20-second chunks (three minutes). A matched event returns at once with no ledger read; a chunk that times out reads the ledger, so a ring that was sent before the wait registered is still found | "Events wake, the ledger decides", at the lowest cost: a prompt reads the ledger after every wake, the bell only after a miss | |
+| If nobody rings in three minutes, `closeBell` writes `bell.timeout` and the round starts anyway | A judge who pauses on stream should not lose the run. An empty tab is still caught by the next prompt's 90-second idle timeout | Abandoning the campaign at the bell |
+| `bell.opened` is filed under the round just fought, so the campaign stays on that round (its opponent, its evidence) while it waits | The screen recaps round N−1 and introduces round N from the same stored state | |
+| Cost: two executions per bell when rung in the first chunk (open step, wait step), 24 per campaign, about 20% on top of the old ~120 | Measured from step counts, not from a bill | |
+| `RULES_VERSION` is `m3-bell`; the view query returns the latest 400 feed events (was 200) | A clean run with twelve bells is about 175 events; the old window would have cut the start of the run off the replay | |
+| **Production needs a Convex deploy and an Inngest sync before the new UI works there**, and `DAILY_CAMPAIGN_CAP` should drop by about a fifth to keep the same monthly spend | The new UI rings a bell the deployed workflow does not have yet. Not done: deploying is the owner's call | |
+
+### Reading pace
+
+| Decision | Why |
+|---|---|
+| `FeedPacer` (`src/ui/pacing.ts`) holds the newest feed seq on screen and releases the next stored event only after the last one has had its beat: about 1.8 s for a failed attempt or a round starting, 2 s for a cleared round, half a second for a punch, a tenth for bookkeeping. `presentView` (`src/ui/sliceView.ts`) is the live view cut back to that seq, using the same slicing as the replay | A retry and its success could land in the same second. Nothing is invented, reordered or dropped: the screen is the stored feed, a beat or two late |
+| A mash window or the alarm is shown the instant it opens, skipping whatever was queued before it. Prompts wait their turn | Those two run on the workflow's clock (4 to 10 s). A prompt waits 90 s |
+| A queue longer than 8 events plays at double speed, longer than 16 at four times, and more than 60 is shown at once | The screen must not fall far behind, and a replay seek is not a stream |
+| Autoplay acts on the paced view and waits before each answer (2.6 s plus 35 ms per character of the hint, at most 6.5 s); it rings round 5's alarm about 2.5 s in, never inside the last 3 s | Nothing is answered before a viewer could have read it. The inputs still go through `/api/input` |
+| In autoplay the corner rings the bell after a visible 10-second countdown, with "Ring now" and "Hold here" | A watcher gets time to read and can take as long as they like. A full autoplay run is now about four minutes instead of one and a half |
+| Replays use the same pacer. Quiet stretches longer than 8 s (someone reading in the corner) are played as 8 s and the banner says "waits over 8s are shortened". The corner prints the wait that was really stored | A replay should not make a viewer sit through someone else's coffee break, and should say so when it skips |
+
+### The corner and the lesson
+
+| Decision | Why |
+|---|---|
+| While the bell waits, the mechanic panel and controls are replaced by the corner (`app/components/fight/Corner.tsx`): the last round's stored evidence in plain English, its one-line lesson, then the next opponent, what it teaches, the API name, a one-sentence definition and what the player will do | This is the link the owner asked for between what happened and what it means. The evidence line is `evidencePlainEnglish` over the stored facts; only the lesson and the definition are fixed copy |
+| The corner says the run is paused on `step.waitForEvent("game/bell.rung")` and when it will start by itself | The pause is the primitive, so it is labelled as one |
+| During a round the mechanic panel opens with "Lesson N of 12", the API, the definition and "Watch for" | The owner circled this panel: it named the primitive but never said what it was |
+| Lesson copy is in `src/ui/lessons.ts`, written from WORKFLOW_MATRIX and the function configs. A test fails if any of it mentions the ending | One source for the fight screen and the title dossiers |
+| A cleared opponent stays down, with the K.O. label and an empty bar reading "down", until the next opponent walks on. This comes from the round's stored evidence, not from a timer | With the bell the campaign sits on the finished round; without this the opponent stood back up after 1.5 s |
+| Round 12's coach line no longer says the mystery move is a hug | Same reason as the landing page |
+
+### Title screen
+
+| Decision | Why |
+|---|---|
+| Pitch: "One durable workflow. Twelve real primitives. Find out what it really takes to stop the baddies trying to spoil the holidays." The page metadata matches | The owner's wording. A test fails if "hug" or "embrace" appears in title markup or dossier data |
+| The hero plays a looping exchange between Mike and Frank, Turbo Dasher, Mash Kraken and Batch Cassidy: attacks, blocks, dodges, hits and knockdowns. It carries a "Demo" chip and shows no K.O. text, round, number or timing | Those four rounds really are won with punches. It is a drawing of the game, not a run, and is labelled so |
+| `attractSceneAt(tMs)` in `src/ui/attractLoop.ts` is a pure timeline; the component sets one timer per beat. All 20 sprites stay mounted and the loop starts only after every one decodes; a failure, or reduced motion, leaves the still key art | No blank frames, no layout shift |
+| Twelve new drawings: Mike's `block` and `dodge`, `attack` for the four loop opponents, and a signature frame for Cole, Don, Flurry, the Twins, King Queue and S.A.N.T.A. Snooze reuses `asleep`, Carl reuses `clones` | Every card has a drawn move on hover; none is CSS-only |
+| Each card is a button that opens a native `<dialog>`, "Tale of the tape": the fighter on the arena, taunt, stance, signature, weakness, the primitive's definition, what it is used for, how the round stages it, and the function config the round really runs with | The owner asked for dossiers that say what the skill is and what it is for |
+| S.A.N.T.A.'s dossier shows his real config, including the score names | Hiding them would mean showing a config that is not the real one |
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Deployed campaigns | None. 0 of the 2 allowed have been used; production does not have the bell yet |
+| Round 7 can come back `missing` on a loaded dev machine | Seen once in an e2e run while two agents and a recording shared the laptop: the Dev Server started the first three jabs 250 ms and 430 ms apart after a two-second stall, so `startsSpread` was false and the evidence said so. The six taps were all accepted in time. Not a UI fault; autoplay's taps were tightened anyway so the last one lands a second before the window closes |
+
 ## 2026-12-10: M3 visuals (art, UI restyle, Coach and Ref)
 
 Done overnight on the `visuals` branch by Claude Fable 5.2 with the owner away. Nothing under `convex/`, `src/inngest/` or `app/api/` changed.

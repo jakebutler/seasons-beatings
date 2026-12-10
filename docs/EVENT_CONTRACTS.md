@@ -29,6 +29,7 @@ export const promptAnswered = eventType("game/prompt.answered", {
 |---|---|---|---|
 | `punch.requested` | | `/api/punch` | `holiday-punch` (trigger) |
 | `prompt.answered` | `promptId`, `choice` | `/api/input` | parent waits, rounds 2, 4, 10, 12 |
+| `bell.rung` | `bellId` | `/api/input` | parent waits, before every round |
 | `round.resolved` | `roundKey` | the child that completes a round | parent waits, rounds 5 to 11 |
 | `windup.requested` | `windupId` | parent | `snooze-haymaker` (trigger) |
 | `windup.cancelled` | `windupId` | `/api/input`, or the parent on a mercy pass | `snooze-haymaker` (`cancelOn`) |
@@ -60,7 +61,7 @@ const InputBody = z
   .object({
     token: z.string().min(40),
     inputId: z.string().uuid(), // generated once by the browser, reused on retry
-    kind: z.enum(["answer", "cancel", "jab", "charge", "combo", "react"]),
+    kind: z.enum(["answer", "cancel", "jab", "charge", "combo", "react", "bell"]),
     choice: z.string().max(32).optional(), // for "answer" and "react"
   })
   .strict();
@@ -74,6 +75,7 @@ The browser never names a round, prompt, window or event. `inputs.accept` resolv
 
 | Kind | Valid when | Result |
 |---|---|---|
+| `bell` | the bell is open (between rounds) | marks the bell rung, returns `bell.rung` |
 | `answer` | a prompt is open | saves the answer on the prompt, returns `prompt.answered` |
 | `cancel` | round 5, windup pending | marks the windup cancelled, returns `windup.cancelled` |
 | `jab` | round 7 window open | adds a job, returns `jab.thrown` |
@@ -97,11 +99,13 @@ type CampaignView = {
   opponent: { id: string; name: string; health: number }; // health 0 to 100, presentation only
   control: // what the player can do right now
     | { type: "watch" }
+    // the workflow is waiting for the bell; closesAt is when it stops waiting and starts the round itself
+    | { type: "bell"; forRound: number; openedAt: number; enabledAt: number; closesAt: number }
     | { type: "prompt"; options: { id: string; label: string }[]; hint?: string; enabledAt: number }
     | { type: "mash"; kind: "jab" | "charge" | "combo"; accepted: number; cap: number; closesAt?: number }
     | { type: "cancel"; landsAt: number }
     | { type: "react" };
-  feed: RuntimeEvent[]; // the latest 200, ordered by seq
+  feed: RuntimeEvent[]; // the latest 400, ordered by seq
   evidence: { primitive: number; status: "observed" | "missing"; facts: Record<string, unknown>; runIds: string[] }[];
   finale?: { variant: "classic" | "warm"; pepTalk: string; reaction?: "loved" | "humbug" };
   /** Scores recorded for the receipt (immediate + deferred). */

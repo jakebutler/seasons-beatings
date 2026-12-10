@@ -55,6 +55,8 @@ Seven tables. Convex indexes are not unique constraints, so every "insert if abs
 | `executions` | Append-only log of step-body and fault executions; evidence counts come from here | `campaignId`, `key`, `at`, `attempt`, `fn`, `runId` | by campaign and key |
 | `limits` | Fixed-window counters for rate limits and the budget | `key`, `windowStart`, `count` | `by_key` |
 
+`campaigns.bell` (optional) is the bell the run is waiting on between rounds: `bellId`, `forRound`, `openedAt`, and `rungAt`, `inputId` or `closedAt` once it is rung or times out.
+
 `roundState` is a typed union per round, defined in `src/domain`. `seed` and `rulesVersion` are fixed when the campaign is created; anything random in a round is derived from the seed, round and attempt.
 
 Timestamps are taken inside Convex mutations. They are the time the application observed something, not Inngest's scheduler time, and the UI labels them that way.
@@ -85,10 +87,11 @@ Abuse here means spending the execution quota, so limits sit on campaign creatio
 | Inputs per window | The round's cap (6 jabs, 12 charges, 5 combo punches) | `inputs.accept` |
 | Inputs per campaign | 100 | `inputs.accept` |
 | Idle timeout | 90s with no input ends the run | parent function |
+| Bell wait | 3 minutes with no ring starts the round anyway | parent function |
 
 When the daily cap is reached, `/api/punch` returns 429 with reason `capacity`, and the title screen shows "The North Pole is at capacity" with a featured replay (`FEATURED_REPLAY_TOKEN`). Caps are environment variables so they can be raised on the day of the stream.
 
-The default of 40 is a placeholder: at about 120 executions a campaign it spends roughly 5,000 executions a day, which would use a month's quota in ten days. Set the real cap at the M1 gate from the measured cost, the quota left on the production account and the days remaining until December 29.
+The default of 40 is a placeholder: at about 145 executions a campaign (with the twelve bells added in M3) it spends roughly 5,800 executions a day, which would use a month's quota in under nine days. Set the real cap at the M1 gate from the measured cost, the quota left on the production account and the days remaining until December 29.
 
 Development runs on the local Dev Server, which costs no quota. Inngest Cloud is used for smoke tests and production. If the production account runs low before judging, the fallback agreed with the owner is to deploy against a fresh Inngest account.
 
