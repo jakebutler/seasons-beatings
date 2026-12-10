@@ -47,7 +47,7 @@ Seven tables. Convex indexes are not unique constraints, so every "insert if abs
 
 | Table | Purpose | Key fields | Indexes |
 |---|---|---|---|
-| `campaigns` | One row per punch | `token`, `status` (active, completed, abandoned), `mode`, `seed`, `rulesVersion`, `round`, `attempt`, `roundState`, `spirit`, `seq`, `runId`, `variant`, `reaction`, `mercyPasses` | `by_token` |
+| `campaigns` | One row per punch | `token`, `status` (active, completed, abandoned), `mode`, `seed`, `rulesVersion`, `round`, `attempt`, `roundState`, `spirit`, `seq`, `runId`, `variant`, `pepTalk`, `huggedAt`, `reaction`, `scores`, `mercyPasses` | `by_token` |
 | `inputs` | Every accepted player input | `campaignId`, `inputId`, `round`, `attempt`, `kind`, `payload`, `status` (accepted, applied, superseded, rejected) | `by_campaign_input`, `by_campaign_round` |
 | `jobs` | The join ledger: one row per unit of child work | `campaignId`, `roundKey`, `jobId`, `kind`, `lane`, `status`, `startedAt`, `endedAt`, `runId`, `attempts` | `by_job`, `by_round`, `by_campaign` |
 | `runtimeEvents` | The feed for the runtime panel and replays | `campaignId`, `seq`, `round`, `at`, `source` (app, inngest), `kind`, `fn`, `runId`, `step`, `attempt`, `data` | `by_campaign_seq` |

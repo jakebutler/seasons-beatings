@@ -15,8 +15,10 @@ import type * as inputs from "../inputs.js";
 import type * as jobs from "../jobs.js";
 import type * as limits from "../limits.js";
 import type * as prompts from "../prompts.js";
+import type * as rounds_santa from "../rounds/santa.js";
 import type * as rounds_snooze from "../rounds/snooze.js";
 import type * as service from "../service.js";
+import type * as windows from "../windows.js";
 
 import type {
   ApiFromModules,
@@ -32,8 +34,10 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   limits: typeof limits;
   prompts: typeof prompts;
+  "rounds/santa": typeof rounds_santa;
   "rounds/snooze": typeof rounds_snooze;
   service: typeof service;
+  windows: typeof windows;
 }>;
 
 /**

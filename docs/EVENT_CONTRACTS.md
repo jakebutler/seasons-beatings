@@ -104,6 +104,8 @@ type CampaignView = {
   feed: RuntimeEvent[]; // the latest 200, ordered by seq
   evidence: { primitive: number; status: "observed" | "missing"; facts: Record<string, unknown>; runIds: string[] }[];
   finale?: { variant: "classic" | "warm"; pepTalk: string; reaction?: "loved" | "humbug" };
+  /** Scores recorded for the receipt (immediate + deferred). */
+  scores?: Array<{ name: string; value: unknown; at: number }>;
   // M1a extras for autoplay / debugging (safe: no token, no secret, no seed)
   coachTip?: "block" | "dodge";
   runId?: string;

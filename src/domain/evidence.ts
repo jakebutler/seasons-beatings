@@ -222,3 +222,99 @@ export function round10Observed(facts: Round10Facts): boolean {
     new Set(facts.startOrder).size === 5
   );
 }
+
+/**
+ * True when consecutive starts are spread (not simultaneous).
+ * Default min gap is half a second — below throttle's ~1s but above clock skew.
+ */
+export function startsAreSpread(
+  starts: number[],
+  minGapMs = 500,
+): boolean {
+  if (starts.length < 2) return false;
+  const sorted = [...starts].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i]! - sorted[i - 1]! < minGapMs) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Gaps between sorted starts (ms). Empty when fewer than two starts. */
+export function measuredGaps(starts: number[]): number[] {
+  const sorted = [...starts].sort((a, b) => a - b);
+  const gaps: number[] = [];
+  for (let i = 1; i < sorted.length; i++) {
+    gaps.push(sorted[i]! - sorted[i - 1]!);
+  }
+  return gaps;
+}
+
+export type Round7Facts = {
+  tapsAccepted: number;
+  starts: number[];
+  gaps: number[];
+  startsSpread: boolean;
+};
+
+export function round7Observed(facts: Round7Facts): boolean {
+  return (
+    facts.tapsAccepted >= 1 &&
+    facts.starts.length === facts.tapsAccepted &&
+    facts.startsSpread === true
+  );
+}
+
+export type Round8Facts = {
+  eventsAccepted: number;
+  runCount: number;
+  runCountValue: number;
+  lastTapCount: number;
+};
+
+export function round8Observed(facts: Round8Facts): boolean {
+  return (
+    facts.eventsAccepted >= 2 &&
+    facts.runCount === 1 &&
+    facts.runCountValue === facts.lastTapCount &&
+    facts.lastTapCount === facts.eventsAccepted
+  );
+}
+
+export type Round11Facts = {
+  eventCount: number;
+  runCount: number;
+  writeCount: number;
+  expectedSize: number;
+};
+
+export function round11Observed(facts: Round11Facts): boolean {
+  return (
+    facts.runCount === 1 &&
+    oneWritePerBatch({
+      eventCount: facts.eventCount,
+      writeCount: facts.writeCount,
+      expectedSize: facts.expectedSize,
+    })
+  );
+}
+
+export type ScoreFact = { name: string; value: unknown };
+
+export type Round12Facts = {
+  experimentName: string;
+  variant: string;
+  scores: ScoreFact[];
+};
+
+export function round12Observed(facts: Round12Facts): boolean {
+  const hasImmediate = facts.scores.some(
+    (s) => s.name === "cleared-without-mercy" && typeof s.value === "boolean",
+  );
+  return (
+    facts.experimentName === "coach-pep-talk" &&
+    (facts.variant === "classic" || facts.variant === "warm") &&
+    hasImmediate
+  );
+}

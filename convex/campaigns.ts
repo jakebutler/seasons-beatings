@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { ROUND_TABLE } from "../src/domain/rounds";
-import type { RoundState } from "../src/domain/roundState";
+import type { InputWindow, RoundState } from "../src/domain/roundState";
 import { mutation, query } from "./_generated/server";
 import {
   appendRuntimeEvent,
@@ -11,7 +11,7 @@ import {
   type StepMeta,
 } from "./service";
 
-const RULES_VERSION = "m1b";
+const RULES_VERSION = "m1c";
 
 export const create = mutation({
   args: {
@@ -366,6 +366,11 @@ export const getCampaign = mutation({
       runId: campaign.runId,
       mercyPasses: campaign.mercyPasses,
       mode: campaign.mode,
+      variant: campaign.variant,
+      pepTalk: campaign.pepTalk,
+      reaction: campaign.reaction,
+      huggedAt: campaign.huggedAt,
+      scores: campaign.scores ?? [],
     };
   },
 });
@@ -446,10 +451,11 @@ export const view = query({
         campaign.variant != null
           ? {
               variant: campaign.variant,
-              pepTalk: "",
+              pepTalk: campaign.pepTalk ?? "",
               reaction: campaign.reaction,
             }
           : undefined,
+      scores: campaign.scores ?? [],
       // seed stays server-only — clients must not compute the right answer
       coachTip: campaign.coachTip,
       runId: campaign.runId,
@@ -509,6 +515,36 @@ function buildControl(
       roundState.windupStatus === "pending"
     ) {
       return { type: "cancel", landsAt: roundState.landsAt };
+    }
+
+    if (
+      (roundState.kind === "dasher" ||
+        roundState.kind === "kraken" ||
+        roundState.kind === "cassidy") &&
+      "window" in roundState
+    ) {
+      const window = roundState.window as InputWindow | undefined;
+      if (window && !window.closed && Date.now() <= window.closesAt) {
+        return {
+          type: "mash",
+          kind: window.kind,
+          accepted: window.accepted,
+          cap: window.cap,
+          closesAt: window.closesAt,
+        };
+      }
+    }
+
+    if (roundState.kind === "santa") {
+      const prompt = roundState.prompt;
+      if (prompt && !prompt.answer) {
+        return {
+          type: "prompt",
+          options: prompt.options,
+          hint: prompt.hint,
+          enabledAt: prompt.openedAt + PROMPT_ENABLE_DELAY_MS,
+        };
+      }
     }
   }
 

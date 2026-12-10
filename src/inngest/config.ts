@@ -63,3 +63,43 @@ export const ringEntranceConfig = {
 
 export const EXPRESS_PRIORITY = 100;
 export const STANDARD_PRIORITY = 0;
+
+/** M0 S10: limit 1 / 1s with default burst → ~1.05s gaps. */
+export const throttledJabConfig = {
+  id: "throttled-jab",
+  retries: 1 as const,
+  throttle: {
+    limit: 1 as const,
+    period: "1s" as const,
+    key: "event.data.campaignId",
+  },
+};
+
+export const releaseChargeConfig = {
+  id: "release-charge",
+  retries: 1 as const,
+  debounce: {
+    key: "event.data.roundKey",
+    period: "2s" as const,
+    timeout: "8s" as const,
+  },
+};
+
+export const wrapComboConfig = {
+  id: "wrap-combo",
+  retries: 1 as const,
+  batchEvents: {
+    maxSize: 5 as const,
+    timeout: "5s" as const,
+    key: "event.data.roundKey",
+  },
+  /** Optional concurrency is allowed with batching; keep players isolated. */
+  concurrency: {
+    key: "event.data.campaignId",
+    limit: 1 as const,
+  },
+};
+
+export const JAB_WINDOW_MS = 4_000;
+export const CHARGE_WINDOW_MS = 10_000;
+export const COMBO_WINDOW_MS = 8_000;

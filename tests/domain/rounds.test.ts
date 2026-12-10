@@ -6,6 +6,7 @@ import {
   flurryTelegraph,
   noOverlapWithinLane,
   observedStartOrder,
+  measuredGaps,
   oneWritePerBatch,
   ROUND_TABLE,
   round1Observed,
@@ -14,9 +15,14 @@ import {
   round4Observed,
   round5Observed,
   round6Observed,
+  round7Observed,
+  round8Observed,
   round9Observed,
   round10Observed,
+  round11Observed,
+  round12Observed,
   someCrossLaneOverlap,
+  startsAreSpread,
 } from "@/src/domain";
 
 describe("ROUND_TABLE", () => {
@@ -166,6 +172,80 @@ describe("evidence checks", () => {
         expressChosen: false,
         expressJumped: false,
         jobCount: 2,
+      }),
+    ).toBe(false);
+  });
+
+  it("judges round 7–8–11–12 observed facts", () => {
+    expect(
+      startsAreSpread([0, 1050, 2100, 3150, 4200, 5250]),
+    ).toBe(true);
+    expect(startsAreSpread([0, 10, 20])).toBe(false);
+    expect(measuredGaps([0, 1000, 2500])).toEqual([1000, 1500]);
+
+    expect(
+      round7Observed({
+        tapsAccepted: 6,
+        starts: [0, 1050, 2100, 3150, 4200, 5250],
+        gaps: [1050, 1050, 1050, 1050, 1050],
+        startsSpread: true,
+      }),
+    ).toBe(true);
+    expect(
+      round7Observed({
+        tapsAccepted: 6,
+        starts: [0, 1, 2, 3, 4, 5],
+        gaps: [1, 1, 1, 1, 1],
+        startsSpread: false,
+      }),
+    ).toBe(false);
+
+    expect(
+      round8Observed({
+        eventsAccepted: 5,
+        runCount: 1,
+        runCountValue: 5,
+        lastTapCount: 5,
+      }),
+    ).toBe(true);
+    expect(
+      round8Observed({
+        eventsAccepted: 5,
+        runCount: 2,
+        runCountValue: 5,
+        lastTapCount: 5,
+      }),
+    ).toBe(false);
+
+    expect(
+      round11Observed({
+        eventCount: 5,
+        runCount: 1,
+        writeCount: 1,
+        expectedSize: 5,
+      }),
+    ).toBe(true);
+    expect(
+      round11Observed({
+        eventCount: 3,
+        runCount: 1,
+        writeCount: 1,
+        expectedSize: 5,
+      }),
+    ).toBe(false);
+
+    expect(
+      round12Observed({
+        experimentName: "coach-pep-talk",
+        variant: "warm",
+        scores: [{ name: "cleared-without-mercy", value: true }],
+      }),
+    ).toBe(true);
+    expect(
+      round12Observed({
+        experimentName: "other",
+        variant: "warm",
+        scores: [{ name: "cleared-without-mercy", value: true }],
       }),
     ).toBe(false);
   });

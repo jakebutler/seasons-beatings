@@ -41,3 +41,15 @@ export function jobWorkKey(jobId: string): string {
 export function clonePunchKey(jobId: string): string {
   return `clone-punch:${jobId}`;
 }
+
+export function batchAggregateKey(roundKey: string): string {
+  return `batch-aggregate:${roundKey}`;
+}
+
+export function pepTalkKey(campaignId: string, variant: string): string {
+  return `${campaignId}:r12:pep:${variant}`;
+}
+
+export function hugKey(campaignId: string): string {
+  return `${campaignId}:r12:hug`;
+}

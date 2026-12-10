@@ -2,6 +2,25 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M1c (input windows + rounds 7, 8, 11, 12)
+
+| Decision | Why |
+|---|---|
+| Mash window lives on `roundState.window` (`openWindow` / `closeWindow`); `inputs.accept` checks kind, `closed`, `closesAt`, and cap | Matches WORKFLOW_MATRIX "Input windows"; caps 6 / 12 / 5 from TECHNICAL_DESIGN |
+| Jab accept inserts the job row in the same mutation as the input | Parent does not pre-create N jobs; each tap is one job + one `jab.thrown` |
+| Charge / combo pre-create one release / batch job; child finishes it | Debounce and batch each produce one run; the ledger join still works |
+| Throttle `{ limit: 1, period: "1s" }` keyed by `campaignId` (S10); debounce keyed by `roundKey`; batch keyed by `roundKey` with optional campaign concurrency | Spike-proven settings; players do not share lanes |
+| Batch evidence ignores event-array order; `applyComboBatch` is idempotent by `roundKey` | S6: Dev Server batch order is unordered |
+| Scores (`cleared-without-mercy`, `recipient-loved-it`) are also written to `campaigns.scores` | Dev Server UI does not show experiments/scores; verify:campaign asserts from Convex |
+| Scorer reads Convex before `waitForEvent` for `finale.reacted` | Matrix / S8: a reaction before the wait would otherwise be lost |
+| `react` requires `huggedAt` set (not only `status === completed`) | Spec: accepted once, only after the hug |
+| Evidence is not written on retry paths (r11 partial, r12 hesitate) | `evidence:rN` is idempotent; a premature `missing` row would lock out the clearing write |
+| Autoplay underfills combo to 2 on attempt 1, then waits for attempt 2 | Exercises the partial-batch → retry → mercy/full path without topping up early |
+| Charge window 10s / combo window 8s / jab window 4s | Jab matches the four-second mash; charge/combo need room for debounce/batch timeout after taps |
+| `rulesVersion` bumped to `m1c` | Distinguishes M1c campaigns |
+| ROUNDS is 1–12 in order | M1c completes the twelve-primitive workflow |
+| M1c Dev Server `verify:campaign` (r4 wrong once + r5 miss-then-cancel + r11 partial once + express + react loved): ≈81–84s; twelve observed evidence rows; ≈30 distinct function run ids per campaign; round 7 gaps ≈998–1137ms; round 8: 5 events / 1 run; round 11: 5 events / 1 write / 1 run; round 12 variant + both scores recorded in Convex. Full Inngest step-execution counts were not exported from the Dev Server API — counted distinct run ids from evidence+feed instead | Remeasure step-level executions on Cloud at the M1 gate |
+
 ## 2026-12-10: M1b (job ledger + rounds 5, 6, 9, 10)
 
 | Decision | Why |
