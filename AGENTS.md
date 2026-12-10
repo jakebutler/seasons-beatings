@@ -22,6 +22,7 @@ Checks:
 - `pnpm typecheck` — `tsc --noEmit`
 - `pnpm lint` — ESLint
 - `pnpm check` — typecheck, lint, and test
+- `pnpm e2e` — Playwright Chromium against a live base URL (default localhost); needs the three dev processes; not in CI
 
 <!-- BEGIN:convex-agent-rules -->
 
