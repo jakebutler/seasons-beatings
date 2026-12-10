@@ -94,6 +94,8 @@ Each round is done when its row in [TEST_PLAN](TEST_PLAN.md) passes on the Dev S
 
 At this gate the project can be submitted as it stands.
 
+**Status, 2026-12-10:** passed in production; see DECISIONS. Still to do from this gate: measure billed executions per campaign and set the daily cap.
+
 ## M2 Game feel (Dec 14 to 17)
 
 1. **Fight screen.** The layout in [WIREFRAMES](WIREFRAMES.md): arena with placeholder fighters that take a pose from the view, health and spirit bars, coach and referee dialogue lines per feed event.

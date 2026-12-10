@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M1 gate in production
+
+| Fact or decision | Detail |
+|---|---|
+| Result | `pnpm verify:campaign --url https://seasons-beatings-eta.vercel.app` passed twice in a row against production (Inngest Cloud free plan, Convex `dynamic-dove-684`): campaign completed, all twelve evidence rows `observed`, deferred reaction score recorded |
+| Duration | About 82s of campaign time per autoplay run (97s wall clock including setup), with one deliberate wrong answer in round 4, a missed cancel in round 5 and a partial batch in round 11 |
+| Round 7 in production | Six throttled starts with gaps of 1.2 to 1.6s (Dev Server: about 1.05s) |
+| Round 10 in production | Express started straight after the blocker, ahead of all three queued courtiers |
+| Round 6 in production | Observed under the free plan's five-concurrent-step cap |
+| Cost | About 30 distinct function runs per campaign. Billed step executions are not yet measured: the owner reads the Inngest usage page before and after a known number of campaigns, and the daily cap is set from that |
+| Production build fix | Next 16 refused to prerender `/punch/[token]` because `useParams()` ran outside `<Suspense>`; local typecheck and tests did not catch it. CI (GitHub Actions) now runs `pnpm check` and `pnpm build` on every push |
+| Ops note | After each production deploy, `PUT /api/inngest` re-syncs the app with Inngest Cloud |
+
 ## 2026-12-10: M1c (input windows + rounds 7, 8, 11, 12)
 
 | Decision | Why |
