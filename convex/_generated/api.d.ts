@@ -10,6 +10,7 @@
 
 import type * as campaigns from "../campaigns.js";
 import type * as evidence from "../evidence.js";
+import type * as executions from "../executions.js";
 import type * as inputs from "../inputs.js";
 import type * as limits from "../limits.js";
 import type * as prompts from "../prompts.js";
@@ -24,6 +25,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   campaigns: typeof campaigns;
   evidence: typeof evidence;
+  executions: typeof executions;
   inputs: typeof inputs;
   limits: typeof limits;
   prompts: typeof prompts;

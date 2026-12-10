@@ -23,7 +23,10 @@ export type StepMeta = {
   fn: string;
   runId: string;
   step: string;
+  /** Execution attempt from the log count or SDK `attempt` where meaningful. */
   attempt: number;
+  /** Round replay number (1–3). */
+  roundAttempt: number;
 };
 
 type CampaignId = string;
@@ -136,6 +139,32 @@ export const store = {
       meta: args.meta,
       data: args.data,
       coachTip: args.coachTip,
+    });
+  },
+
+  /**
+   * Record one execution of a step body (append-only). Returns the count for
+   * this key, which is the execution attempt number.
+   */
+  async recordExecution(args: {
+    campaignId: CampaignId;
+    key: string;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.executions.record, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+      meta: args.meta,
+    });
+  },
+
+  /** Count recorded executions for a key (evidence is computed from this). */
+  async summarizeExecutions(args: { campaignId: CampaignId; key: string }) {
+    return client().mutation(api.executions.summarize, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
     });
   },
 

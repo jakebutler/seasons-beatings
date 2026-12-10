@@ -77,12 +77,29 @@ export default defineSchema({
     fn: v.optional(v.string()),
     runId: v.optional(v.string()),
     step: v.optional(v.string()),
+    /** Execution attempt (from the execution log or SDK), not the round replay. */
     attempt: v.optional(v.number()),
+    /** Round replay number (1–3). */
+    roundAttempt: v.optional(v.number()),
     data: v.optional(v.any()),
     key: v.optional(v.string()),
   })
     .index("by_campaign_seq", ["campaignId", "seq"])
     .index("by_campaign_key", ["campaignId", "key"]),
+
+  /**
+   * Append-only log of step-body / fault executions. Not idempotent: each call
+   * inserts a row so evidence can count real runs (including retries).
+   */
+  executions: defineTable({
+    campaignId: v.id("campaigns"),
+    key: v.string(),
+    at: v.number(),
+    fn: v.optional(v.string()),
+    runId: v.optional(v.string()),
+    step: v.optional(v.string()),
+    roundAttempt: v.optional(v.number()),
+  }).index("by_campaign_key", ["campaignId", "key"]),
 
   evidence: defineTable({
     campaignId: v.id("campaigns"),

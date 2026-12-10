@@ -6,18 +6,12 @@ import {
   appendRuntimeEvent,
   findKeyedEvent,
   guardActiveCampaign,
+  metaArg,
   requireServiceSecret,
   type StepMeta,
 } from "./service";
 
 const RULES_VERSION = "m1a";
-
-const metaArg = v.object({
-  fn: v.string(),
-  runId: v.string(),
-  step: v.string(),
-  attempt: v.number(),
-});
 
 export const create = mutation({
   args: {
@@ -439,6 +433,7 @@ export const view = query({
         runId: e.runId,
         step: e.step,
         attempt: e.attempt,
+        roundAttempt: e.roundAttempt,
         data: e.data as Record<string, unknown> | undefined,
       })),
       evidence: evidenceRows.map((e) => ({
@@ -455,7 +450,7 @@ export const view = query({
               reaction: campaign.reaction,
             }
           : undefined,
-      seed: campaign.seed,
+      // seed stays server-only — clients must not compute the right answer
       coachTip: campaign.coachTip,
       runId: campaign.runId,
     };

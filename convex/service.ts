@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 
@@ -5,8 +6,20 @@ export type StepMeta = {
   fn: string;
   runId: string;
   step: string;
+  /** Execution attempt from the log count or SDK `attempt` where meaningful. */
   attempt: number;
+  /** Round replay number (1–3). */
+  roundAttempt: number;
 };
+
+/** Shared Convex validator for service-mutation meta. */
+export const metaArg = v.object({
+  fn: v.string(),
+  runId: v.string(),
+  step: v.string(),
+  attempt: v.number(),
+  roundAttempt: v.number(),
+});
 
 export type GuardResult =
   | { ok: true; campaign: Doc<"campaigns"> }
@@ -52,11 +65,59 @@ export async function appendRuntimeEvent(
     runId: args.meta?.runId,
     step: args.meta?.step,
     attempt: args.meta?.attempt,
+    roundAttempt: args.meta?.roundAttempt,
     data: args.data,
     key: args.key,
   });
   await ctx.db.patch(args.campaignId, { seq });
   return { seq };
+}
+
+/**
+ * Append one execution-log row for `key` and return the new count.
+ * Not idempotent — a re-executed step body must call this again.
+ */
+export async function appendExecution(
+  ctx: MutationCtx,
+  args: {
+    campaignId: Id<"campaigns">;
+    key: string;
+    meta?: StepMeta;
+  },
+): Promise<{ count: number; at: number; attempt: number }> {
+  const at = Date.now();
+  await ctx.db.insert("executions", {
+    campaignId: args.campaignId,
+    key: args.key,
+    at,
+    fn: args.meta?.fn,
+    runId: args.meta?.runId,
+    step: args.meta?.step,
+    roundAttempt: args.meta?.roundAttempt,
+  });
+  const rows = await ctx.db
+    .query("executions")
+    .withIndex("by_campaign_key", (q) =>
+      q.eq("campaignId", args.campaignId).eq("key", args.key),
+    )
+    .collect();
+  const count = rows.length;
+  return { count, at, attempt: count };
+}
+
+/** Count and timestamps for one execution key (evidence close steps). */
+export async function summarizeExecutions(
+  ctx: MutationCtx,
+  args: { campaignId: Id<"campaigns">; key: string },
+): Promise<{ count: number; ats: number[] }> {
+  const rows = await ctx.db
+    .query("executions")
+    .withIndex("by_campaign_key", (q) =>
+      q.eq("campaignId", args.campaignId).eq("key", args.key),
+    )
+    .collect();
+  rows.sort((a, b) => a.at - b.at);
+  return { count: rows.length, ats: rows.map((r) => r.at) };
 }
 
 /** The runtime event already written under this idempotency key, if any. */

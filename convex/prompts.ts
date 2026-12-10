@@ -2,22 +2,18 @@ import { v } from "convex/values";
 import type { PromptState, RoundState } from "../src/domain/roundState";
 import { mutation } from "./_generated/server";
 import {
+  appendExecution,
   appendRuntimeEvent,
   findKeyedEvent,
   guardActiveCampaign,
+  metaArg,
   requireServiceSecret,
   type StepMeta,
 } from "./service";
 
-const metaArg = v.object({
-  fn: v.string(),
-  runId: v.string(),
-  step: v.string(),
-  attempt: v.number(),
-});
-
 /**
  * Decide once per fault key whether this step should throw.
+ * Every call is recorded in the execution log with a timestamp (append-only).
  * First call returns { trip: true }; later calls { trip: false }.
  */
 export const tripFault = mutation({
@@ -31,10 +27,24 @@ export const tripFault = mutation({
   },
   handler: async (ctx, args) => {
     requireServiceSecret(args.secret);
+
+    const execKey = `fault:${args.faultKey}`;
+    const exec = await appendExecution(ctx, {
+      campaignId: args.campaignId,
+      key: execKey,
+      meta: args.meta as StepMeta,
+    });
+
     const key = `fault:${args.faultKey}`;
     const existing = await findKeyedEvent(ctx, args.campaignId, key);
     if (existing) {
-      return { trip: false as const, applied: false as const, seq: existing.seq };
+      return {
+        trip: false as const,
+        applied: false as const,
+        seq: existing.seq,
+        at: exec.at,
+        executionAttempt: exec.attempt,
+      };
     }
 
     const guard = await guardActiveCampaign(ctx, {
@@ -44,19 +54,36 @@ export const tripFault = mutation({
     });
     if (!guard.ok) {
       // Stale/inactive: do not trip; let the step succeed as a no-op.
-      return { trip: false as const, applied: false as const, reason: guard.reason };
+      return {
+        trip: false as const,
+        applied: false as const,
+        reason: guard.reason,
+        at: exec.at,
+        executionAttempt: exec.attempt,
+      };
     }
+
+    const meta: StepMeta = {
+      ...(args.meta as StepMeta),
+      attempt: exec.attempt,
+    };
 
     const { seq } = await appendRuntimeEvent(ctx, {
       campaignId: args.campaignId,
       round: args.expectedRound,
       source: "inngest",
       kind: "fault.tripped",
-      meta: args.meta as StepMeta,
-      data: { faultKey: args.faultKey },
+      meta,
+      data: { faultKey: args.faultKey, at: exec.at, executionAttempt: exec.attempt },
       key,
     });
-    return { trip: true as const, applied: true as const, seq };
+    return {
+      trip: true as const,
+      applied: true as const,
+      seq,
+      at: exec.at,
+      executionAttempt: exec.attempt,
+    };
   },
 });
 

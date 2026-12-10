@@ -3,16 +3,10 @@ import { mutation } from "./_generated/server";
 import {
   appendRuntimeEvent,
   findKeyedEvent,
+  metaArg,
   requireServiceSecret,
   type StepMeta,
 } from "./service";
-
-const metaArg = v.object({
-  fn: v.string(),
-  runId: v.string(),
-  step: v.string(),
-  attempt: v.number(),
-});
 
 /**
  * Write (or replace) the evidence row for one primitive.
