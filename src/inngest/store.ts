@@ -234,4 +234,159 @@ export const store = {
       meta: args.meta,
     });
   },
+
+  async createJob(args: {
+    campaignId: CampaignId;
+    jobId: string;
+    roundKey: string;
+    kind: string;
+    lane?: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+    result?: unknown;
+  }) {
+    return client().mutation(api.jobs.create, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      jobId: args.jobId,
+      roundKey: args.roundKey,
+      kind: args.kind,
+      lane: args.lane,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+      result: args.result,
+    });
+  },
+
+  async startJob(args: {
+    campaignId: CampaignId;
+    jobId: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+    executionKey?: string;
+  }) {
+    return client().mutation(api.jobs.start, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      jobId: args.jobId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+      executionKey: args.executionKey,
+    });
+  },
+
+  async finishJob(args: {
+    campaignId: CampaignId;
+    jobId: string;
+    status: "done" | "cancelled" | "failed";
+    result?: unknown;
+    expectedRound?: number;
+    expectedAttempt?: number;
+    meta: StepMeta;
+    executionKey?: string;
+  }) {
+    return client().mutation(api.jobs.finish, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      jobId: args.jobId,
+      status: args.status,
+      result: args.result,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+      executionKey: args.executionKey,
+    });
+  },
+
+  async closeRound(args: { campaignId: CampaignId; roundKey: string }) {
+    return client().mutation(api.jobs.closeRound, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      roundKey: args.roundKey,
+    });
+  },
+
+  async listJobs(args: { campaignId: CampaignId; kind?: string }) {
+    return client().mutation(api.jobs.listForCampaign, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      kind: args.kind,
+    });
+  },
+
+  async openWindup(args: {
+    campaignId: CampaignId;
+    windupId: string;
+    jobId: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    sleepMs: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.snooze.openWindup, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      windupId: args.windupId,
+      jobId: args.jobId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      sleepMs: args.sleepMs,
+      meta: args.meta,
+    });
+  },
+
+  async cancelWindup(args: {
+    campaignId: CampaignId;
+    windupId: string;
+    expectedRound?: number;
+    expectedAttempt?: number;
+    meta?: StepMeta;
+    source?: "input" | "inngest";
+  }) {
+    return client().mutation(api.rounds.snooze.cancelWindup, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      windupId: args.windupId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+      source: args.source,
+    });
+  },
+
+  async landHaymaker(args: {
+    campaignId: CampaignId;
+    windupId: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.snooze.landHaymaker, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      windupId: args.windupId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async confirmCancel(args: {
+    campaignId: CampaignId;
+    windupId: string;
+    cancelledRunId: string;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.snooze.confirmCancel, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      windupId: args.windupId,
+      cancelledRunId: args.cancelledRunId,
+      meta: args.meta,
+    });
+  },
 };

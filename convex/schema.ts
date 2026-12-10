@@ -65,7 +65,8 @@ export default defineSchema({
     result: v.optional(v.any()),
   })
     .index("by_job", ["jobId"])
-    .index("by_round", ["roundKey"]),
+    .index("by_round", ["roundKey"])
+    .index("by_campaign", ["campaignId"]),
 
   runtimeEvents: defineTable({
     campaignId: v.id("campaigns"),

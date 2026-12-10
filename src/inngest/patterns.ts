@@ -1,9 +1,9 @@
 import { RetryAfterError } from "inngest";
 import type { GetStepTools } from "inngest";
-import { promptIdFor } from "../domain/rounds";
+import { promptIdFor, roundKey } from "../domain/rounds";
 import type { PromptOption } from "../domain/roundState";
 import type { inngest } from "./client";
-import { promptAnswered } from "./events";
+import { promptAnswered, roundResolved } from "./events";
 import { store, type StepMeta } from "./store";
 
 export type RoundOutcome = "cleared" | "retry" | "abandoned";
@@ -162,6 +162,72 @@ export async function withFault(
     }
     return args.run(exec);
   });
+}
+
+/** Job row as returned from closeRound / listJobs (after Convex jsonify). */
+export type LedgerJob = {
+  jobId: string;
+  kind: string;
+  lane?: string;
+  status: "pending" | "running" | "done" | "cancelled" | "failed";
+  startedAt?: number;
+  endedAt?: number;
+  runId?: string;
+  attempts: number;
+  result?: unknown;
+  roundKey?: string;
+};
+
+export type RoundLedgerSummary = {
+  roundKey: string;
+  roundComplete: boolean;
+  jobCount: number;
+  jobs: LedgerJob[];
+};
+
+/**
+ * Wait for child jobs to finish a round. Events wake; the ledger decides.
+ * Checks the ledger first (in case the wake arrived early), then waits in
+ * chunks, reading the ledger after every chunk whether or not the event matched.
+ */
+export async function waitForRound(
+  ctx: RoundCtx,
+  args: {
+    round: number;
+    attempt: number;
+    /** Total wait budget in whole seconds (default 30). */
+    timeoutSec?: number;
+    chunkSec?: number;
+  },
+): Promise<RoundLedgerSummary> {
+  const { step, campaignId } = ctx;
+  const key = roundKey(campaignId, args.round, args.attempt);
+  const prefix = `r${args.round}-a${args.attempt}`;
+  const timeoutSec = args.timeoutSec ?? 30;
+  const chunkSec = args.chunkSec ?? 10;
+  const chunks = Math.max(1, Math.ceil(timeoutSec / chunkSec));
+
+  let summary = (await step.run(`${prefix}-ledger-0`, () =>
+    store.closeRound({ campaignId, roundKey: key }),
+  )) as RoundLedgerSummary;
+  if (summary.roundComplete) {
+    return summary;
+  }
+
+  for (let chunk = 0; chunk < chunks; chunk++) {
+    await step.waitForEvent(`${prefix}-wait-round-${chunk}`, {
+      event: roundResolved,
+      if: `async.data.roundKey == "${key}"`,
+      timeout: `${chunkSec}s`,
+    });
+    summary = (await step.run(`${prefix}-ledger-${chunk + 1}`, () =>
+      store.closeRound({ campaignId, roundKey: key }),
+    )) as RoundLedgerSummary;
+    if (summary.roundComplete) {
+      return summary;
+    }
+  }
+  return summary;
 }
 
 /**

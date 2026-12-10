@@ -33,3 +33,11 @@ export function parentInvokeKey(
 ): string {
   return `${campaignId}:r${round}:a${attempt}:invoke`;
 }
+
+export function jobWorkKey(jobId: string): string {
+  return `job-work:${jobId}`;
+}
+
+export function clonePunchKey(jobId: string): string {
+  return `clone-punch:${jobId}`;
+}
