@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M2 gate in production
+
+| Check | Result |
+|---|---|
+| `pnpm e2e` against https://seasons-beatings-eta.vercel.app | 2 passed: autoplay from the title screen to a 12-of-12 receipt (1.1 min), and refresh mid-run restores the fight screen |
+| `pnpm verify:campaign` against production | Passed; about 91s of campaign time with the deliberate replays |
+| Capacity screen replay | `FEATURED_REPLAY_TOKEN` set in Vercel production to a completed verify campaign, so "Watch a real run" opens `/replay/<token>` |
+| Review fixes on merge | "Approval pending" no longer shows after the hug; the hug box no longer prints its own "Damage: 0" (the receipt states it from the recorded hug); run ids sit under each receipt line instead of squeezing the text column |
+| Not yet done | A first-time player completing a run by hand without instructions (needs a human); billed executions per campaign (needs the Inngest usage page) |
+
 ## 2026-12-10: M2b (presentation + replay)
 
 | Decision | Why |
