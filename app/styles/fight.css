@@ -624,8 +624,10 @@
   left: calc(var(--px) * 4px);
   top: calc(var(--px) * 34px);
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
+  /* A grid, so the box is as wide as its first row and no wider. */
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
   align-items: center;
   gap: calc(var(--px) * 1.5px) calc(var(--px) * 2px);
   max-width: calc(100% - var(--px) * 8px);
@@ -644,7 +646,8 @@
 }
 
 .stage__retry small {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
   overflow: hidden;
   font-family: var(--font-data), ui-monospace, monospace;
   font-size: calc(var(--px) * 3.5px);
