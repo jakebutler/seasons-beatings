@@ -125,6 +125,60 @@ h3,
   animation: windup-pulse 500ms ease-in-out infinite;
 }
 
+.arena-stage {
+  background: color-mix(in srgb, var(--midnight) 88%, var(--slate));
+  border-radius: 0.25rem;
+  padding-inline: 0.75rem;
+}
+
+.arena-stage--art {
+  background-color: var(--midnight);
+}
+
+.fighter-sprite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.fighter-sprite__img {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.fighter-sprite__img--mirror {
+  transform: scaleX(-1);
+}
+
+.fighter-sprite[data-pose="hit"] .fighter-sprite__img {
+  animation: sprite-shake 220ms ease-out;
+}
+
+.fighter-sprite[data-pose="hit"] .fighter-sprite__img--mirror {
+  animation: sprite-shake-mirror 220ms ease-out;
+}
+
+.fighter-sprite[data-pose="windup"] .fighter-sprite__img {
+  animation: sprite-squash 500ms ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.fighter-sprite[data-pose="windup"] .fighter-sprite__img--mirror {
+  animation: sprite-squash-mirror 500ms ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.fighter-sprite[data-pose="attack"] .fighter-sprite__img {
+  animation: sprite-slide 220ms ease-out;
+}
+
+.fighter-sprite[data-pose="attack"] .fighter-sprite__img--mirror {
+  animation: sprite-slide-mirror 220ms ease-out;
+}
+
 .queue-slide {
   animation: queue-slide 400ms ease-out;
 }
@@ -180,6 +234,76 @@ h3,
   }
 }
 
+@keyframes sprite-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes sprite-shake-mirror {
+  0%,
+  100% {
+    transform: scaleX(-1) translateX(0);
+  }
+  25% {
+    transform: scaleX(-1) translateX(-4px);
+  }
+  75% {
+    transform: scaleX(-1) translateX(4px);
+  }
+}
+
+@keyframes sprite-squash {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.06, 0.92);
+  }
+}
+
+@keyframes sprite-squash-mirror {
+  0%,
+  100% {
+    transform: scale(-1, 1);
+  }
+  50% {
+    transform: scale(-1.06, 0.92);
+  }
+}
+
+@keyframes sprite-slide {
+  0% {
+    transform: translateX(0);
+  }
+  40% {
+    transform: translateX(10px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sprite-slide-mirror {
+  0% {
+    transform: scaleX(-1) translateX(0);
+  }
+  40% {
+    transform: scaleX(-1) translateX(-10px);
+  }
+  100% {
+    transform: scaleX(-1) translateX(0);
+  }
+}
+
 @keyframes queue-slide {
   from {
     transform: translateX(-12px);
@@ -196,10 +320,20 @@ h3,
   .fighter-box[data-pose="hit"],
   .fighter-box[data-pose="attack"],
   .fighter-box[data-pose="windup"],
+  .fighter-sprite[data-pose="hit"] .fighter-sprite__img,
+  .fighter-sprite[data-pose="hit"] .fighter-sprite__img--mirror,
+  .fighter-sprite[data-pose="windup"] .fighter-sprite__img,
+  .fighter-sprite[data-pose="windup"] .fighter-sprite__img--mirror,
+  .fighter-sprite[data-pose="attack"] .fighter-sprite__img,
+  .fighter-sprite[data-pose="attack"] .fighter-sprite__img--mirror,
   .queue-slide,
   .snow-layer {
     animation: none !important;
     transition: none !important;
+  }
+
+  .fighter-sprite__img--mirror {
+    transform: scaleX(-1);
   }
 
   .snow-layer {

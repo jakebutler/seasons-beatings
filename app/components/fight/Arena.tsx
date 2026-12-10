@@ -1,8 +1,9 @@
 "use client";
 
 import { ROUND_LINES, REF_MERCY } from "@/src/ui/lines";
+import { arenaBackground, MIKE_ID } from "@/src/ui/fightersManifest";
 import type { CampaignView, FighterPose, RuntimeFeedEvent } from "@/src/ui/types";
-import { FighterPlaceholder } from "./FighterPlaceholder";
+import { FighterSprite } from "./FighterSprite";
 
 function poseFromFeed(
   view: CampaignView,
@@ -83,6 +84,8 @@ export function Arena({ view, anticipation }: Props) {
     view.feed.filter((e) => e.round === view.round && e.kind === "round.begun")
       .length <= 1;
 
+  const arena = arenaBackground();
+
   return (
     <section className="flex flex-col gap-4" aria-label="Arena">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -147,14 +150,30 @@ export function Arena({ view, anticipation }: Props) {
         </p>
       ) : null}
 
-      <div className="flex flex-col items-center justify-end gap-6 py-4 sm:flex-row sm:items-end sm:justify-around">
-        <FighterPlaceholder
+      <div
+        className={`arena-stage relative flex flex-col items-center justify-end gap-6 overflow-hidden py-4 sm:flex-row sm:items-end sm:justify-around${arena ? " arena-stage--art" : ""}`}
+        style={
+          arena
+            ? {
+                backgroundImage: `url(${arena.file})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center bottom",
+                backgroundRepeat: "no-repeat",
+                imageRendering: "pixelated",
+                minHeight: "12rem",
+              }
+            : undefined
+        }
+      >
+        <FighterSprite
+          fighterId={MIKE_ID}
           name="Mike Retry"
           pose={poses.mike}
           facing="rear"
           accent="mike"
         />
-        <FighterPlaceholder
+        <FighterSprite
+          fighterId={view.opponent.id}
           name={view.opponent.name}
           pose={poses.opponent}
           facing="front"

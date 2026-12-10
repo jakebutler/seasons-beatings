@@ -7,6 +7,7 @@ import type {
   CampaignView,
   RuntimeFeedEvent,
 } from "@/src/ui/types";
+import { HugCinematic } from "./HugCinematic";
 import { QueueStrip } from "./QueueStrip";
 
 type Props = {
@@ -610,11 +611,7 @@ function Round12Presentation({
           className={`hug-moment relative overflow-hidden rounded border border-gold/50 bg-gold/10 px-3 py-4 text-center ${hugged ? "hug-active" : ""}`}
           role="status"
         >
-          <div className="snow-layer" aria-hidden />
-          <p className="font-display text-sm text-gold">Hug</p>
-          <p className="mt-1 text-xs text-ivory/90">
-            Ultimate move delivered.
-          </p>
+          <HugCinematic key={hugged ? "hug-on" : "hug-off"} active={hugged} />
         </div>
       ) : null}
     </div>
