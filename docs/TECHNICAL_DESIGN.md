@@ -43,7 +43,7 @@ There are no accounts and no cookies. A campaign is protected by its token: 32 r
 
 ## Data model
 
-Six tables. Convex indexes are not unique constraints, so every "insert if absent" is a query and insert in the same mutation.
+Seven tables. Convex indexes are not unique constraints, so every "insert if absent" is a query and insert in the same mutation.
 
 | Table | Purpose | Key fields | Indexes |
 |---|---|---|---|
@@ -52,6 +52,7 @@ Six tables. Convex indexes are not unique constraints, so every "insert if absen
 | `jobs` | The join ledger: one row per unit of child work | `campaignId`, `roundKey`, `jobId`, `kind`, `lane`, `status`, `startedAt`, `endedAt`, `runId`, `attempts` | `by_job`, `by_round` |
 | `runtimeEvents` | The feed for the runtime panel and replays | `campaignId`, `seq`, `round`, `at`, `source` (app, inngest), `kind`, `fn`, `runId`, `step`, `attempt`, `data` | `by_campaign_seq` |
 | `evidence` | One row per primitive per campaign, for the receipt | `campaignId`, `primitive`, `status` (observed, missing), `facts`, `runIds` | `by_campaign` |
+| `executions` | Append-only log of step-body and fault executions; evidence counts come from here | `campaignId`, `key`, `at`, `attempt`, `fn`, `runId` | by campaign and key |
 | `limits` | Fixed-window counters for rate limits and the budget | `key`, `windowStart`, `count` | `by_key` |
 
 `roundState` is a typed union per round, defined in `src/domain`. `seed` and `rulesVersion` are fixed when the campaign is created; anything random in a round is derived from the seed, round and attempt.
