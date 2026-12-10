@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M2b (presentation + replay)
+
+| Decision | Why |
+|---|---|
+| `campaigns.view` exposes read-only `jobs`, `inputs`, `createdAt`, `huggedAt` | Queue strips, clone lanes, charge superseded state, and replay date need ledger data the feed alone does not carry (job.started has no lane; supersedeCharges does not append feed rows) |
+| Per-round presentation is a separate panel under the arena, driven only from view feed/jobs/inputs/evidence | Keeps ControlArea as the server `view.control` surface; presentations never invent outcomes with local timers (countdown only mirrors `landsAt` / closesAt already on the control) |
+| Receipt lines are plain English; fact keys stay under `<details>` | Judges/non-engineers get the DEMO_SCRIPT story; engineers still see raw facts |
+| Completed runtime panel: campaign evidence summary + steps from the latest round with step events | Fixes "No step events yet" on the receipt when `view.round` is 12 and step kinds used different step names earlier |
+| `/replay/[token]` plays the stored feed at 1×/2× by advancing a cursor through event `at` timestamps; jobs/inputs are gated by that cursor | Honesty: nothing re-runs; capacity "Watch a real run" links to `/replay/<FEATURED_REPLAY_TOKEN>` |
+| Feed live region is off during mash; round/outcome announcements use a separate polite `sr-only` region | A11y: avoid flooding AT during jab/charge mash |
+| Playwright Chromium-only via `pnpm e2e`; not wired into CI | Needs live Convex + Inngest + Next; CI stays `check` + `build` |
+| Hug snow is CSS-only with `prefers-reduced-motion` disabling the fall animation | M2b scope excludes art assets |
+| Browser `useAutoplay` polls on an interval via view/submit refs | Depending on `view` in the effect cancelled in-flight `enabledAt` sleeps on every feed update; combined with `if (busy) return` that dropped the next schedule, round 2 idled out. Headless `scripts/autoplay.ts` was unaffected |
+
 ## 2026-12-10: M2a (limits + screens)
 
 | Decision | Why |
@@ -9,7 +23,7 @@ Newest first. Each entry says what was decided, why, and what it replaced. Add s
 | Per-IP limit defaults to **1000**/hour when `NODE_ENV=development` or `INNGEST_DEV=1`; production default remains **3**. Override with `PER_IP_CAMPAIGN_LIMIT` | `verify:campaign` and repeated local autoplay share one IP; a hard 3/hour would break the M1 gate scripts during M2 UI work |
 | IP is hashed with `sha256(secret:ip)` before writing `limits` keys (`ip:<hash>`); daily key is `daily:YYYY-MM-DD` UTC day floor | TECHNICAL_DESIGN: never store raw IPs; fixed windows on the `limits` table |
 | `limits.consumeStart` checks both caps then bumps both, or rejects without bumping either | Avoid burning daily budget when the IP is already rate-limited, and vice versa |
-| Capacity / rate UI lives on the title screen after a 429; featured replay links to `/punch/<FEATURED_REPLAY_TOKEN>` (replay route is M2 later) | WIREFRAMES capacity copy; existing completed-campaign view is already read-only on that path |
+| Capacity / rate UI lives on the title screen after a 429; featured replay links to `/replay/<FEATURED_REPLAY_TOKEN>` (M2b) | WIREFRAMES capacity copy; superseded the interim `/punch/…` link from M2a |
 | Browser autoplay is happy-path (correct answers, timely cancel, full mash, express, loved); headless `scripts/autoplay.ts` still exercises deliberate failures | Showcase for judges vs verification coverage |
 | Feed ordered **newest first**, capped at 40 in the panel (full view still returns 200) | WIREFRAMES consistency; long mashes must not flood the panel |
 | Hug `commitHug` records `damage: 0` on the `hug.committed` event; receipt shows "Damage dealt by the final move: 0" only when that fact is present | Honesty rule — never invent a zero |
