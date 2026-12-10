@@ -62,8 +62,22 @@ function earmuffs(s: Sprite, hx: number, hy: number, tilt = 0) {
   s.ball(rx, ry, 4.4, 5.6, SCARF);
 }
 
-function face(s: Sprite, hx: number, hy: number, mood: "calm" | "hit" | "out") {
-  if (mood === "calm") {
+function face(
+  s: Sprite,
+  hx: number,
+  hy: number,
+  mood: "calm" | "wait" | "hit" | "out",
+) {
+  if (mood === "wait") {
+    // Eyes shut, brows up, the same small smile: he can do this all winter.
+    for (const ox of [-7, 3]) {
+      s.stamp(hx + ox, hy - 2, ["#...#", ".###."], { "#": COAL });
+    }
+    s.rect(hx - 7, hy - 7, 4, 1, SNOW, { tone: 0 });
+    s.rect(hx + 3, hy - 7, 4, 1, SNOW, { tone: 0 });
+    s.rect(hx - 1, hy + 2, 2, 2, COAL);
+    s.stamp(hx - 4, hy + 5, ["#......#", ".#....#.", "..####.."], { "#": COAL });
+  } else if (mood === "calm") {
     // Calm coal eyes, relaxed brows set high, and a small patient smile.
     for (const ox of [-6, 3]) {
       s.rect(hx + ox, hy - 3, 3, 4, COAL);
@@ -106,15 +120,22 @@ function scarf(s: Sprite, x: number, y: number, fling: number) {
   for (let i = 0; i < 3; i++) s.px(Math.round(x - 1 - fling + i * 2), fy, SCARF, 1);
 }
 
-function standing(pose: "idle" | "hit"): Sprite {
+function standing(pose: "idle" | "hit" | "telegraph"): Sprite {
   const s = cell();
   const hit = pose === "hit";
+  const tele = pose === "telegraph";
   const lean = hit ? 2 : 0;
 
   // Twig arms behind the body. His left (our right) is cupped to his ear.
   if (hit) {
     s.limb(38 + lean, 45, 24, 36, 1.8, 1.5, TWIG);
     s.limb(60 + lean, 46, 78, 50, 1.8, 1.5, TWIG);
+  } else if (tele) {
+    // The telegraph: his right glove drawn back and up, in no hurry at all.
+    s.limb(38, 46, 26, 43, 1.8, 1.6, TWIG);
+    s.limb(26, 43, 19, 32, 1.6, 1.5, TWIG);
+    s.limb(59, 45, 71, 37, 1.8, 1.6, TWIG);
+    s.limb(71, 37, 72, 26, 1.6, 1.5, TWIG);
   } else {
     s.limb(38, 47, 27, 53, 1.8, 1.6, TWIG);
     s.limb(27, 53, 25, 48, 1.6, 1.5, TWIG);
@@ -128,7 +149,8 @@ function standing(pose: "idle" | "hit"): Sprite {
   for (const by of [69, 76, 83]) s.rect(47, by, 2, 2, COAL);
   hourglass(s, 46 + lean, 43);
 
-  const hx = hit ? 60 : 48;
+  // Telegraphing, he tips his head into the cupped glove to listen harder.
+  const hx = hit ? 60 : tele ? 51 : 48;
   const hy = hit ? 15 : 18;
   if (hit) {
     // Snow bursts from the neck where the head has come loose.
@@ -140,14 +162,20 @@ function standing(pose: "idle" | "hit"): Sprite {
   scarf(s, 37 + lean, 29, hit ? -6 : 0);
 
   s.ball(hx, hy, 11.5, 11, SNOW);
-  earmuffs(s, hx, hy, hit ? 16 : 0);
+  earmuffs(s, hx, hy, hit ? 16 : tele ? 9 : 0);
   // When hit the head has spun towards us a little; keep both eyes in the light.
-  face(s, hit ? hx - 2 : hx, hy, hit ? "hit" : "calm");
+  face(s, hit ? hx - 2 : hx, hy, hit ? "hit" : tele ? "wait" : "calm");
 
   // Gloves in front.
   if (hit) {
     glove(s, 21, 31, 7.5, 1);
     glove(s, 83, 52, 7.5, -1);
+  } else if (tele) {
+    glove(s, 17, 24, 8.6, 1);
+    glove(s, 73, 19, 7, -1);
+    // Louder now: two rings of ticks instead of one.
+    s.px(83, 11, SAND).px(85, 16, SAND).px(83, 21, SAND);
+    s.px(87, 7, SAND).px(90, 12, SAND).px(91, 17, SAND).px(89, 22, SAND).px(86, 26, SAND);
   } else {
     glove(s, 24, 43, 7.8, 1);
     // Cupped behind the ear, palm towards the head.
@@ -209,5 +237,6 @@ export const flurryTheListener: FighterArt = {
     idle: () => standing("idle"),
     hit: () => standing("hit"),
     defeated,
+    telegraph: () => standing("telegraph"),
   },
 };

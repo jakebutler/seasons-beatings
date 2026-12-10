@@ -26,15 +26,16 @@ const FLAME = flat("#65dde5", { bare: true });
 const FLAME_HOT = flat("#ffffff", { bare: true });
 const SMOKE = flat("#6f7f9a", { bare: true });
 
-type Pose = "idle" | "hit" | "defeated";
+type Pose = "idle" | "hit" | "defeated" | "attack";
 
-function glove(s: Sprite, cx: number, cy: number, thumb: 1 | -1) {
+function glove(s: Sprite, cx: number, cy: number, thumb: 1 | -1, r = 9) {
+  const k = r / 9;
   s.part(() => {
-    s.ball(cx, cy, 9, 8.6, LIME);
-    s.ball(cx + thumb * 5.6, cy - 4.8, 3.8, 3.8, LIME);
+    s.ball(cx, cy, r, r === 9 ? 8.6 : r * 0.955, LIME);
+    s.ball(cx + thumb * 5.6 * k, cy - 4.8 * k, 3.8 * k, 3.8 * k, LIME);
   });
   s.shift(
-    (x, y) => Math.abs(y - (cy + 4)) < 0.6 && Math.abs(x - cx) < 7,
+    (x, y) => Math.abs(y - (cy + 4 * k)) < 0.6 && Math.abs(x - cx) < r - 2,
     -1,
     LIME,
   );
@@ -46,7 +47,7 @@ function exhaust(
   x: number,
   y: number,
   side: -1 | 1,
-  state: "burn" | "sputter" | "dead",
+  state: "burn" | "boost" | "sputter" | "dead",
 ) {
   const tx = x + side * 11;
   const ty = y - 21;
@@ -69,7 +70,40 @@ function exhaust(
   s.ball(tx, ty - 0.5, 2.8, 1.9, DARK, { contour: "none" });
   const fx = Math.round(tx + side);
   const fy = Math.round(ty - 2);
-  if (state === "burn") {
+  if (state === "boost") {
+    // Full burn: a long blue-white tongue with sparks shaken loose.
+    s.stamp(
+      fx - 3,
+      fy - 16,
+      [
+        "...#...",
+        "...#...",
+        "..###..",
+        "..###..",
+        "..###..",
+        ".#####.",
+        ".#####.",
+        ".#####.",
+        "#######",
+        "#######",
+        "#######",
+        "#######",
+        ".#####.",
+        ".#####.",
+        "..###..",
+        "..###..",
+      ],
+      { "#": FLAME },
+    );
+    s.stamp(
+      fx - 1,
+      fy - 9,
+      [".#.", ".#.", "###", "###", "###", "###", "###", ".#.", ".#."],
+      { "#": FLAME_HOT },
+    );
+    s.px(fx - side * 5, fy - 13, FLAME).px(fx + side * 5, fy - 9, FLAME);
+    s.px(fx + side * 4, fy - 17, FLAME_HOT);
+  } else if (state === "burn") {
     s.stamp(
       fx - 2,
       fy - 9,
@@ -122,13 +156,14 @@ function draw(pose: Pose): Sprite {
   const s = cell();
   const hit = pose === "hit";
   const down = pose === "defeated";
+  const atk = pose === "attack";
   const dy = down ? 12 : 0;
-  const lean = hit ? 1 : 0;
+  const lean = hit ? 1 : atk ? -1.3 : 0;
   const sx = (y: number) => Math.round(((78 - y) / 9) * lean);
 
   // Cooling pack: twin exhausts behind the shoulders.
   const ey = 52 + dy;
-  const state = hit ? "sputter" : down ? "dead" : "burn";
+  const state = hit ? "sputter" : down ? "dead" : atk ? "boost" : "burn";
   exhaust(s, 34 + sx(ey), ey, -1, state);
   exhaust(s, 62 + sx(ey), ey, 1, state);
 
@@ -152,8 +187,22 @@ function draw(pose: Pose): Sprite {
 
   // Arms behind the torso.
   const ay = 51 + dy;
-  const handL: readonly [number, number] = hit ? [12, 44] : down ? [13, 81] : [26, 60];
-  const handR: readonly [number, number] = hit ? [84, 47] : down ? [83, 81] : [70, 58];
+  // Attacking, the left glove is thrown down at the camera and the right is
+  // cocked beside the jaw.
+  const handL: readonly [number, number] = hit
+    ? [12, 44]
+    : down
+      ? [13, 81]
+      : atk
+        ? [15, 67]
+        : [26, 60];
+  const handR: readonly [number, number] = hit
+    ? [84, 47]
+    : down
+      ? [83, 81]
+      : atk
+        ? [64, 50]
+        : [70, 58];
   s.limb(33 + sx(ay), ay, handL[0] + 3, handL[1] - 2, 5, 4.6, FUR);
   s.limb(63 + sx(ay), ay, handR[0] - 3, handR[1] - 2, 5, 4.6, FUR);
 
@@ -261,8 +310,15 @@ function draw(pose: Pose): Sprite {
   }
 
   // Gloves in front.
-  glove(s, handL[0], handL[1], 1);
-  glove(s, handR[0], handR[1], -1);
+  glove(s, handL[0], handL[1], 1, atk ? 12.5 : 9);
+  glove(s, handR[0], handR[1], -1, atk ? 8 : 9);
+
+  if (atk) {
+    // Slipstream off his right side: he is moving left, fast.
+    const streak = flat("#65dde5", { bare: true });
+    s.rect(78, 44, 9, 1, streak).rect(81, 57, 11, 1, streak);
+    s.rect(76, 68, 7, 1, streak).rect(84, 50, 5, 1, FLAME_HOT);
+  }
 
   return s.finish();
 }
@@ -275,5 +331,6 @@ export const turboDasher: FighterArt = {
     idle: () => draw("idle"),
     hit: () => draw("hit"),
     defeated: () => draw("defeated"),
+    attack: () => draw("attack"),
   },
 };

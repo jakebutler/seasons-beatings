@@ -15,8 +15,8 @@ const LOCK = M.gold;
 const DARK = M.eye;
 const CRUMB = flat("#c98a4d", { bare: true });
 
-type Mood = "glare" | "hurt" | "shock" | "smug" | "dizzy";
-type Arms = "guard" | "flung" | "down";
+type Mood = "glare" | "shout" | "hurt" | "shock" | "smug" | "dizzy";
+type Arms = "guard" | "shake" | "flung" | "down";
 
 type Look = {
   left: Mood;
@@ -74,7 +74,18 @@ function head(
   const R = cx + 3;
   const ey = cy - 2;
   const W = M.white;
-  if (mood === "glare") {
+  if (mood === "shout") {
+    // The glare, nose to nose, with the mouth wide open.
+    for (const ex of [L, R]) {
+      s.stamp(ex, ey, [".ooo.", "ooooo", "ooooo", ".ooo."], { o: W });
+      s.rect(ex + (inward > 0 ? 3 : 0), ey + 1, 2, 2, DARK);
+    }
+    s.line(L - 1, ey - 4, L + 4, ey - 1, DARK).line(L - 1, ey - 3, L + 4, ey, DARK);
+    s.line(R + 5, ey - 4, R, ey - 1, DARK).line(R + 5, ey - 3, R, ey, DARK);
+    s.rect(cx - 3 + inward, cy + 4, 7, 5, DARK);
+    s.rect(cx - 3 + inward, cy + 4, 7, 1, ICING, { tone: 3 });
+    s.rect(cx - 1 + inward, cy + 7, 3, 2, RED, { tone: 2 });
+  } else if (mood === "glare") {
     // Round icing eyes, pupils hard over towards the other twin.
     for (const ex of [L, R]) {
       s.stamp(ex, ey, [".ooo.", "ooooo", "ooooo", ".ooo."], { o: W });
@@ -147,6 +158,10 @@ function draw(o: Look): Sprite {
     guard: [
       [19, 56],
       [77, 55],
+    ],
+    shake: [
+      [15, 38],
+      [81, 36],
     ],
     flung: [
       [12, 40],
@@ -242,6 +257,16 @@ export const mutexTwins: FighterArt = {
         lean: 1,
         lockOpen: true,
         crumbs: true,
+      }),
+    // Whose turn is it? Heads together, fists up, both shouting.
+    argue: () =>
+      draw({
+        ...REST,
+        left: "shout",
+        right: "shout",
+        headL: [3, 1],
+        headR: [-3, -1],
+        arms: "shake",
       }),
     "hit-left": () =>
       draw({ ...REST, left: "hurt", right: "smug", headL: [-5, -3], crumbs: false }),

@@ -116,12 +116,17 @@ function boots(s: Sprite, left: number, right: number) {
   }
 }
 
-function draw(pose: "idle" | "hit" | "defeated"): Sprite {
+function draw(pose: "idle" | "hit" | "defeated" | "attack"): Sprite {
   const out = cell();
   const hit = pose === "hit";
   const down = pose === "defeated";
-  /** Upper body rocks back to the right when hit; feet stay planted. */
-  const sx = (y: number) => (hit ? Math.round((76 - y) / 9) : 0);
+  const atk = pose === "attack";
+  /**
+   * Upper body rocks back to the right when hit and drives left behind a
+   * punch; feet stay planted.
+   */
+  const sx = (y: number) =>
+    hit ? Math.round((76 - y) / 9) : atk ? -Math.round((76 - y) / 7) : 0;
   /** Defeated: he sits down hard, so everything above the legs drops. */
   const drop = down ? 14 : 0;
 
@@ -192,6 +197,12 @@ function draw(pose: "idle" | "hit" | "defeated"): Sprite {
     s.px(61 + sx(54), 44, CELL_HOT).px(63 + sx(54), 42, CELL_ON);
     s.px(34 + sx(54), 44, CELL_ON);
   }
+  if (atk) {
+    // All five cells discharging at once: every one burns white.
+    for (let i = 0; i < 5; i++) {
+      s.rect(39 + sx(54) + i * 4, 49, 2, 4, CELL_HOT);
+    }
+  }
 
   // Head: a rust box with a dark visor, ear bolts and a jaw grille.
   const hx = sx(28);
@@ -235,6 +246,7 @@ function draw(pose: "idle" | "hit" | "defeated"): Sprite {
 
   // Hat: on his head, or knocked clean off.
   if (hit) hat(s, 40, 17, -16);
+  else if (atk) hat(s, 48 + hx, 21, -5);
   else if (down) hat(s, 48, 26);
   else hat(s, 48, 20);
   out.blit(s, 0, drop);
@@ -243,6 +255,14 @@ function draw(pose: "idle" | "hit" | "defeated"): Sprite {
   if (hit) {
     arm(out, [32 + sx(46), 46], [22, 42], [13, 33], 8.5);
     arm(out, [64 + sx(46), 46], [78, 44], [85, 34], 8.5);
+  } else if (atk) {
+    // The right glove is cocked; the left fires down at the camera on a
+    // fully extended piston.
+    arm(out, [64 + sx(46), 46], [72, 53], [66, 47], 8);
+    arm(out, [32 + sx(46), 47], [24, 51], [16, 68], 12.5);
+    const spark = flat("#e9fbff", { bare: true });
+    const jet = flat("#65dde5", { bare: true });
+    out.px(31, 58, spark).px(33, 61, jet).px(29, 62, jet).px(35, 57, jet);
   } else if (down) {
     // Arms slack, gloves resting on the canvas.
     arm(out, [32, 46 + drop], [26, 71], [29, 82], 8);
@@ -294,5 +314,6 @@ export const batchCassidy: FighterArt = {
     idle: () => draw("idle"),
     hit: () => draw("hit"),
     defeated: () => draw("defeated"),
+    attack: () => draw("attack"),
   },
 };

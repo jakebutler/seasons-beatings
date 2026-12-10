@@ -14,7 +14,7 @@ const ERMINE = M.snow;
 const GEMS = ["#65dde5", "#f0506a", "#7fe08a"].map((c) => flat(c));
 const FLECK = M.eye;
 
-type Pose = "idle" | "hit";
+type Pose = "idle" | "hit" | "decree";
 type P2 = readonly [number, number];
 
 function glove(s: Sprite, cx: number, cy: number, r: number, thumb: -1 | 1) {
@@ -82,13 +82,14 @@ function ermine(s: Sprite, x0: number, y0: number, x1: number, y1: number) {
 function draw(pose: Pose): Sprite {
   const s = cell();
   const hit = pose === "hit";
+  const decree = pose === "decree";
   const sx = (y: number) => (hit ? Math.round((84 - y) / 11) : 0);
 
   // Tail, behind the robe.
   s.part(() => {
     s.limb(66, 84, 78, 82, 1.8, 1.6, PINK);
     s.limb(78, 82, 84, 74, 1.6, 1.4, PINK);
-    s.limb(84, 74, hit ? 88 : 80, hit ? 64 : 66, 1.4, 1.2, PINK);
+    s.limb(84, 74, hit || decree ? 88 : 80, hit ? 64 : decree ? 63 : 66, 1.4, 1.2, PINK);
   });
 
   // Feet peeking out under the hem.
@@ -156,6 +157,18 @@ function draw(pose: Pose): Sprite {
     s.rect(45 + hx, 42, 7, 4, M.eye);
     s.rect(47 + hx, 42, 3, 2, M.white);
     s.px(48 + hx, 43, M.eye);
+  } else if (decree) {
+    // Eyes open at last, brows down, mouth wide: he is giving an order.
+    for (const ex of [39, 52]) {
+      s.rect(ex, 30, 6, 4, M.white);
+      s.rect(ex + 2, 31, 2, 3, M.eye);
+    }
+    s.line(38, 26, 44, 28, FUR, 0).line(38, 27, 44, 29, FUR, 0);
+    s.line(57, 26, 51, 28, FUR, 0).line(57, 27, 51, 29, FUR, 0);
+    s.rect(45, 42, 7, 5, M.eye);
+    s.rect(47, 42, 3, 2, M.white);
+    s.px(48, 43, M.eye);
+    s.rect(46, 45, 5, 2, PINK, { tone: 2 });
   } else {
     // Half-shut, looking down his nose.
     for (const ex of [39, 52]) {
@@ -173,6 +186,10 @@ function draw(pose: Pose): Sprite {
     crown(s, 71, 28, -0.4);
     // Motion ticks where it left his head.
     s.px(51 + hx, 22, GEMS[0]!).px(54 + hx, 20, GEMS[0]!).px(48 + hx, 24, GEMS[0]!);
+  } else if (decree) {
+    // The crown jumps with the shout.
+    crown(s, 48, 25, 0.06);
+    s.px(36, 22, GEMS[0]!).px(60, 22, GEMS[0]!);
   } else {
     crown(s, 48, 26, 0);
   }
@@ -185,6 +202,14 @@ function draw(pose: Pose): Sprite {
     s.ball(78, 49, 4.5, 4, ERMINE);
     glove(s, 15, 39, 8.5, 1);
     glove(s, 84, 43, 8.5, -1);
+  } else if (decree) {
+    // One jewelled glove thrust at the front of the queue, the other on his hip.
+    s.limb(61, 53, 67, 61, 4.2, 3.8, ROBE);
+    s.ball(67, 65, 5, 3.6, ERMINE);
+    glove(s, 69, 58, 9, -1);
+    s.limb(35, 53, 23, 45, 4.2, 3.8, ROBE);
+    s.ball(21, 43, 4.5, 4, ERMINE);
+    glove(s, 14, 35, 10, 1);
   } else {
     s.limb(35, 53, 29, 62, 4.2, 3.8, ROBE);
     s.limb(61, 53, 67, 61, 4.2, 3.8, ROBE);
@@ -281,5 +306,10 @@ export const kingQueue: FighterArt = {
   id: "king-queue",
   method:
     "Procedural pixel drawing: a lit polygon robe with ermine recoloured in place and flecked by a fixed pattern, a sheared polygon crown, hand-placed eyes, whiskers and jewels.",
-  poses: { idle: () => draw("idle"), hit: () => draw("hit"), defeated: down },
+  poses: {
+    idle: () => draw("idle"),
+    hit: () => draw("hit"),
+    defeated: down,
+    decree: () => draw("decree"),
+  },
 };

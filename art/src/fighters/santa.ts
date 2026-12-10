@@ -18,7 +18,7 @@ const EYE_COLD = flat("#65dde5");
 const EYE_HIT = flat("#f16b85");
 export const EYE_WARM = flat("#f5c66a");
 
-export type SantaMood = "stern" | "hit" | "surprised" | "happy";
+export type SantaMood = "stern" | "scan" | "hit" | "surprised" | "happy";
 
 /** The visor and its eyes, shared with the hug frames. */
 export function visor(s: Sprite, x: number, y: number, mood: SantaMood) {
@@ -29,6 +29,12 @@ export function visor(s: Sprite, x: number, y: number, mood: SantaMood) {
     s.stamp(L, y + 3, ["##....", "#####.", ".####."], { "#": EYE_COLD });
     s.stamp(R, y + 3, ["##....", "#####.", ".####."], { "#": EYE_COLD }, { flip: true });
     s.px(L + 2, y + 4, M.white).px(R + 3, y + 4, M.white);
+  } else if (mood === "scan") {
+    // Evaluating: the eyes widen into one scan line with a hot centre and
+    // a row of readout ticks under it.
+    s.rect(x + 3, y + 3, 18, 2, EYE_COLD);
+    s.rect(x + 9, y + 3, 6, 2, M.white);
+    for (const tx of [4, 7, 12, 16, 19]) s.px(x + tx, y + 6, EYE_COLD);
   } else if (mood === "hit") {
     const x5 = ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
     s.stamp(L, y + 2, x5, { "#": EYE_HIT });
@@ -170,7 +176,7 @@ export function santaBody(
   s.slab(33 + hx, 16 + nod, 30, 7, 3.5, FUR);
 }
 
-function draw(pose: "idle" | "hit"): Sprite {
+function draw(pose: "idle" | "hit" | "scan"): Sprite {
   const s = cell();
   santaLegs(s);
   if (pose === "hit") {
@@ -179,6 +185,15 @@ function draw(pose: "idle" | "hit"): Sprite {
     santaBody(s, "hit", { lean: 4, pom: "left" });
     // Static on the visor.
     s.px(54, 23, M.cyan).px(40, 31, M.cyan);
+  } else if (pose === "scan") {
+    // The champion's guard comes up while he runs the numbers: circuits
+    // bright, visor scanning.
+    santaBody(s, "scan", { circuit: CIRCUIT_HOT });
+    s.px(34, 22, M.cyan).px(62, 22, M.cyan).px(33, 30, M.cyan).px(63, 29, M.cyan);
+    santaArm(s, [25, 47], [15, 58], [19, 44], { glove: false });
+    santaArm(s, [71, 47], [81, 58], [77, 43], { glove: false });
+    santaGlove(s, 19, 41);
+    santaGlove(s, 77, 40);
   } else {
     santaArm(s, [25, 47], [19, 59], [19, 73]);
     santaArm(s, [71, 47], [77, 59], [77, 73]);
@@ -191,5 +206,9 @@ export const santa: FighterArt = {
   id: "santa",
   method:
     "Procedural pixel drawing: lit ellipsoids for ceramic plates, the belt painted over the belly so it keeps its shading, hand-placed visor eyes and circuit traces.",
-  poses: { idle: () => draw("idle"), hit: () => draw("hit") },
+  poses: {
+    idle: () => draw("idle"),
+    hit: () => draw("hit"),
+    scan: () => draw("scan"),
+  },
 };

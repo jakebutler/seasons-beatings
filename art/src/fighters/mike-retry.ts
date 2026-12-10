@@ -156,6 +156,93 @@ function rear(pose: "idle" | "punch"): Sprite {
 }
 
 /**
+ * High guard: both gloves up beside his ears, elbows in, chin tucked. The
+ * silhouette is the opposite of the idle stance, where the gloves ride at
+ * chest height.
+ */
+function rearBlock(): Sprite {
+  const s = cell();
+
+  // Far arm: elbow out, forearm straight up, glove beside the far ear.
+  s.limb(55, 61, 63, 63, 3.4, 3.2, SKIN);
+  s.limb(63, 63, 64, 53, 3.2, 3, SKIN);
+  s.slab(60, 48, 9, 4, 2, KNIT);
+  glove(s, 65, 41, 8);
+
+  rearLegs(s, -1, 30, 52);
+  rearTorso(s, -1, 1);
+  rearHead(s, -1, 2);
+  rearScarf(s, -1, 1, false);
+
+  // Near arm and glove, closest to the camera.
+  s.limb(38, 61, 30, 64, 3.8, 3.4, SKIN);
+  s.limb(30, 64, 30, 54, 3.4, 3.2, SKIN);
+  s.slab(25, 49, 10, 4, 2, KNIT);
+  glove(s, 30, 42, 8.5);
+
+  return s.finish();
+}
+
+/**
+ * Duck: knees bent, the whole upper body dropped and slipped to the left,
+ * under a swing. The scarf tails are still on their way down.
+ */
+function rearDodge(): Sprite {
+  const s = cell();
+  const dx = -6;
+  const dy = 9;
+
+  // Far arm: glove tucked against the far cheek.
+  s.limb(55 + dx, 60 + dy, 60 + dx, 65 + dy, 3.4, 3.1, SKIN);
+  s.limb(60 + dx, 65 + dy, 62 + dx, 60 + dy, 3.1, 3, SKIN);
+  s.slab(57 + dx, 57 + dy, 9, 4, 2, KNIT);
+  glove(s, 63 + dx, 52 + dy, 7.5);
+
+  // Legs: feet planted wide, knees taking the drop.
+  s.limb(37, 84, 29, FLOOR - 6, 3.8, 3.4, SKIN);
+  s.limb(48, 84, 58, FLOOR - 6, 3.6, 3.2, SKIN);
+  boot(s, 22);
+  boot(s, 53);
+
+  // The idle torso and head, moved as one piece so the drawing stays his.
+  const upper = cell();
+  rearTorso(upper, 0, 0);
+  rearHead(upper, -1, 1);
+  s.blit(upper, dx, dy);
+
+  // Scarf: the wrap, and two tails lifted up and to the right by the drop.
+  s.poly(
+    [
+      [44 + dx, 57 + dy],
+      [49 + dx, 58 + dy],
+      [58 + dx, 46 + dy],
+      [53 + dx, 44 + dy],
+    ],
+    KNIT,
+  );
+  s.poly(
+    [
+      [40 + dx, 56 + dy],
+      [44 + dx, 57 + dy],
+      [47 + dx, 42 + dy],
+      [42 + dx, 41 + dy],
+    ],
+    KNIT,
+    { behind: true },
+  );
+  s.slab(37 + dx, 53 + dy, 19, 6, 3, KNIT);
+  scarfKnit(s, 28, 44, 62, 72);
+
+  // Near arm and glove: up beside the near ear.
+  s.limb(39 + dx, 60 + dy, 32 + dx, 67 + dy, 3.8, 3.4, SKIN);
+  s.limb(32 + dx, 67 + dy, 30 + dx, 61 + dy, 3.4, 3.2, SKIN);
+  s.slab(25 + dx, 58 + dy, 10, 4, 2, KNIT);
+  glove(s, 29 + dx, 51 + dy, 8.5);
+
+  return s.finish();
+}
+
+/**
  * Mike from behind with both arms thrown wide: the first hug frame.
  * Same body as the fight sprite, so the cut from the ring is seamless.
  */
@@ -278,6 +365,8 @@ export const mikeRetry: FighterArt = {
   poses: {
     idle: () => rear("idle"),
     punch: () => rear("punch"),
+    block: rearBlock,
+    dodge: rearDodge,
     hug,
   },
 };

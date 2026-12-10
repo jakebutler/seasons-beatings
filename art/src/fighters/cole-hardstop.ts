@@ -125,9 +125,12 @@ function face(s: Sprite, hx: number, hy: number, mood: "glare" | "hit" | "out") 
   }
 }
 
-function standing(pose: "idle" | "hit"): Sprite {
+function standing(pose: "idle" | "hit" | "pound"): Sprite {
   const s = cell();
   const hit = pose === "hit";
+  const pound = pose === "pound";
+  /** The cracks burn orange when he is struck, and when he strikes. */
+  const hot = hit || pound;
   const sx = (y: number) => (hit ? Math.round((80 - y) / 10) : 0);
 
   // Stumpy legs and slab feet.
@@ -193,14 +196,14 @@ function standing(pose: "idle" | "hit"): Sprite {
   );
 
   // Glowing cracks.
-  crack(s, [[27 + mid, 40], [31 + mid, 46], [28 + mid, 53], [32 + mid, 58]], hit);
-  crack(s, [[68 + mid, 44], [64 + mid, 50], [67 + mid, 55]], hit);
-  crack(s, [[58, 66], [62, 71], [59, 75]], hit);
-  crack(s, [[36, 67], [33, 72]], hit);
-  crack(s, [[12 + st, 34], [16 + st, 39], [13 + st, 44]], hit);
-  crack(s, [[82 + st, 30], [79 + st, 36], [83 + st, 41]], hit);
-  crack(s, [[35, 80], [37, 85]], hit);
-  crack(s, [[60, 79], [58, 86]], hit);
+  crack(s, [[27 + mid, 40], [31 + mid, 46], [28 + mid, 53], [32 + mid, 58]], hot);
+  crack(s, [[68 + mid, 44], [64 + mid, 50], [67 + mid, 55]], hot);
+  crack(s, [[58, 66], [62, 71], [59, 75]], hot);
+  crack(s, [[36, 67], [33, 72]], hot);
+  crack(s, [[12 + st, 34], [16 + st, 39], [13 + st, 44]], hot);
+  crack(s, [[82 + st, 30], [79 + st, 36], [83 + st, 41]], hot);
+  crack(s, [[35, 80], [37, 85]], hot);
+  crack(s, [[60, 79], [58, 86]], hot);
   if (hit) {
     crack(s, [[40 + mid, 60], [44 + mid, 66], [41 + mid, 71]], true);
     crack(s, [[53 + top, 30], [56 + top, 36], [52 + top, 40]], true);
@@ -226,7 +229,7 @@ function standing(pose: "idle" | "hit"): Sprite {
     COAL,
     { curve: 0.9 },
   );
-  crack(s, [[hx + 2, hy - 9], [hx + 5, hy - 6]], hit);
+  crack(s, [[hx + 2, hy - 9], [hx + 5, hy - 6]], hot);
   face(s, hx, hy, hit ? "hit" : "glare");
 
   // Arms and fists.
@@ -240,6 +243,19 @@ function standing(pose: "idle" | "hit"): Sprite {
     s.poly([[78, 14], [82, 13], [80, 18]], COAL);
     s.poly([[30, 6], [34, 8], [31, 11]], COAL);
     s.px(76, 8, EMBER).px(85, 20, CRACK);
+  } else if (pound) {
+    // Fists driven together under the warning sign, hard enough to spark.
+    s.limb(14, 42, 24, 60, 8, 7.5, COAL);
+    s.limb(82, 42, 72, 60, 8, 7.5, COAL);
+    fist(s, 35, 68, 12);
+    fist(s, 61, 68, 12);
+    const spark = flat("#f2a94b", { bare: true });
+    const white = flat("#fff6e0", { bare: true });
+    s.stamp(44, 61, ["...#....", "#..#..#.", ".#.#.#..", "..###...", "########", "..###...", ".#.#.#..", "#..#..#."], {
+      "#": spark,
+    });
+    s.stamp(46, 64, [".#.", "###", ".#."], { "#": white });
+    s.px(40, 56, spark).px(57, 55, spark).px(48, 57, white);
   } else {
     s.limb(14, 42, 16, 56, 8, 7.5, COAL);
     s.limb(82, 42, 80, 54, 8, 7.5, COAL);
@@ -325,5 +341,6 @@ export const coleHardstop: FighterArt = {
     idle: () => standing("idle"),
     hit: () => standing("hit"),
     defeated,
+    pound: () => standing("pound"),
   },
 };

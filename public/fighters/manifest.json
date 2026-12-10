@@ -8,6 +8,14 @@
   "fighters": {
     "batch-cassidy": {
       "poses": {
+        "attack": {
+          "file": "/fighters/batch-cassidy/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/batch-cassidy/defeated.png",
           "cell": 96,
@@ -73,6 +81,14 @@
             "x": 48,
             "y": 91
           }
+        },
+        "pound": {
+          "file": "/fighters/cole-hardstop/pound.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
         }
       },
       "fallback": "idle"
@@ -124,6 +140,14 @@
             "y": 91
           }
         },
+        "delegate": {
+          "file": "/fighters/don-delegato/delegate.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "hit": {
           "file": "/fighters/don-delegato/hit.png",
           "cell": 96,
@@ -168,12 +192,28 @@
             "x": 48,
             "y": 91
           }
+        },
+        "telegraph": {
+          "file": "/fighters/flurry-the-listener/telegraph.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
         }
       },
       "fallback": "idle"
     },
     "frank-n-checkpoint": {
       "poses": {
+        "attack": {
+          "file": "/fighters/frank-n-checkpoint/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/frank-n-checkpoint/defeated.png",
           "cell": 96,
@@ -203,6 +243,14 @@
     },
     "king-queue": {
       "poses": {
+        "decree": {
+          "file": "/fighters/king-queue/decree.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/king-queue/defeated.png",
           "cell": 96,
@@ -232,6 +280,14 @@
     },
     "mash-kraken": {
       "poses": {
+        "attack": {
+          "file": "/fighters/mash-kraken/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/mash-kraken/defeated.png",
           "cell": 96,
@@ -261,6 +317,22 @@
     },
     "mike-retry": {
       "poses": {
+        "block": {
+          "file": "/fighters/mike-retry/block.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "dodge": {
+          "file": "/fighters/mike-retry/dodge.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "hug": {
           "file": "/fighters/mike-retry/hug.png",
           "cell": 96,
@@ -290,6 +362,14 @@
     },
     "mutex-twins": {
       "poses": {
+        "argue": {
+          "file": "/fighters/mutex-twins/argue.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/mutex-twins/defeated.png",
           "cell": 96,
@@ -363,6 +443,14 @@
             "x": 48,
             "y": 91
           }
+        },
+        "scan": {
+          "file": "/fighters/santa/scan.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
         }
       },
       "fallback": "idle"
@@ -406,6 +494,14 @@
     },
     "turbo-dasher": {
       "poses": {
+        "attack": {
+          "file": "/fighters/turbo-dasher/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
         "defeated": {
           "file": "/fighters/turbo-dasher/defeated.png",
           "cell": 96,

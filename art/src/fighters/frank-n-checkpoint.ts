@@ -33,11 +33,16 @@ function glove(s: Sprite, cx: number, cy: number, r: number) {
   s.shift((x, y) => Math.abs(y - (cy + r * 0.45)) < 0.6 && Math.abs(x - cx) < r - 2, -1, GOLD);
 }
 
-function draw(pose: "idle" | "hit"): Sprite {
+function draw(pose: "idle" | "hit" | "attack"): Sprite {
   const s = cell();
   const hit = pose === "hit";
-  /** Upper body rocks back to the right when hit; feet stay planted. */
-  const sx = (y: number) => (hit ? Math.round((74 - y) / 9) : 0);
+  const atk = pose === "attack";
+  /**
+   * Upper body rocks back to the right when hit and drives down to the left
+   * behind a punch; feet stay planted.
+   */
+  const sx = (y: number) =>
+    hit ? Math.round((74 - y) / 9) : atk ? -Math.round((74 - y) / 7) : 0;
   const hy = hit ? -1 : 0;
 
   // Cartridges behind the shoulders; one is knocked loose when hit.
@@ -114,6 +119,10 @@ function draw(pose: "idle" | "hit"): Sprite {
     s.rect(51 + hx, 30, 3, 4, INK_MAT).px(52 + hx, 30, M.white);
     s.line(39 + hx, 26, 45 + hx, 28, INK_MAT).line(39 + hx, 27, 45 + hx, 29, INK_MAT);
     s.line(56 + hx, 26, 50 + hx, 28, INK_MAT).line(56 + hx, 27, 50 + hx, 29, INK_MAT);
+    if (atk) {
+      // Brows right down over the eyes.
+      s.line(40 + hx, 29, 45 + hx, 30, INK_MAT).line(56 + hx, 29, 51 + hx, 30, INK_MAT);
+    }
   }
   // A welded seam across the brow.
   s.shift((x, y) => y === 25 + hy && x > 37 + hx && x < 59 + hx && x % 2 === 0, -1, BRONZE);
@@ -142,6 +151,14 @@ function draw(pose: "idle" | "hit"): Sprite {
     s.limb(65 + sx(50), 51, 80, 46, 4.5, 4, COAT);
     glove(s, 15, 38, 8.5);
     glove(s, 84, 40, 8.5);
+  } else if (atk) {
+    // A straight right, thrown down at the camera: the glove comes forward
+    // and grows. The other one is cocked at the chin.
+    s.limb(65 + sx(50), 51, 67, 58, 4.5, 4, COAT);
+    glove(s, 63, 49, 8);
+    s.limb(31 + sx(50), 52, 21, 60, 5, 5.5, COAT);
+    s.slab(13, 57, 9, 6, 2, FUR);
+    glove(s, 15, 68, 12.5);
   } else {
     s.limb(31, 51, 26, 62, 4.5, 4, COAT);
     s.limb(65, 51, 70, 62, 4.5, 4, COAT);
@@ -240,5 +257,10 @@ export const frankNCheckpoint: FighterArt = {
   id: "frank-n-checkpoint",
   method:
     "Procedural pixel drawing: lit slabs and polygons, patch plates recoloured in place so they keep the coat's shading, hand-placed stitches and face.",
-  poses: { idle: () => draw("idle"), hit: () => draw("hit"), defeated: down },
+  poses: {
+    idle: () => draw("idle"),
+    hit: () => draw("hit"),
+    defeated: down,
+    attack: () => draw("attack"),
+  },
 };

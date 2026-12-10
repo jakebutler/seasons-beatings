@@ -33,6 +33,8 @@ function tinyArm(
   elbow: readonly [number, number],
   hand: readonly [number, number],
   holds: Hand,
+  /** Glove size; a glove thrown at the camera is drawn larger. */
+  k = 1,
 ) {
   s.part(() => {
     s.limb(from[0], from[1], elbow[0], elbow[1], 2.6, 2.4, SLEEVE, { tone: 2 });
@@ -40,11 +42,19 @@ function tinyArm(
   });
   const [hx, hy] = hand;
   if (holds === "glove") {
-    s.ball(hx, hy + 3.5, 3, 2, PAPER);
-    s.part(() => {
-      s.ball(hx, hy - 1, 5.2, 5, GLOVE);
-      s.ball(hx + (hx < 48 ? 3.2 : -3.2), hy - 3.6, 2.2, 2.2, GLOVE);
-    });
+    if (k === 1) {
+      s.ball(hx, hy + 3.5, 3, 2, PAPER);
+      s.part(() => {
+        s.ball(hx, hy - 1, 5.2, 5, GLOVE);
+        s.ball(hx + (hx < 48 ? 3.2 : -3.2), hy - 3.6, 2.2, 2.2, GLOVE);
+      });
+    } else {
+      s.ball(hx + 3.5 * k, hy - 3 * k, 3, 2.4, PAPER);
+      s.part(() => {
+        s.ball(hx, hy, 5.2 * k, 5 * k, GLOVE);
+        s.ball(hx + 3.2 * k, hy - 3 * k, 2.2 * k, 2.2 * k, GLOVE);
+      });
+    }
   } else if (holds === "clipboard") {
     const x = hx - 6;
     const y = hy - 9;
@@ -218,9 +228,10 @@ function robe(s: Sprite, sx: (y: number) => number) {
   );
 }
 
-function standing(pose: "idle" | "hit"): Sprite {
+function standing(pose: "idle" | "hit" | "delegate"): Sprite {
   const s = cell();
   const hit = pose === "hit";
+  const delegate = pose === "delegate";
   const sx = (y: number) => (hit ? Math.round((80 - y) / 9) : 0);
   const b = sx(56);
 
@@ -236,6 +247,13 @@ function standing(pose: "idle" | "hit"): Sprite {
     for (const ly of [5, 8, 11]) s.rect(10, 14 + ly, 7, 1, PAPER, { tone: 0 });
     s.slab(84, 66, 7, 12, 1.5, HAIR);
     s.rect(85, 68, 5, 6, M.cyan);
+  } else if (delegate) {
+    // The assistants go to work: one jab thrown at the camera, one glove
+    // wound up, the notes held high and the phone brought to his ear.
+    tinyArm(s, [58, 54], [70, 44], [78, 29], "glove");
+    tinyArm(s, [38, 62], [27, 70], [20, 74], "clipboard");
+    tinyArm(s, [60, 62], [73, 56], [71, 42], "phone");
+    tinyArm(s, [40, 54], [28, 53], [14, 50], "glove", 1.6);
   } else {
     tinyArm(s, [40, 54], [30, 50], [24, 40], "glove");
     tinyArm(s, [58, 54], [68, 50], [74, 38], "glove");
@@ -262,6 +280,11 @@ function standing(pose: "idle" | "hit"): Sprite {
   }
 
   head(s, 48 + sx(30), hit ? 30 : 31, hit ? "hit" : "smug");
+  if (delegate) {
+    // Mid-sentence: the smirk opens.
+    s.rect(46, 38, 5, 3, M.eye);
+    s.rect(47, 40, 3, 1, GLOVE, { tone: 2 });
+  }
   if (hit) {
     // Spectacles knocked clean off.
     spectacles(s, 72, 9);
@@ -351,5 +374,6 @@ export const donDelegato: FighterArt = {
     idle: () => standing("idle"),
     hit: () => standing("hit"),
     defeated,
+    delegate: () => standing("delegate"),
   },
 };

@@ -64,10 +64,12 @@ function lights(s: Sprite, pts: readonly P2[], bulbs: Material[], start: number,
   }
 }
 
-function draw(pose: "idle" | "hit"): Sprite {
+function draw(pose: "idle" | "hit" | "attack"): Sprite {
   const s = cell();
   const hit = pose === "hit";
-  const sx = (y: number) => (hit ? Math.round((80 - y) / 10) : 0);
+  const atk = pose === "attack";
+  const sx = (y: number) =>
+    hit ? Math.round((80 - y) / 10) : atk ? -Math.round((80 - y) / 9) : 0;
   const p = (x: number, y: number): P2 => [x + sx(y), y];
 
   // Outer legs, behind everything.
@@ -82,6 +84,12 @@ function draw(pose: "idle" | "hit"): Sprite {
     tentacle(s, [p(64, 44), p(78, 32), p(84, 20)], 5, 3.6);
     glove(s, 12 + sx(16), 14, 7, 1);
     glove(s, 85, 13, 7, -1);
+  } else if (atk) {
+    // One upper arm chops down on the left, the other is wound up high.
+    tentacle(s, [p(32, 46), p(20, 44), p(13, 38)], 5, 3.6);
+    tentacle(s, [p(64, 44), p(76, 30), p(80, 18)], 5, 3.6);
+    glove(s, 11, 31, 8, 1);
+    glove(s, 81, 11, 7.5, -1);
   } else {
     tentacle(s, [p(32, 46), p(21, 42), p(15, 34)], 5, 3.6);
     tentacle(s, [p(64, 46), p(75, 42), p(81, 34)], 5, 3.6);
@@ -120,6 +128,19 @@ function draw(pose: "idle" | "hit"): Sprite {
     s.stamp(56 + ex, 38, ["....#", "..##.", "##...", "..##.", "....#"], { "#": M.eye });
     s.ball(48 + ex, 54, 5, 4.5, MOUTH, { tone: 2 });
     s.rect(45 + ex, 50, 6, 2, M.white);
+  } else if (atk) {
+    s.ball(38 + ex, 41, 8, 8, M.snow, { tone: 3, contour: "full" });
+    s.ball(58 + ex, 41, 8, 8, M.snow, { tone: 3, contour: "full" });
+    // Both pupils locked on the target, down and to the left.
+    s.rect(33 + ex, 43, 3, 3, M.eye).px(33 + ex, 43, M.white);
+    s.rect(53 + ex, 43, 3, 3, M.eye).px(53 + ex, 43, M.white);
+    // Brows crashed together.
+    s.line(31 + ex, 30, 43 + ex, 34, MOUTH).line(31 + ex, 31, 43 + ex, 35, MOUTH);
+    s.line(65 + ex, 30, 53 + ex, 34, MOUTH).line(65 + ex, 31, 53 + ex, 35, MOUTH);
+    // Yelling.
+    s.ball(48 + ex, 55, 6, 4.5, MOUTH, { tone: 2 });
+    s.rect(44 + ex, 51, 8, 2, M.white);
+    s.rect(46 + ex, 57, 4, 2, flat("#f08c9a"));
   } else {
     s.ball(38, 41, 8, 8, M.snow, { tone: 3, contour: "full" });
     s.ball(58, 41, 8, 8, M.snow, { tone: 3, contour: "full" });
@@ -142,6 +163,12 @@ function draw(pose: "idle" | "hit"): Sprite {
     tentacle(s, [p(63, 58), p(76, 56), p(85, 50)], 5, 3.8);
     glove(s, 9, 40, 7.5, 1);
     glove(s, 87, 43, 7.5, -1);
+  } else if (atk) {
+    // The big one: a lower glove thrown straight down at the camera.
+    tentacle(s, [p(63, 58), p(72, 60), p(76, 54)], 5, 3.8);
+    glove(s, 77, 47, 8, -1);
+    tentacle(s, [p(33, 58), p(24, 60), p(20, 64)], 5.5, 5);
+    glove(s, 16, 69, 12.5, 1);
   } else {
     tentacle(s, [p(33, 58), p(24, 64), p(18, 62)], 5, 3.8);
     tentacle(s, [p(63, 58), p(72, 64), p(78, 62)], 5, 3.8);
@@ -156,6 +183,8 @@ function draw(pose: "idle" | "hit"): Sprite {
   lights(s, [p(70, 32), p(73, 48), p(68, 66), p(73, 76)], bulbs, 1, hit);
   if (hit) {
     lights(s, [p(26, 33), p(20, 30), p(15, 24)], bulbs, 3, hit);
+  } else if (atk) {
+    lights(s, [p(26, 33), p(19, 37), p(14, 40)], bulbs, 3, hit);
   } else {
     lights(s, [p(26, 33), p(21, 38), p(18, 46), p(22, 52)], bulbs, 3, hit);
   }
@@ -224,5 +253,10 @@ export const mashKraken: FighterArt = {
   id: "mash-kraken",
   method:
     "Procedural pixel drawing: lit ellipsoids for the mantle, chained capsules for tentacles, hand-placed eyes, teeth and light bulbs along polyline wires.",
-  poses: { idle: () => draw("idle"), hit: () => draw("hit"), defeated: down },
+  poses: {
+    idle: () => draw("idle"),
+    hit: () => draw("hit"),
+    defeated: down,
+    attack: () => draw("attack"),
+  },
 };

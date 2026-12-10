@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: a lit polygon robe with ermine recoloured in place and flecked by a fixed pattern, a sheared polygon crown, hand-placed eyes, whiskers and jewels. Source: art/src/fighters/king-queue.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}
