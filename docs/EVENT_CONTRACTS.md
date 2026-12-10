@@ -39,7 +39,7 @@ export const promptAnswered = eventType("game/prompt.answered", {
 | `queue.entry.requested` | `roundKey`, `jobId`, `express` | parent | `ring-entrance` (trigger) |
 | `combo.punch` | `roundKey`, `inputId` | `/api/input` | `wrap-combo` (trigger, batched) |
 | `finale.reacted` | `loved` | `/api/input` | `score-reaction` waits |
-| `inngest/function.cancelled` | Inngest's own payload | Inngest | `on-haymaker-cancelled` (trigger, filtered to `snooze-haymaker`) |
+| `inngest/function.cancelled` | `function_id` (app-prefixed, e.g. `seasons-beatings-snooze-haymaker`), `run_id`, and the original trigger under `event` / `events` (M0 S3) | Inngest | `on-haymaker-cancelled` (trigger, `if` on the app-prefixed function id) |
 
 `roundKey` is `<campaignId>:r<round>:a<attempt>`. `throw-illegal-move` and `coach-corner` are called with `step.invoke` and need no event of their own.
 

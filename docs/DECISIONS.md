@@ -2,6 +2,103 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M0 spike answers
+
+Measured on the Inngest Dev Server (local) and, where noted, on Inngest Cloud via `connect()` under app id `seasons-beatings-spikes` (laptop worker; no Vercel deploy). Spike code lives under `src/inngest/spikes/` and `scripts/spikes/`; not registered on the production app. Rough Cloud executions used for this work: about 250–400 (under the 1,500 budget).
+
+### S1 — `RetryAfterError(1000)` retry timing
+
+| | |
+|---|---|
+| Question | Does `RetryAfterError` with 1000ms retry in about a second, locally and on Cloud? |
+| Local | **Run.** Retry happened. Gap threw→ok ≈ **150ms**. SDK stores `retryAfter: "1"` (ms ceiled to whole seconds). |
+| Cloud | **Run.** Retry happened. Gap ≈ **302ms**. |
+| Consequence | Keep 1000ms. Retries are fast enough for rounds 1/3/9; no need to raise the delay. Measured gaps were shorter than one wall-clock second on both targets — report that, do not assume a full second of visible pause. |
+
+### S2 — `step.invoke` + `NonRetriableError` + `onFailure`
+
+| | |
+|---|---|
+| Question | Is a failed `step.invoke` of a child that threw `NonRetriableError` catchable in the parent, and does the child's `onFailure` run? |
+| Local | **Run.** Parent catch: yes. Error shape: `{ name: "NonRetriableError", message: "…", constructor: "StepError", stepId: "invoke-child" }`. Child `onFailure`: yes (sync payload included `function_id`, `run_id`, nested original invoke event). |
+| Cloud | **Not run** (local answer is enough for the catch/`onFailure` contract; Cloud not required by the spike table). |
+| Consequence | Keep `step.invoke` + try/catch for round 2. Do not fall back to `sendEvent` + ledger. |
+
+### S3 — `cancelOn` → `inngest/function.cancelled`
+
+| | |
+|---|---|
+| Question | Does `inngest/function.cancelled` fire for a run cancelled by `cancelOn`, carry the original event, and accept a filter on function ID? |
+| Local | **Run.** Event name: `inngest/function.cancelled`. Sleeping run status: `CANCELLED`. Original triggering event is under **`event.data.event`** (also `event.data.events[]`). `function_id` is app-prefixed: `seasons-beatings-spikes-spike-s3-sleeping`. Listener `if` on that id fired. |
+| Cloud | **Not run** (shape is a platform event; local confirms). |
+| Consequence | Keep the round-5 listener. Filter with the **app-prefixed** function id (`seasons-beatings-snooze-haymaker`). Read windup ids from `event.data.event.data`. SDK `CancelledEventPayload` types omit `data.event`; trust the runtime shape. |
+
+### S4 — `waitForEvent` `if` with a string literal
+
+| | |
+|---|---|
+| Question | Does `waitForEvent` accept an `if` expression comparing `async.data` to a literal? |
+| Local | **Run.** `if: async.data.promptId == "<literal>"` matched. Wrong promptId did not wake the wait; the later correct event did. |
+| Cloud | **Not applicable** / not required. |
+| Consequence | Keep the literal `if` pattern in the design. |
+
+### S5 — wait registration gap
+
+| | |
+|---|---|
+| Question | How long after the preceding step completes is a wait registered? |
+| Local | **Run.** Protocol A (send after mark sync, delays 0–1200ms, 20 trials each): **catch rate 100% at every delay**, including 0. Protocol B (send N ms after the *trigger*, 10 trials): catch 0/10 at 0–10ms, 2/10 at 25–50ms, 5/10 at 100ms, 7/10 at 200ms. |
+| Cloud | **Not run** (race is the same class of bug locally). |
+| Consequence | Keep the ~800ms UI enable delay; it is conservative vs local registration. The dangerous window is between trigger and wait registration, not after the mark step is observable. Events wake / ledger decides stays mandatory. |
+
+### S6 — debounce + batch, Dev Server vs Cloud
+
+| | |
+|---|---|
+| Question | Do `debounce` with `key`+`timeout` and `batchEvents` with `key` behave the same on Dev Server and Cloud? |
+| Local | **Run.** Debounce: 5 rapid events → one run with last `n=5`. Batch: 5 events → one run count 5; partial (2) flushed on 5s timeout. |
+| Cloud | **Run.** Same: debounce last `n=5`; batch count 5; partial count 2 on timeout. Batch event order was stable 1…5 on Cloud; local order was unordered in the array (still count 5). |
+| Consequence | No fallback. Prefer not to rely on batch member order; sort/apply by a field we control if order matters. |
+
+### S7 — priority under concurrency limit 1
+
+| | |
+|---|---|
+| Question | Does `priority` reorder queued runs under a keyed `concurrency` limit of 1 on the free plan? |
+| Local | **Run.** 10/10 keyed and 10/10 unkeyed: express started immediately after the blocker, before queued standards. |
+| Cloud | **Run** (connect / free plan). **10/10 keyed, 10/10 unkeyed** — same ordering. |
+| Consequence | Keep keyed concurrency + priority for round 10. The course note that key-queue scheduling needs Enterprise did **not** hold for this measurement; do not force the unkeyed fallback. |
+
+### S8 — experiments / scores / defer on free plan
+
+| | |
+|---|---|
+| Question | Do `group.experiment`, `step.score`, `defer`, `createScorer` work on the free plan, and does a pending deferred score delay or disturb the parent? |
+| Local | **Run.** Experiment selected a variant; immediate score; defer started scorer; parent status stayed `COMPLETED` before and after the deferred score finished. |
+| Cloud | **Run.** Same. Parent `COMPLETED` while scorer was pending and after it finished. API returned experimentRef and scores via function output / sync. **Owner must confirm** experiment and score rows in the Cloud dashboard UI (not visible to this agent). |
+| Consequence | Keep the Day-12 API as designed. No fallback to “score only after reaction in a follow-up function” unless the dashboard shows missing scores. |
+
+### S9 — per-step latency / checkpointing / `maxRuntime`
+
+| | |
+|---|---|
+| Question | What is the per-step latency on Vercel with checkpointing on, and is `maxRuntime` needed? |
+| Local | **Run.** Checkpointing on: mean gap ≈ **2ms** (steps batched in one execution). Plain: mean gap ≈ **150ms**. |
+| Cloud | **Run** via connect on this laptop (not Vercel): checkpoint mean ≈ **133ms**, plain ≈ **150ms**. |
+| Vercel | **Not run** (task forbids deploying spikes to Vercel). |
+| Consequence | `maxRuntime` not indicated from these numbers. Prefer checkpointing where the trace still needs separate steps; Vercel latency remains unknown until a production punch is timed. |
+
+### S10 — throttle pacing for six jabs
+
+| | |
+|---|---|
+| Question | What throttle setting gives a visible, steady pace for six jabs? |
+| Local | **Run.** `{ limit: 1, period: "1s" }` (default burst): gaps ≈ **1048–1054ms**, six starts over ~5.5s — steady. `burst: 3`: first ~4 near-instant then 1s gaps. `burst: 1` and `limit: 2, period: "2s"`: paired starts. |
+| Cloud | **Not run** (pacing is Dev Server–visible; Cloud not required). |
+| Consequence | Use `{ limit: 1, period: "1s" }` without raising burst for round 7. |
+
+---
+
 ## 2026-12-09: M0 foundation scaffold
 
 | Decision | Why | Replaces |
@@ -29,10 +126,12 @@ Newest first. Each entry says what was decided, why, and what it replaced. Add s
 
 ## Open, to be settled in M0
 
-The spikes S1 to S10 in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), plus:
+Spikes S1–S10 are answered above. Still open:
 
 - Whether the agent or the owner runs art generation. Default: the owner.
 - The submission cutoff timezone. Unstated by Inngest; we submit on Dec 22 regardless.
+- S8 dashboard visibility (owner confirm in Cloud UI).
+- S9 Vercel per-step latency (measure on a production punch later).
 
 ## 2026-12-09: design audit and restructure
 
@@ -71,4 +170,4 @@ Title "Season's Beatings"; modern retro pixel art; absurd engineering satire; ar
 | Concurrency counts steps executing code; throttle limits run starts; priority reorders only queued runs, range -600 to 600 | Flow-control docs |
 | Free plan: 50,000 executions a month with a hard pause, 5 concurrent steps, batches of 5 with a 30s timeout, 24 hours of trace history, 10,000 scores a month | Pricing and limits pages |
 | Experiments need SDK 4.8.0 or later; scoring is beta; results show only in Inngest Cloud | Agent-evals docs and course Day 12 README |
-| Default retry backoff on the Dev Server is about 35s, 55s, 75s, 140s, 300s; `RetryAfterError` brings a retry in about a second | Course build log |
+| Default retry backoff on the Dev Server is about 35s, 55s, 75s, 140s, 300s; `RetryAfterError` brings a fast retry (M0 S1 measured ~150ms local / ~302ms Cloud for a 1000ms request; SDK ceils ms to whole seconds) | Course build log; M0 S1 |

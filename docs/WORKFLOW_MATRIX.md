@@ -77,7 +77,7 @@ await step.run(`r4-a${attempt}-telegraph`, () => store.openPrompt(promptId, opti
 
 await step.waitForEvent(`r4-a${attempt}-wait`, {
   event: promptAnswered,
-  if: `async.data.promptId == "${promptId}"`, // verify: literal match in an `if` expression
+  if: `async.data.promptId == "${promptId}"`, // M0 S4: literal match in an `if` expression works
   timeout: "90s",
 });
 
@@ -86,7 +86,7 @@ const answer = await step.run(`r4-a${attempt}-read`, () => store.readAnswer(prom
 if (answer === null) return "abandoned";
 ```
 
-The UI enables a prompt's buttons about 800ms after the prompt appears, which covers the gap before the wait is registered in the normal case.
+The UI enables a prompt's buttons about 800ms after the prompt appears, which covers the gap before the wait is registered in the normal case. M0 S5: once the preceding step's completion was observable, catch rate was 100% even at a 0ms send; sending from the *trigger* time still missed for ~100–200ms. Keep the 800ms enable delay.
 
 ### Fan-out and join through the job ledger
 
@@ -127,12 +127,12 @@ await step.run(`r1-a${attempt}-follow-through`, async () => {
 
 ## Round details that are easy to get wrong
 
-- **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a move that is on the naughty list. The parent must catch the failed invoke (**verify** that a failed `step.invoke` is catchable in 4.x).
-- **Round 5.** A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled`, filtered to `snooze-haymaker` (**verify** the event name and that its payload carries the original event). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
+- **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a move that is on the naughty list. The parent catches the failed invoke: M0 S2 confirmed a failed `step.invoke` is catchable in 4.x; the thrown value is a `StepError` whose `name` is `NonRetriableError` and which carries `stepId`. The child's `onFailure` also runs.
+- **Round 5.** A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled` (M0 S3). Filter on the **app-prefixed** function id (`seasons-beatings-snooze-haymaker`, not the bare `snooze-haymaker`). The original triggering event is at `event.data.event` (and mirrored in `event.data.events`). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
 - **Round 6.** Concurrency counts steps that are executing code. Sleeping or waiting runs hold no slot, so the job must do real awaited work inside `step.run`. The key includes the campaign ID so players do not share lanes.
-- **Round 7.** Throttle limits run starts, not work. Start from `{ limit: 1, period: "1s" }` and tune in the spike; the course found the Dev Server starts a small burst before settling.
+- **Round 7.** Throttle limits run starts, not work. M0 S10: `{ limit: 1, period: "1s" }` (default burst) gave steady ~1s gaps for six jabs. Raising `burst` clusters the first starts; leave burst at default.
 - **Round 8.** The debounced run can only see the last event, so each tap carries the running count. Earlier inputs are marked superseded in Convex.
-- **Round 10.** Priority only reorders runs that are queued, and never interrupts a running one. The blocker is sent in its own step before the rest so a queue exists. **Verify** whether priority behaves with a keyed concurrency limit on the free plan; the course notes that key-queue scheduling needs Enterprise. If not, use an unkeyed `limit: 1` and accept that simultaneous players share the queue.
+- **Round 10.** Priority only reorders runs that are queued, and never interrupts a running one. The blocker is sent in its own step before the rest so a queue exists. M0 S7: on the free plan (Cloud via connect), priority **did** reorder under both keyed and unkeyed `concurrency: { limit: 1 }` (10/10 trials each). Keep the campaign-keyed limit so players do not share a lane.
 - **Round 11.** Batching cannot be combined with debounce, priority, cancellation events, rate limiting or idempotency on the same function. It can be combined with concurrency. The free plan allows at most five events and a 30s timeout.
 - **Round 12.** Experiments and scoring are beta and need `scoreMiddleware()` from `inngest/experimental` on the client. Results display only in Inngest Cloud. A deferred score makes the Dev Server show the finished parent as Running again; that is a known quirk, not a bug in our code. The scorer reads Convex for an existing reaction before it waits, because a reaction sent before the scorer is waiting would otherwise be lost.
 
