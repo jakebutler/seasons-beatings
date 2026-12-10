@@ -19,7 +19,19 @@ export default defineSchema({
     seq: v.number(),
     runId: v.optional(v.string()),
     variant: v.optional(v.union(v.literal("classic"), v.literal("warm"))),
+    pepTalk: v.optional(v.string()),
+    huggedAt: v.optional(v.number()),
     reaction: v.optional(v.union(v.literal("loved"), v.literal("humbug"))),
+    /** Scores recorded for the receipt (immediate + deferred). */
+    scores: v.optional(
+      v.array(
+        v.object({
+          name: v.string(),
+          value: v.any(),
+          at: v.number(),
+        }),
+      ),
+    ),
     mercyPasses: v.number(),
     abandonedReason: v.optional(
       v.union(v.literal("idle"), v.literal("outage")),

@@ -389,4 +389,158 @@ export const store = {
       meta: args.meta,
     });
   },
+
+  async openWindow(args: {
+    campaignId: CampaignId;
+    key: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    kind: "jab" | "charge" | "combo";
+    cap: number;
+    durationMs: number;
+    roundKey: string;
+    baseState: unknown;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.windows.openWindow, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      kind: args.kind,
+      cap: args.cap,
+      durationMs: args.durationMs,
+      roundKey: args.roundKey,
+      baseState: args.baseState,
+      meta: args.meta,
+    });
+  },
+
+  async closeWindow(args: {
+    campaignId: CampaignId;
+    key: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.windows.closeWindow, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async readWindow(args: { campaignId: CampaignId }) {
+    return client().mutation(api.windows.readWindow, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+    });
+  },
+
+  async serviceAcceptMash(args: {
+    campaignId: CampaignId;
+    inputId: string;
+    kind: "jab" | "charge" | "combo";
+  }) {
+    return client().mutation(api.inputs.serviceAccept, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      inputId: args.inputId,
+      kind: args.kind,
+    });
+  },
+
+  async supersedeCharges(args: {
+    campaignId: CampaignId;
+    roundKey: string;
+    keepCount: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.inputs.supersedeCharges, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      roundKey: args.roundKey,
+      keepCount: args.keepCount,
+      meta: args.meta,
+    });
+  },
+
+  async applyComboBatch(args: {
+    campaignId: CampaignId;
+    roundKey: string;
+    eventCount: number;
+    inputIds: string[];
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.inputs.applyComboBatch, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      roundKey: args.roundKey,
+      eventCount: args.eventCount,
+      inputIds: args.inputIds,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async pepTalk(args: {
+    campaignId: CampaignId;
+    variant: "classic" | "warm";
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.santa.pepTalk, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      variant: args.variant,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async commitHug(args: {
+    campaignId: CampaignId;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.santa.commitHug, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async recordScore(args: {
+    campaignId: CampaignId;
+    name: string;
+    value: unknown;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.rounds.santa.recordScore, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      name: args.name,
+      value: args.value,
+      meta: args.meta,
+    });
+  },
+
+  async readFinale(args: { campaignId: CampaignId }) {
+    return client().mutation(api.rounds.santa.readFinale, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+    });
+  },
 };

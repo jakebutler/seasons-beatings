@@ -1,10 +1,15 @@
 import { v } from "convex/values";
 import type {
+  InputWindow,
   PromptState,
   Round5State,
+  Round7State,
+  Round8State,
+  Round11State,
   RoundState,
 } from "../src/domain/roundState";
-import { mutation } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, type MutationCtx } from "./_generated/server";
 import { appendRuntimeEvent, requireServiceSecret } from "./service";
 
 type InputKind =
@@ -73,13 +78,19 @@ export const accept = mutation({
       if (!samePayload) {
         return { status: "invalid" };
       }
-      // Reconstruct the same events from the stored row.
-      return eventsForReplay(campaign._id as string, prior.kind as InputKind, {
-        choice: priorChoice ?? undefined,
-        promptId: (prior.payload as { promptId?: string }).promptId,
-        windupId: (prior.payload as { windupId?: string }).windupId,
-        inputId: prior.inputId,
-      });
+      return eventsForReplay(
+        campaign._id as string,
+        prior.kind as InputKind,
+        {
+          choice: priorChoice ?? undefined,
+          promptId: (prior.payload as { promptId?: string }).promptId,
+          windupId: (prior.payload as { windupId?: string }).windupId,
+          inputId: prior.inputId,
+          jobId: (prior.payload as { jobId?: string }).jobId,
+          roundKey: (prior.payload as { roundKey?: string }).roundKey,
+          count: (prior.payload as { count?: number }).count,
+        },
+      );
     }
 
     const allInputs = await ctx.db
@@ -152,7 +163,12 @@ export const accept = mutation({
     }
 
     if (kind === "react") {
-      if (campaign.status !== "completed" || campaign.reaction) {
+      // Only after the hug (campaign completed) and only once.
+      if (
+        campaign.status !== "completed" ||
+        campaign.reaction ||
+        campaign.huggedAt == null
+      ) {
         return { status: "not-open" };
       }
       if (args.choice !== "loved" && args.choice !== "humbug") {
@@ -234,7 +250,6 @@ export const accept = mutation({
         },
       });
 
-      // Mark cancelled in Convex before returning the event (race with land).
       const eventId = `game/windup.cancelled:${snooze.windupId}`;
       return {
         status: "accepted",
@@ -251,8 +266,435 @@ export const accept = mutation({
       };
     }
 
-    // jab / charge / combo: rounds 7, 8, 11 not built yet → not-open
+    if (campaign.status !== "active") {
+      return { status: "not-open" };
+    }
+
+    if (kind === "jab" || kind === "charge" || kind === "combo") {
+      return acceptMash(ctx, campaign, args.inputId, kind);
+    }
+
     return { status: "not-open" };
+  },
+});
+
+/**
+ * Service-only mash accept for mercy / Ref injections.
+ * Same rules as token accept (open window, under cap) but keyed by campaignId.
+ */
+export const serviceAccept = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    inputId: v.string(),
+    kind: v.union(
+      v.literal("jab"),
+      v.literal("charge"),
+      v.literal("combo"),
+    ),
+  },
+  handler: async (ctx, args): Promise<AcceptOk | AcceptErr> => {
+    requireServiceSecret(args.secret);
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign) {
+      return { status: "not-found" };
+    }
+    if (campaign.status !== "active") {
+      return { status: "not-open" };
+    }
+
+    const prior = await ctx.db
+      .query("inputs")
+      .withIndex("by_campaign_input", (q) =>
+        q.eq("campaignId", campaign._id).eq("inputId", args.inputId),
+      )
+      .unique();
+    if (prior) {
+      return eventsForReplay(campaign._id as string, prior.kind as InputKind, {
+        choice: (prior.payload as { choice?: string }).choice,
+        promptId: (prior.payload as { promptId?: string }).promptId,
+        windupId: (prior.payload as { windupId?: string }).windupId,
+        inputId: prior.inputId,
+        jobId: (prior.payload as { jobId?: string }).jobId,
+        roundKey: (prior.payload as { roundKey?: string }).roundKey,
+        count: (prior.payload as { count?: number }).count,
+      });
+    }
+
+    const allInputs = await ctx.db
+      .query("inputs")
+      .withIndex("by_campaign_input", (q) => q.eq("campaignId", campaign._id))
+      .collect();
+    if (allInputs.length >= CAMPAIGN_INPUT_CAP) {
+      return { status: "cap" };
+    }
+
+    return acceptMash(ctx, campaign, args.inputId, args.kind);
+  },
+});
+
+async function acceptMash(
+  ctx: MutationCtx,
+  campaign: Doc<"campaigns">,
+  inputId: string,
+  kind: "jab" | "charge" | "combo",
+): Promise<AcceptOk | AcceptErr> {
+  const state = campaign.roundState as RoundState;
+  const window = getOpenWindow(state, kind);
+  if (!window) {
+    return { status: "not-open" };
+  }
+  if (window.accepted >= window.cap) {
+    return { status: "cap" };
+  }
+
+  if (kind === "jab") {
+    const dasher = state as Round7State;
+    const jobId = `${window.roundKey}:jab:${inputId}`;
+    const nextWindow: InputWindow = {
+      ...window,
+      accepted: window.accepted + 1,
+    };
+    const nextState: Round7State = {
+      ...dasher,
+      kind: "dasher",
+      roundKey: window.roundKey,
+      window: nextWindow,
+    };
+    await ctx.db.patch(campaign._id, { roundState: nextState });
+
+    await ctx.db.insert("jobs", {
+      campaignId: campaign._id,
+      roundKey: window.roundKey,
+      jobId,
+      kind: "jab",
+      status: "pending",
+      attempts: 0,
+    });
+
+    await ctx.db.insert("inputs", {
+      campaignId: campaign._id,
+      inputId,
+      round: campaign.round,
+      attempt: campaign.attempt,
+      kind,
+      payload: {
+        jobId,
+        roundKey: window.roundKey,
+        at: Date.now(),
+      },
+      status: "accepted",
+    });
+
+    await appendRuntimeEvent(ctx, {
+      campaignId: campaign._id,
+      round: campaign.round,
+      source: "app",
+      kind: "input.accepted",
+      data: {
+        inputId,
+        kind,
+        jobId,
+        accepted: nextWindow.accepted,
+      },
+    });
+
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/jab.thrown",
+          data: {
+            campaignId: campaign._id,
+            roundKey: window.roundKey,
+            jobId,
+          },
+          id: `game/jab.thrown:${inputId}`,
+        },
+      ],
+    };
+  }
+
+  if (kind === "charge") {
+    const kraken = state as Round8State;
+    const count = (kraken.count ?? 0) + 1;
+    const nextWindow: InputWindow = {
+      ...window,
+      accepted: window.accepted + 1,
+    };
+    const nextState: Round8State = {
+      ...kraken,
+      kind: "kraken",
+      roundKey: window.roundKey,
+      window: nextWindow,
+      count,
+      releaseJobId: kraken.releaseJobId,
+    };
+    await ctx.db.patch(campaign._id, { roundState: nextState });
+
+    await ctx.db.insert("inputs", {
+      campaignId: campaign._id,
+      inputId,
+      round: campaign.round,
+      attempt: campaign.attempt,
+      kind,
+      payload: {
+        count,
+        roundKey: window.roundKey,
+        at: Date.now(),
+      },
+      status: "accepted",
+    });
+
+    await appendRuntimeEvent(ctx, {
+      campaignId: campaign._id,
+      round: campaign.round,
+      source: "app",
+      kind: "input.accepted",
+      data: {
+        inputId,
+        kind,
+        count,
+        accepted: nextWindow.accepted,
+      },
+    });
+
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/charge.requested",
+          data: {
+            campaignId: campaign._id,
+            roundKey: window.roundKey,
+            count,
+          },
+          id: `game/charge.requested:${inputId}`,
+        },
+      ],
+    };
+  }
+
+  // combo
+  const cassidy = state as Round11State;
+  const inputIds = [...(cassidy.inputIds ?? []), inputId];
+  const nextWindow: InputWindow = {
+    ...window,
+    accepted: window.accepted + 1,
+  };
+  const nextState: Round11State = {
+    ...cassidy,
+    kind: "cassidy",
+    roundKey: window.roundKey,
+    window: nextWindow,
+    inputIds,
+    batchJobId: cassidy.batchJobId,
+  };
+  await ctx.db.patch(campaign._id, { roundState: nextState });
+
+  await ctx.db.insert("inputs", {
+    campaignId: campaign._id,
+    inputId,
+    round: campaign.round,
+    attempt: campaign.attempt,
+    kind,
+    payload: {
+      roundKey: window.roundKey,
+      inputId,
+      at: Date.now(),
+    },
+    status: "accepted",
+  });
+
+  await appendRuntimeEvent(ctx, {
+    campaignId: campaign._id,
+    round: campaign.round,
+    source: "app",
+    kind: "input.accepted",
+    data: {
+      inputId,
+      kind,
+      accepted: nextWindow.accepted,
+    },
+  });
+
+  return {
+    status: "accepted",
+    events: [
+      {
+        name: "game/combo.punch",
+        data: {
+          campaignId: campaign._id as Id<"campaigns">,
+          roundKey: window.roundKey,
+          inputId,
+        },
+        id: `game/combo.punch:${inputId}`,
+      },
+    ],
+  };
+}
+
+/**
+ * Mark earlier charge inputs as superseded when the debounced run fires.
+ * Idempotent: already-superseded rows stay superseded.
+ */
+export const supersedeCharges = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    roundKey: v.string(),
+    keepCount: v.number(),
+    meta: v.optional(
+      v.object({
+        fn: v.string(),
+        runId: v.string(),
+        step: v.string(),
+        attempt: v.number(),
+        roundAttempt: v.number(),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+
+    const inputs = await ctx.db
+      .query("inputs")
+      .withIndex("by_campaign_round", (q) =>
+        q.eq("campaignId", args.campaignId),
+      )
+      .collect();
+
+    const charges = inputs
+      .filter((row) => {
+        if (row.kind !== "charge") return false;
+        const payload = row.payload as { roundKey?: string; count?: number };
+        return payload.roundKey === args.roundKey;
+      })
+      .sort((a, b) => {
+        const ca = (a.payload as { count?: number }).count ?? 0;
+        const cb = (b.payload as { count?: number }).count ?? 0;
+        return ca - cb;
+      });
+
+    let superseded = 0;
+    for (const row of charges) {
+      const count = (row.payload as { count?: number }).count ?? 0;
+      if (count < args.keepCount && row.status === "accepted") {
+        await ctx.db.patch(row._id, { status: "superseded" });
+        superseded += 1;
+      } else if (count === args.keepCount && row.status === "accepted") {
+        await ctx.db.patch(row._id, { status: "applied" });
+      }
+    }
+
+    return {
+      superseded,
+      keepCount: args.keepCount,
+      total: charges.length,
+    };
+  },
+});
+
+/**
+ * Idempotent aggregate write for round 11. One write per roundKey.
+ */
+export const applyComboBatch = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    roundKey: v.string(),
+    eventCount: v.number(),
+    inputIds: v.array(v.string()),
+    expectedRound: v.number(),
+    expectedAttempt: v.number(),
+    meta: v.object({
+      fn: v.string(),
+      runId: v.string(),
+      step: v.string(),
+      attempt: v.number(),
+      roundAttempt: v.number(),
+    }),
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign) {
+      return { applied: false as const, reason: "missing" as const };
+    }
+
+    const state = campaign.roundState as Round11State;
+    if (
+      state?.kind === "cassidy" &&
+      state.aggregateWriteAt != null &&
+      state.roundKey === args.roundKey
+    ) {
+      return {
+        applied: false as const,
+        writeCount: 1,
+        eventCount: state.aggregateEventCount ?? args.eventCount,
+        aggregateWriteAt: state.aggregateWriteAt,
+      };
+    }
+
+    const at = Date.now();
+    const next: Round11State = {
+      kind: "cassidy",
+      roundKey: args.roundKey,
+      window: state?.window ?? {
+        kind: "combo",
+        cap: 5,
+        accepted: args.eventCount,
+        openedAt: at,
+        closesAt: at,
+        closed: true,
+        roundKey: args.roundKey,
+      },
+      inputIds: args.inputIds,
+      batchJobId: state?.batchJobId ?? `${args.roundKey}:batch`,
+      aggregateWriteAt: at,
+      aggregateEventCount: args.eventCount,
+    };
+    await ctx.db.patch(args.campaignId, { roundState: next });
+
+    // Mark combo inputs applied (idempotent).
+    const rows = await ctx.db
+      .query("inputs")
+      .withIndex("by_campaign_round", (q) =>
+        q.eq("campaignId", args.campaignId),
+      )
+      .collect();
+    for (const row of rows) {
+      if (
+        row.kind === "combo" &&
+        (row.payload as { roundKey?: string }).roundKey === args.roundKey &&
+        row.status === "accepted"
+      ) {
+        await ctx.db.patch(row._id, { status: "applied" });
+      }
+    }
+
+    await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: args.expectedRound,
+      source: "inngest",
+      kind: "batch.aggregate",
+      meta: args.meta,
+      data: {
+        roundKey: args.roundKey,
+        eventCount: args.eventCount,
+        inputIds: args.inputIds,
+        at,
+      },
+      key: `batch-aggregate:${args.roundKey}`,
+    });
+
+    return {
+      applied: true as const,
+      writeCount: 1,
+      eventCount: args.eventCount,
+      aggregateWriteAt: at,
+    };
   },
 });
 
@@ -265,6 +707,20 @@ function getOpenPrompt(state: RoundState): PromptState | null {
   return prompt;
 }
 
+function getOpenWindow(
+  state: RoundState,
+  kind: InputKind,
+): InputWindow | null {
+  if (!state || typeof state !== "object" || !("window" in state)) {
+    return null;
+  }
+  const window = (state as { window?: InputWindow }).window;
+  if (!window || window.closed) return null;
+  if (Date.now() > window.closesAt) return null;
+  if (window.kind !== kind) return null;
+  return window;
+}
+
 function eventsForReplay(
   campaignId: string,
   kind: InputKind,
@@ -273,6 +729,9 @@ function eventsForReplay(
     promptId?: string;
     windupId?: string;
     inputId: string;
+    jobId?: string;
+    roundKey?: string;
+    count?: number;
   },
 ): AcceptOk | AcceptErr {
   if (kind === "answer" && payload.promptId && payload.choice) {
@@ -317,6 +776,58 @@ function eventsForReplay(
             loved: payload.choice === "loved",
           },
           id: `game/finale.reacted:${campaignId}`,
+        },
+      ],
+    };
+  }
+  if (kind === "jab" && payload.jobId && payload.roundKey) {
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/jab.thrown",
+          data: {
+            campaignId,
+            roundKey: payload.roundKey,
+            jobId: payload.jobId,
+          },
+          id: `game/jab.thrown:${payload.inputId}`,
+        },
+      ],
+    };
+  }
+  if (
+    kind === "charge" &&
+    payload.roundKey &&
+    typeof payload.count === "number"
+  ) {
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/charge.requested",
+          data: {
+            campaignId,
+            roundKey: payload.roundKey,
+            count: payload.count,
+          },
+          id: `game/charge.requested:${payload.inputId}`,
+        },
+      ],
+    };
+  }
+  if (kind === "combo" && payload.roundKey) {
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/combo.punch",
+          data: {
+            campaignId,
+            roundKey: payload.roundKey,
+            inputId: payload.inputId,
+          },
+          id: `game/combo.punch:${payload.inputId}`,
         },
       ],
     };
