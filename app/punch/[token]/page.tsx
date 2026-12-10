@@ -20,7 +20,10 @@ export default function PunchPage() {
     return () => clearInterval(t);
   }, []);
 
-  async function submitInput(kind: "answer" | "cancel", choice?: string) {
+  async function submitInput(
+    kind: "answer" | "cancel" | "jab" | "charge" | "combo" | "react",
+    choice?: string,
+  ) {
     if (!token) return;
     if (!inputIdRef.current) {
       inputIdRef.current = crypto.randomUUID();
@@ -59,6 +62,17 @@ export default function PunchPage() {
 
   async function submitCancel() {
     return submitInput("cancel");
+  }
+
+  async function submitMash(kind: "jab" | "charge" | "combo") {
+    // Fresh inputId every mash tap.
+    inputIdRef.current = crypto.randomUUID();
+    return submitInput(kind);
+  }
+
+  async function submitReact(choice: "loved" | "humbug") {
+    inputIdRef.current = crypto.randomUUID();
+    return submitInput("react", choice);
   }
 
   if (view === undefined) {
@@ -131,7 +145,49 @@ export default function PunchPage() {
             </button>
           </div>
         ) : null}
-        {control.type === "react" ? <p>Rate the ending (later).</p> : null}
+        {control.type === "mash" ? (
+          <div>
+            <p>
+              Mash {control.kind}: {control.accepted}/{control.cap}
+              {control.closesAt
+                ? ` · closes in ${Math.max(0, Math.ceil((control.closesAt - now) / 1000))}s`
+                : ""}
+            </p>
+            <button
+              type="button"
+              disabled={pending || control.accepted >= control.cap}
+              onClick={() => submitMash(control.kind)}
+            >
+              {control.kind}
+            </button>
+          </div>
+        ) : null}
+        {control.type === "react" ? (
+          <div>
+            <p>Did you love the hug?</p>
+            {view.finale ? (
+              <p>
+                Coach ({view.finale.variant}): {view.finale.pepTalk}
+              </p>
+            ) : null}
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => submitReact("loved")}
+              >
+                Aww
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => submitReact("humbug")}
+              >
+                Bah humbug
+              </button>
+            </div>
+          </div>
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
       </section>
 

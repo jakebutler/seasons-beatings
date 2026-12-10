@@ -11,13 +11,15 @@ import { round3Delegato } from "./rounds/03-delegato";
 import { round4Listener } from "./rounds/04-listener";
 import { round5Snooze } from "./rounds/05-snooze";
 import { round6Twins } from "./rounds/06-twins";
+import { round7Dasher } from "./rounds/07-dasher";
+import { round8Kraken } from "./rounds/08-kraken";
 import { round9Carl } from "./rounds/09-carl";
 import { round10Queue } from "./rounds/10-queue";
+import { round11Cassidy } from "./rounds/11-cassidy";
+import { round12Santa } from "./rounds/12-santa";
 import { store } from "./store";
 
-/**
- * Rounds present in this build. Order is 1–6, 9, 10 so 7, 8, 11, 12 slot in later.
- */
+/** All twelve rounds, in order. */
 export const ROUNDS: RoundModule[] = [
   round1Checkpoint,
   round2Hardstop,
@@ -25,8 +27,12 @@ export const ROUNDS: RoundModule[] = [
   round4Listener,
   round5Snooze,
   round6Twins,
+  round7Dasher,
+  round8Kraken,
   round9Carl,
   round10Queue,
+  round11Cassidy,
+  round12Santa,
 ];
 
 export const holidayPunch = inngest.createFunction(
@@ -54,12 +60,14 @@ export const holidayPunch = inngest.createFunction(
       );
     },
   },
-  async ({ event, step, runId }) => {
+  async ({ event, step, runId, group, defer }) => {
     const campaignId = event.data.campaignId;
     const ctx: RoundCtx = {
       campaignId,
       runId,
       step,
+      group,
+      defer,
       meta: (stepName, roundAttempt, executionAttempt) => ({
         fn: "holiday-punch",
         runId,
@@ -83,6 +91,7 @@ export const holidayPunch = inngest.createFunction(
       }
     }
 
+    // Completes after round 12's hug; reaction may arrive afterward.
     await step.run("complete", () =>
       store.completeCampaign({
         campaignId,
