@@ -26,7 +26,7 @@ async function seedCampaign(
     round,
     attempt,
     roundState,
-    meta: { fn: "test", runId: "r", step: "begin", attempt },
+    meta: { fn: "test", runId: "r", step: "begin", attempt, roundAttempt: attempt },
   });
   return campaignId;
 }

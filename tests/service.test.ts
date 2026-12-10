@@ -28,7 +28,7 @@ describe("service mutations", () => {
       round: 1,
       attempt: 1,
       roundState: {},
-      meta: { fn: "t", runId: "r", step: "b", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "b", attempt: 1, roundAttempt: 1 },
     });
 
     const first = await t.mutation(api.prompts.tripFault, {
@@ -37,7 +37,7 @@ describe("service mutations", () => {
       faultKey: "f1",
       expectedRound: 1,
       expectedAttempt: 1,
-      meta: { fn: "t", runId: "r", step: "ft", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "ft", attempt: 1, roundAttempt: 1 },
     });
     expect(first.trip).toBe(true);
 
@@ -47,7 +47,7 @@ describe("service mutations", () => {
       faultKey: "f1",
       expectedRound: 1,
       expectedAttempt: 1,
-      meta: { fn: "t", runId: "r", step: "ft", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "ft", attempt: 1, roundAttempt: 1 },
     });
     expect(second.trip).toBe(false);
   });
@@ -66,7 +66,7 @@ describe("service mutations", () => {
       round: 2,
       attempt: 1,
       roundState: {},
-      meta: { fn: "t", runId: "r", step: "b", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "b", attempt: 1, roundAttempt: 1 },
     });
 
     const result = await t.mutation(api.prompts.openPrompt, {
@@ -77,7 +77,7 @@ describe("service mutations", () => {
       expectedAttempt: 1,
       options: [{ id: "a", label: "A" }],
       baseState: { kind: "hardstop" },
-      meta: { fn: "t", runId: "r", step: "o", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "o", attempt: 1, roundAttempt: 1 },
     });
     expect(result.applied).toBe(false);
     expect("reason" in result && result.reason).toBe("stale");
@@ -98,7 +98,7 @@ describe("service mutations", () => {
         faultKey: "x",
         expectedRound: 1,
         expectedAttempt: 1,
-        meta: { fn: "t", runId: "r", step: "s", attempt: 1 },
+        meta: { fn: "t", runId: "r", step: "s", attempt: 1, roundAttempt: 1 },
       }),
     ).rejects.toThrow(/Unauthorized/);
   });
@@ -122,7 +122,7 @@ describe("service mutations", () => {
         onFailureRecorded: false,
         disqualified: false,
       },
-      meta: { fn: "t", runId: "r", step: "b", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "b", attempt: 1, roundAttempt: 1 },
     });
 
     await t.mutation(api.prompts.openPrompt, {
@@ -137,7 +137,7 @@ describe("service mutations", () => {
         onFailureRecorded: false,
         disqualified: false,
       },
-      meta: { fn: "t", runId: "r", step: "o", attempt: 1 },
+      meta: { fn: "t", runId: "r", step: "o", attempt: 1, roundAttempt: 1 },
     });
 
     const empty = await t.mutation(api.prompts.readAnswer, {
@@ -171,7 +171,7 @@ describe("service mutations", () => {
       mode: "play",
       seed: "s",
     });
-    const meta = { fn: "t", runId: "r", step: "e", attempt: 1 };
+    const meta = { fn: "t", runId: "r", step: "e", attempt: 1, roundAttempt: 1 };
     const first = await t.mutation(api.evidence.write, {
       secret: SECRET,
       campaignId,

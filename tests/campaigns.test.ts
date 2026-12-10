@@ -31,6 +31,7 @@ describe("campaigns service mutations", () => {
       runId: "run-1",
       step: "start",
       attempt: 1,
+      roundAttempt: 1,
     };
 
     const first = await t.mutation(api.campaigns.recordStep, {
@@ -61,7 +62,9 @@ describe("campaigns service mutations", () => {
     expect(view).not.toBeNull();
     expect(view!.feed).toHaveLength(1);
     expect(view!.feed[0]?.step).toBe("start");
+    expect(view!.feed[0]?.roundAttempt).toBe(1);
     expect(view!.round).toBe(1);
+    expect(view!).not.toHaveProperty("seed");
   });
 
   it("recordStep rejects a wrong secret", async () => {
@@ -85,6 +88,7 @@ describe("campaigns service mutations", () => {
           runId: "run-2",
           step: "start",
           attempt: 1,
+          roundAttempt: 1,
         },
       }),
     ).rejects.toThrow(/Unauthorized/);

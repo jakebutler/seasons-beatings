@@ -109,6 +109,13 @@ describe("evidence checks", () => {
       }),
     ).toBe(true);
     expect(
+      round1Observed({
+        windUpExecutions: 1,
+        followThroughAttempts: 1,
+        hits: 1,
+      }),
+    ).toBe(false);
+    expect(
       round2Observed({
         childAttempts: 1,
         onFailureRan: true,
@@ -127,10 +134,27 @@ describe("evidence checks", () => {
       round4Observed({
         promptId: "p",
         timedOut: false,
+        wokeBy: "event",
         matchedEventId: "ev",
         correct: true,
       }),
     ).toBe(true);
+    expect(
+      round4Observed({
+        promptId: "p",
+        timedOut: false,
+        wokeBy: "ledger",
+        correct: true,
+      }),
+    ).toBe(true);
+    expect(
+      round4Observed({
+        promptId: "p",
+        timedOut: false,
+        matchedEventId: "ev",
+        correct: true,
+      }),
+    ).toBe(false);
     expect(
       round4Observed({
         promptId: "p",
