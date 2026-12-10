@@ -21,8 +21,8 @@ The course repo is the authority for SDK syntax. Its code was read, not run.
 Nothing in this project has been compiled, run or deployed. These points are assumptions until the M0 spikes answer them:
 
 - That a failed `step.invoke` is catchable in the parent in SDK 4.x.
-- The name and payload of Inngest's function-cancelled system event.
-- `if` expressions with a literal in `waitForEvent`.
+- The name and payload of Inngest's function-cancelled system event. *(Settled in M0 S3: `inngest/function.cancelled`, original event at `data.event`, app-prefixed `function_id`.)*
+- `if` expressions with a literal in `waitForEvent`. *(Settled in M0 S4: works.)*
 - Priority under a keyed concurrency limit on the free plan.
 - That experiments, `defer` and `createScorer` are available on the free plan in Cloud.
 - Whether `step.invoke` works against a batched or debounced function. The design avoids needing it.
