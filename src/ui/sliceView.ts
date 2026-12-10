@@ -45,6 +45,8 @@ export function sliceView(
   const useFullEvidence =
     full.status === "completed" && visibleFeed.length === full.feed.length;
   const hugSeen = visibleFeed.some((e) => e.kind === "hug.committed");
+  // The pep talk is on screen from the stored event that chose it.
+  const pepSeen = visibleFeed.some((e) => e.kind === "pep.talk");
 
   const jobs = (full.jobs ?? []).map((j) => {
     if (j.startedAt != null && j.startedAt > cursorAt) {
@@ -105,7 +107,11 @@ export function sliceView(
       : evidenceFromFeed(full, visibleFeed),
     jobs,
     inputs,
-    finale: hugSeen ? full.finale : undefined,
+    finale: hugSeen
+      ? full.finale
+      : pepSeen && full.finale
+        ? { variant: full.finale.variant, pepTalk: full.finale.pepTalk }
+        : undefined,
   };
 }
 
@@ -117,8 +123,7 @@ const CONTROL_OPENERS = new Set([
 
 /**
  * The seq of the event that opened the control the player can use right now
- * (a prompt, a mash window or the alarm), or null. The paced screen jumps
- * straight to it, because those controls run on the workflow's clock.
+ * (a prompt, a mash window or the alarm), or null.
  */
 export function liveControlSeq(full: CampaignView): number | null {
   if (full.status !== "active") return null;
@@ -131,6 +136,17 @@ export function liveControlSeq(full: CampaignView): number | null {
     if (seq == null || e.seq > seq) seq = e.seq;
   }
   return seq;
+}
+
+/**
+ * The same, but only for controls that run on the workflow's clock: a mash
+ * window closes and the haymaker lands whether or not the screen has caught
+ * up, so the paced screen jumps straight to them. A prompt waits 90 seconds,
+ * so it can wait its turn.
+ */
+export function urgentControlSeq(full: CampaignView): number | null {
+  const type = full.control.type;
+  return type === "mash" || type === "cancel" ? liveControlSeq(full) : null;
 }
 
 /**
