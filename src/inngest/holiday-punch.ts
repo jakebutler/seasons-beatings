@@ -1,4 +1,5 @@
 import { inngest } from "./client";
+import { holidayPunchConfig } from "./config";
 import { punchRequested } from "./events";
 import {
   playRound,
@@ -37,9 +38,9 @@ export const ROUNDS: RoundModule[] = [
 
 export const holidayPunch = inngest.createFunction(
   {
-    id: "holiday-punch",
+    id: holidayPunchConfig.id,
     triggers: [punchRequested],
-    retries: 3,
+    retries: holidayPunchConfig.retries,
     onFailure: async ({ event, step, runId }) => {
       const campaignId = (
         event.data.event?.data as { campaignId?: string } | undefined

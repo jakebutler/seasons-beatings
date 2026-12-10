@@ -10,6 +10,7 @@ import {
 import type { CoachTip, Round3State } from "../../domain/roundState";
 import { coachTip } from "../../domain/seed";
 import { inngest } from "../client";
+import { coachCornerConfig } from "../config";
 import { invokeCoachCorner } from "../events";
 import type { RoundModule, RoundOutcome } from "../patterns";
 import { store } from "../store";
@@ -23,8 +24,8 @@ type CoachCornerData = {
 
 export const coachCorner = inngest.createFunction(
   {
-    id: "coach-corner",
-    retries: 4,
+    id: coachCornerConfig.id,
+    retries: coachCornerConfig.retries,
     triggers: [invokeCoachCorner],
   },
   async ({ event, step, runId }) => {

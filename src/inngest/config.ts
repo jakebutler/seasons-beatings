@@ -2,7 +2,7 @@ import { windupCancelled } from "./events";
 
 /**
  * Flow-control config for each Inngest function.
- * Function definitions and (later) the runtime panel both import these so the
+ * Function definitions and the runtime panel both import these so the
  * config shown to the player is the config that ran.
  */
 
@@ -13,10 +13,42 @@ export const SNOOZE_HAYMAKER_FUNCTION_ID = `${APP_ID}-snooze-haymaker`;
 
 export const SNOOZE_SLEEP_MS = 6_000;
 
+export const holidayPunchConfig = {
+  id: "holiday-punch",
+  retries: 3 as const,
+};
+
+/** Round 1 runs inline in the parent; display-only card. */
+export const durableStepsConfig = {
+  id: "holiday-punch",
+  label: "durable-steps",
+  retries: holidayPunchConfig.retries,
+  steps: ["wind-up", "follow-through"] as const,
+};
+
+export const illegalMoveConfig = {
+  id: "throw-illegal-move",
+  retries: 3 as const,
+};
+
+export const coachCornerConfig = {
+  id: "coach-corner",
+  retries: 4 as const,
+};
+
+/** Round 4 waits inline in the parent; display-only card. */
+export const waitForEventConfig = {
+  id: "holiday-punch",
+  label: "wait-for-event",
+  waitChunks: "10s × up to idle limit",
+  event: "prompt.answered",
+};
+
 export const snoozeHaymakerConfig = {
   id: "snooze-haymaker",
   retries: 0 as const,
   cancelOn: [{ event: windupCancelled, match: "data.windupId" as const }],
+  sleepMs: SNOOZE_SLEEP_MS,
 };
 
 export const onHaymakerCancelledConfig = {
@@ -100,6 +132,113 @@ export const wrapComboConfig = {
   },
 };
 
+export const santaConfig = {
+  id: "holiday-punch",
+  label: "agent-evals",
+  experiment: "coach-pep-talk",
+  variants: ["classic", "warm"] as const,
+};
+
 export const JAB_WINDOW_MS = 4_000;
 export const CHARGE_WINDOW_MS = 10_000;
 export const COMBO_WINDOW_MS = 8_000;
+
+/** What the runtime panel shows for the current round. */
+export const ROUND_FUNCTION_CARDS: Record<
+  number,
+  { title: string; config: Record<string, unknown> }
+> = {
+  1: {
+    title: durableStepsConfig.label,
+    config: {
+      fn: durableStepsConfig.id,
+      retries: durableStepsConfig.retries,
+      steps: durableStepsConfig.steps,
+    },
+  },
+  2: {
+    title: illegalMoveConfig.id,
+    config: {
+      retries: illegalMoveConfig.retries,
+      error: "NonRetriableError",
+      onFailure: true,
+    },
+  },
+  3: {
+    title: coachCornerConfig.id,
+    config: {
+      retries: coachCornerConfig.retries,
+      invoke: true,
+    },
+  },
+  4: {
+    title: waitForEventConfig.label,
+    config: {
+      fn: waitForEventConfig.id,
+      event: waitForEventConfig.event,
+      wait: waitForEventConfig.waitChunks,
+    },
+  },
+  5: {
+    title: snoozeHaymakerConfig.id,
+    config: {
+      retries: snoozeHaymakerConfig.retries,
+      sleepMs: snoozeHaymakerConfig.sleepMs,
+      cancelOn: "windup.cancelled match data.windupId",
+      listener: onHaymakerCancelledConfig.id,
+    },
+  },
+  6: {
+    title: twinPunchConfig.id,
+    config: {
+      retries: twinPunchConfig.retries,
+      concurrency: twinPunchConfig.concurrency,
+      workMs: twinPunchConfig.workMs,
+    },
+  },
+  7: {
+    title: throttledJabConfig.id,
+    config: {
+      retries: throttledJabConfig.retries,
+      throttle: throttledJabConfig.throttle,
+    },
+  },
+  8: {
+    title: releaseChargeConfig.id,
+    config: {
+      retries: releaseChargeConfig.retries,
+      debounce: releaseChargeConfig.debounce,
+    },
+  },
+  9: {
+    title: clonePunchConfig.id,
+    config: {
+      retries: clonePunchConfig.retries,
+      fanOut: 4,
+    },
+  },
+  10: {
+    title: ringEntranceConfig.id,
+    config: {
+      retries: ringEntranceConfig.retries,
+      concurrency: ringEntranceConfig.concurrency,
+      priority: ringEntranceConfig.priority,
+    },
+  },
+  11: {
+    title: wrapComboConfig.id,
+    config: {
+      retries: wrapComboConfig.retries,
+      batchEvents: wrapComboConfig.batchEvents,
+      concurrency: wrapComboConfig.concurrency,
+    },
+  },
+  12: {
+    title: santaConfig.label,
+    config: {
+      experiment: santaConfig.experiment,
+      variants: santaConfig.variants,
+      scores: ["cleared-without-mercy", "recipient-loved-it"],
+    },
+  },
+};
