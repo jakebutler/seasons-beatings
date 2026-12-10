@@ -13,10 +13,18 @@ export type RoundPlayArgs = {
   mercy: boolean;
 };
 
+type ParentHandlerArgs = Parameters<
+  Parameters<typeof inngest.createFunction>[1]
+>[0];
+
 export type RoundCtx = {
   campaignId: string;
   runId: string;
   step: GetStepTools<typeof inngest>;
+  /** Present on the parent; required by round 12. */
+  group?: ParentHandlerArgs["group"];
+  /** Present on the parent; required by round 12. */
+  defer?: ParentHandlerArgs["defer"];
   /**
    * Build StepMeta. `roundAttempt` is the round replay (1–3).
    * `executionAttempt` is the step-body attempt (from the execution log or SDK).
