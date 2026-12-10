@@ -29,6 +29,9 @@ type Submit = (
 /**
  * Browser autoplay: same /api/input route as a human, happy-path choices
  * (correct answers, timely cancel, full mash) so the showcase stays watchable.
+ *
+ * Polls via interval + view ref so Convex feed updates do not cancel an
+ * in-flight enabledAt wait (that race left campaigns idle-abandoned on r2).
  */
 export function useAutoplay(
   enabled: boolean,
@@ -37,28 +40,38 @@ export function useAutoplay(
 ) {
   const mashSent = useRef(new Map<string, number>());
   const busy = useRef(false);
+  const viewRef = useRef(view);
+  const submitRef = useRef(submit);
 
   useEffect(() => {
-    if (!enabled || !view) return;
-    if (busy.current) return;
+    viewRef.current = view;
+    submitRef.current = submit;
+  }, [view, submit]);
+
+  useEffect(() => {
+    if (!enabled) return;
 
     let cancelled = false;
 
     async function tick() {
-      if (!view || cancelled) return;
+      const current = viewRef.current;
+      if (!current || cancelled || busy.current) return;
+      if (current.status !== "active") return;
+
       busy.current = true;
       try {
-        const control = view.control;
+        const control = current.control;
+        const submitFn = submitRef.current;
 
         if (control.type === "cancel") {
           await sleep(600);
           if (cancelled) return;
-          await submit("cancel");
+          await submitFn("cancel");
           return;
         }
 
         if (control.type === "mash") {
-          const mashKey = `${view.round}:${view.attempt}:${control.kind}`;
+          const mashKey = `${current.round}:${current.attempt}:${control.kind}`;
           const already = mashSent.current.get(mashKey) ?? 0;
           const target =
             control.kind === "charge"
@@ -70,7 +83,7 @@ export function useAutoplay(
           }
           if (already === 0) await sleep(250);
           if (cancelled) return;
-          await submit(control.kind, undefined, { freshId: true });
+          await submitFn(control.kind, undefined, { freshId: true });
           mashSent.current.set(mashKey, already + 1);
           await sleep(control.kind === "charge" ? 80 : 40);
           return;
@@ -80,47 +93,52 @@ export function useAutoplay(
           const wait = Math.max(0, control.enabledAt - Date.now());
           if (wait > 0) {
             await sleep(wait + 50);
-            return;
+            if (cancelled) return;
           }
-          let choice = control.options[0]?.id;
+          // Re-read in case the prompt changed during the enable delay.
+          const latest = viewRef.current;
+          if (!latest || latest.control.type !== "prompt") return;
+          const prompt = latest.control;
+          let choice = prompt.options[0]?.id;
           if (!choice) return;
-          const hinted = choiceFromHint(control.hint, control.options);
-          if (view.round === 4) {
-            choice = view.coachTip ?? hinted ?? choice;
-          } else if (view.round === 10) {
+          const hinted = choiceFromHint(prompt.hint, prompt.options);
+          if (latest.round === 4) {
+            choice = latest.coachTip ?? hinted ?? choice;
+          } else if (latest.round === 10) {
             choice =
-              control.options.find((o) => o.id === "express")?.id ??
+              prompt.options.find((o) => o.id === "express")?.id ??
               hinted ??
               choice;
-          } else if (view.round === 12) {
+          } else if (latest.round === 12) {
             choice =
-              control.options.find((o) => o.id === "approve")?.id ?? choice;
+              prompt.options.find((o) => o.id === "approve")?.id ?? choice;
           } else if (hinted) {
             choice = hinted;
           }
-          await submit("answer", choice);
+          await submitFn("answer", choice);
           await sleep(350);
           return;
         }
 
         if (control.type === "react") {
-          await submit("react", "loved", { freshId: true });
+          await submitFn("react", "loved", { freshId: true });
           await sleep(400);
           return;
         }
 
-        await sleep(350);
+        await sleep(200);
       } finally {
         busy.current = false;
       }
     }
 
-    const id = window.setTimeout(() => {
+    const id = window.setInterval(() => {
       void tick();
-    }, 80);
+    }, 200);
+    void tick();
     return () => {
       cancelled = true;
-      window.clearTimeout(id);
+      window.clearInterval(id);
     };
-  }, [enabled, view, submit]);
+  }, [enabled]);
 }
