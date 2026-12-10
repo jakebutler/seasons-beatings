@@ -40,7 +40,7 @@ export function StatusBanner({
           </Link>
         )}
         {featuredToken ? (
-          <Link href={`/punch/${featuredToken}`} className="btn btn-secondary">
+          <Link href={`/replay/${featuredToken}`} className="btn btn-secondary">
             Watch a real run
           </Link>
         ) : null}

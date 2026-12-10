@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
 import {
+  evidenceFactSummary,
   evidencePlainEnglish,
   primitiveLabel,
 } from "@/src/ui/evidenceCopy";
@@ -18,6 +19,8 @@ type Props = {
   pending: boolean;
   onReact: (choice: "loved" | "humbug") => void;
   onThrowAnother: () => void;
+  /** Share/replay links use this path prefix (default punch). */
+  sharePathPrefix?: "punch" | "replay";
 };
 
 export function Receipt({
@@ -26,6 +29,7 @@ export function Receipt({
   pending,
   onReact,
   onThrowAnother,
+  sharePathPrefix = "punch",
 }: Props) {
   const tally = useQuery(api.campaigns.reactionTally);
   const observed = view.evidence.filter((e) => e.status === "observed").length;
@@ -38,8 +42,8 @@ export function Receipt({
 
   const shareUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/punch/${token}`
-      : `/punch/${token}`;
+      ? `${window.location.origin}/${sharePathPrefix}/${token}`
+      : `/${sharePathPrefix}/${token}`;
 
   async function share() {
     try {
@@ -64,7 +68,9 @@ export function Receipt({
           One punch, delivered as a hug.
         </h2>
         <p className="mt-2 text-sm text-snow/85">
-          {observed} of 12 primitives observed.
+          <span data-testid="receipt-observed">
+            {observed} of 12 primitives observed.
+          </span>
           {hugDamage === 0 ? (
             <>
               {" "}
@@ -78,19 +84,26 @@ export function Receipt({
         {view.evidence.map((e) => (
           <li
             key={e.primitive}
-            className="grid gap-1 border-b border-steel/30 pb-2 sm:grid-cols-[7rem_1fr_auto]"
+            className="grid gap-1 border-b border-steel/30 pb-2 sm:grid-cols-[9rem_1fr]"
           >
             <span className="text-cyan">
               {e.primitive}. {primitiveLabel(e.primitive)}
             </span>
-            <span
-              className={
-                e.status === "observed" ? "text-snow/90" : "text-failure"
-              }
-            >
-              {evidencePlainEnglish(e.primitive, e.facts, e.status)}
-            </span>
-            <span className="font-mono text-xs text-gold">
+            <details className="min-w-0">
+              <summary
+                className={
+                  e.status === "observed"
+                    ? "cursor-pointer text-snow/90"
+                    : "cursor-pointer text-failure"
+                }
+              >
+                {evidencePlainEnglish(e.primitive, e.facts, e.status)}
+              </summary>
+              <p className="mt-1 font-mono text-[0.65rem] text-steel">
+                {evidenceFactSummary(e.facts)}
+              </p>
+            </details>
+            <span className="font-mono text-xs text-gold sm:col-start-2">
               {e.runIds.length === 0
                 ? "—"
                 : e.runIds.map((id) => (
@@ -159,6 +172,12 @@ export function Receipt({
         <button type="button" className="btn btn-secondary" onClick={share}>
           Share this run
         </button>
+        <Link
+          href={`/replay/${token}`}
+          className="btn btn-secondary"
+        >
+          Replay
+        </Link>
         <button type="button" className="btn btn-primary" onClick={onThrowAnother}>
           Throw another
         </button>

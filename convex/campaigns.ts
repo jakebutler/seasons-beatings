@@ -427,6 +427,18 @@ export const view = query({
       .collect();
     evidenceRows.sort((a, b) => a.primitive - b.primitive);
 
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_campaign", (q) => q.eq("campaignId", campaign._id))
+      .collect();
+    jobs.sort((a, b) => a.jobId.localeCompare(b.jobId));
+
+    const inputRows = await ctx.db
+      .query("inputs")
+      .withIndex("by_campaign_round", (q) => q.eq("campaignId", campaign._id))
+      .collect();
+    inputRows.sort((a, b) => a._creationTime - b._creationTime);
+
     const def =
       campaign.round >= 1 && campaign.round <= 12
         ? ROUND_TABLE.find((r) => r.n === campaign.round)
@@ -473,6 +485,26 @@ export const view = query({
         facts: e.facts as Record<string, unknown>,
         runIds: e.runIds,
       })),
+      // Read-only ledger for queue strips / clone lanes / charge status (M2b).
+      jobs: jobs.map((j) => ({
+        jobId: j.jobId,
+        roundKey: j.roundKey,
+        kind: j.kind,
+        lane: j.lane,
+        status: j.status,
+        startedAt: j.startedAt,
+        endedAt: j.endedAt,
+        runId: j.runId,
+        attempts: j.attempts,
+        result: j.result as Record<string, unknown> | undefined,
+      })),
+      inputs: inputRows.map((row) => ({
+        inputId: row.inputId,
+        round: row.round,
+        kind: row.kind,
+        status: row.status,
+        payload: row.payload as Record<string, unknown> | undefined,
+      })),
       finale:
         campaign.variant != null
           ? {
@@ -485,6 +517,8 @@ export const view = query({
       // seed stays server-only — clients must not compute the right answer
       coachTip: campaign.coachTip,
       runId: campaign.runId,
+      createdAt: campaign._creationTime,
+      huggedAt: campaign.huggedAt,
     };
   },
 });

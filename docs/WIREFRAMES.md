@@ -6,7 +6,7 @@
 |---|---|---|
 | `/` | Title | P0 |
 | `/punch/[token]` | Fight, then receipt | P0 |
-| `/replay/[token]` | Replay of a completed run | P1 |
+| `/replay/[token]` | Replay of a completed run (1×/2× stored feed; labelled with date) | P1 |
 | `/lab` | One round at a time | P1 |
 
 ## Screens
@@ -29,15 +29,17 @@ FIGHT   desktop: arena ~60% | runtime ~40% (lg+).   mobile (< lg ≈1024px): are
   |            [ opponent ]                | throttled-jab                   |
   |                                        | throttle: { limit: 1,           |
   |         [ Mike, from behind ]          |   period: "1s", key: campaign } |
-  |                                        | steps: land  x4  (1 attempt ea.)|
-  | Coach: "Kid, watch your throughput."   |---------------------------------|
-  |----------------------------------------| feed                            |
-  | control area, one of:                  | 12:01:07 input accepted  jab #5 |
-  |   (watching)                           | 12:01:07 run started     01JF.. |
-  |   [ Block ]  [ Dodge ]                 | 12:01:08 step completed  land   |
-  |   [ JAB ]  5 of 6 accepted             | ...                             |
-  |   [ Ring the alarm ]  lands in 4s      |                                 |
+  | Coach: "Kid, watch your throughput."   | steps: land  x4  (1 attempt ea.)|
+  |----------------------------------------|---------------------------------|
+  | round presentation (feed/jobs driven)  | feed                            |
+  |   queue strip / pace ticks / countdown | 12:01:07 input accepted  jab #5 |
+  |----------------------------------------| 12:01:07 run started     01JF.. |
+  | control area, one of:                  | ...                             |
+  |   (watching) / prompts / mash / alarm  |                                 |
   +----------------------------------------+---------------------------------+
+
+  On the receipt screen the runtime panel shows a campaign summary (evidence
+  status per primitive) plus steps from the last round that had step events.
 
 RECEIPT   replaces the control area and expands after the hug
   One punch, delivered as a hug.
