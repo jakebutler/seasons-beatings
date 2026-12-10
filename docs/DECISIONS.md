@@ -8,13 +8,17 @@ Newest first. Each entry says what was decided, why, and what it replaced. Add s
 |---|---|
 | `PROMPT_IDLE_CHUNKS` env var (default 9 × 10s = 90s) shortens idle abandonment for local verification | Task allows shortening the 90s idle limit for the idle test only; production leaves it unset |
 | `campaigns.coachTip` optional field carries round 3 → round 4 tip | `roundState` is replaced per attempt; tip must survive into round 4 |
-| `campaigns.view` adds `opponent.name`, `seed`, `coachTip`, `runId` | Placeholder UI and headless autoplay need them; still no token/secret leakage |
+| `campaigns.view` adds `opponent.name`, `coachTip`, `runId` — not `seed` | Autoplay and UI answer from the visible tip/hint; seed must stay server-only so clients cannot compute the right answer |
+| Append-only `executions` table + `record` / `summarize`; evidence counts come from the log | Hard-coded facts would still say "observed" if a retry stopped; measured counts go `missing` instead |
+| `StepMeta.attempt` is the execution attempt; `roundAttempt` is the round replay (1–3) | The runtime feed needs both; they used to be conflated |
+| Round 4 evidence includes `wokeBy: "event" \| "ledger"`; `matchedEventId` only when the event woke the wait | Distinguishes a real `waitForEvent` match from ledger recovery after timeout |
+| `DISABLE_ROUND1_FAULT=1` (Inngest/Next process only) skips the round-1 scripted fault for negative evidence checks | Local verification that follow-through×1 yields `missing`; leave unset in normal play |
 | Child functions use `invoke(staticSchema<…>())` triggers (course Day 3) | Empty `triggers: []` is not the typed invoke-only pattern |
 | Job / window mutations deferred to M1b | Rounds 1–4 only need prompts, faults, evidence, and campaign lifecycle |
 | `rulesVersion` bumped to `m1a` | Distinguishes M1a campaigns from M0 hello-workflow rows |
 | Round 3 scripted faults use two `tripFault` keys inside `consult-playbook`, not function `attempt` | `RetryAfterError` from a step retries that step in place; function-level `attempt` stays 0, so `if (attempt < 2)` never fails twice |
 | Round 2 evidence `childRunId` is `event.data.run_id` from `onFailure` (the failed child), not the failure-handler run id | Handler `runId` is the `*-failure` function; TEST_PLAN wants the child that threw |
-| M1a Dev Server measurement (autoplay with one round-4 replay): ≈48 executions across parent + illegal-move + onFailure + coach-corner | Higher than the matrix's clean ~22 because of the deliberate wrong answer and settle sleep; remeasure a clean run at M1 gate |)
+| M1a Dev Server measurement (autoplay with one round-4 replay): ≈48 executions across parent + illegal-move + onFailure + coach-corner | Higher than the matrix's clean ~22 because of the deliberate wrong answer and settle sleep; remeasure a clean run at M1 gate |
 
 ## 2026-12-10: M0 review of the spikes
 

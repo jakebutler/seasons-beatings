@@ -2,6 +2,8 @@
  * Headless player for M1a. Starts a punch, answers prompts through /api/input,
  * deliberately answers round 4 wrong once to exercise a replay, then exits.
  *
+ * Answers from what a player sees (control hint / coachTip), never from seed.
+ *
  * Usage:
  *   pnpm exec tsx scripts/autoplay.ts [--base http://localhost:3000] [--timeout 180000]
  */
@@ -32,7 +34,6 @@ type View = {
   }[];
   coachTip?: "block" | "dodge";
   runId?: string;
-  seed: string;
 };
 
 function arg(name: string, fallback: string): string {
@@ -43,6 +44,20 @@ function arg(name: string, fallback: string): string {
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/** Pick from the visible hint ("Coach said: block" / "the coach says dodge"). */
+function choiceFromHint(
+  hint: string | undefined,
+  options: { id: string }[],
+): string | undefined {
+  if (!hint) return undefined;
+  const m =
+    /(?:Coach said:|coach says)\s+(\w+)/i.exec(hint) ??
+    /says\s+(\w+)/i.exec(hint);
+  const id = m?.[1]?.toLowerCase();
+  if (id && options.some((o) => o.id === id)) return id;
+  return undefined;
 }
 
 async function main() {
@@ -136,21 +151,24 @@ async function main() {
         continue;
       }
 
+      const hinted = choiceFromHint(control.hint, control.options);
+      const tip = view.coachTip;
+
       // Round 4: answer wrong once on attempt 1 to exercise a replay.
-      if (view.round === 4 && view.attempt === 1 && !wrongOnce && view.coachTip) {
-        const wrong = control.options.find((o) => o.id !== view.coachTip);
+      if (view.round === 4 && view.attempt === 1 && !wrongOnce) {
+        const right = tip ?? hinted;
+        const wrong = control.options.find((o) => o.id !== right);
         if (wrong) {
           choice = wrong.id;
           wrongOnce = true;
-          console.log(`deliberate wrong answer: ${choice} (tip was ${view.coachTip})`);
+          console.log(
+            `deliberate wrong answer: ${choice} (visible tip/hint was ${right ?? "unknown"})`,
+          );
         }
-      } else if (view.round === 4 && view.coachTip) {
-        choice = view.coachTip;
-      } else if (control.hint) {
-        const m = /says (\w+)/.exec(control.hint);
-        if (m?.[1] && control.options.some((o) => o.id === m[1])) {
-          choice = m[1];
-        }
+      } else if (view.round === 4) {
+        choice = tip ?? hinted ?? choice;
+      } else if (hinted) {
+        choice = hinted;
       }
 
       const inputId = crypto.randomUUID();
