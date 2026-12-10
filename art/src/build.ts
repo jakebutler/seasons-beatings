@@ -10,6 +10,7 @@ import { drawArena } from "./arena";
 import { ART_DATE, ART_MODEL, CELL, FLOOR, MAX_COLOURS } from "./lib/kit";
 import type { Sprite } from "./lib/sprite";
 import { EXTRAS, FIGHTERS } from "./roster";
+import { drawTitle } from "./title";
 
 const RAW = path.join(process.cwd(), "art", "raw");
 
@@ -62,6 +63,11 @@ async function main() {
     method:
       "Procedural pixel drawing: flat tones with ordered dithering for the light pools, hashed LEDs so the racks never change between builds.",
     source: "art/src/arena.ts",
+  });
+  await emit("title/key-art", drawTitle(), {
+    method:
+      "Composited by code from the game's own sprites at 1:1: the arena, eleven opponents relit as silhouettes that keep their rim light and glows, S.A.N.T.A. and Mike.",
+    source: "art/src/title.ts",
   });
 }
 

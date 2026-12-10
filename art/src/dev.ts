@@ -9,7 +9,7 @@
  * returning a Sprite). Writes .cache/art/dev-<first argument>.png.
  */
 import path from "node:path";
-import type { FighterArt } from "./lib/kit";
+import { MAX_COLOURS, type FighterArt } from "./lib/kit";
 import { writeSheet, type SheetCell } from "./lib/sheet";
 import type { Sprite } from "./lib/sprite";
 
@@ -48,7 +48,14 @@ async function main() {
     const art = Object.values(mod).find(isFighter);
     if (!art) throw new Error(`${target}: no FighterArt export`);
     for (const [pose, draw] of Object.entries(art.poses)) {
-      report(`${art.id}/${pose}`, draw());
+      const sprite = draw();
+      const before = sprite.colours().size;
+      // Show what ships: the build folds strays down to the budget.
+      sprite.budget(MAX_COLOURS);
+      if (before > MAX_COLOURS) {
+        console.log(`${art.id}/${pose}: ${before} colours before the budget`);
+      }
+      report(`${art.id}/${pose}`, sprite);
     }
   }
   const slug = (targets[0] ?? "all").replace(/[^a-z0-9-]/gi, "-");
