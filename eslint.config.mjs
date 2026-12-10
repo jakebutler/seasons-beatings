@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "convex/_generated/**",
+    // Gitignored scratch: recordings, screenshots and one-off scripts.
+    ".cache/**",
+    "test-results/**",
   ]),
 ]);
 
