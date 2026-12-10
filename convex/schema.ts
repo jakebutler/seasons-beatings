@@ -24,7 +24,48 @@ export default defineSchema({
     abandonedReason: v.optional(
       v.union(v.literal("idle"), v.literal("outage")),
     ),
+    /** Tip from round 3, consumed by round 4. */
+    coachTip: v.optional(v.union(v.literal("block"), v.literal("dodge"))),
   }).index("by_token", ["token"]),
+
+  inputs: defineTable({
+    campaignId: v.id("campaigns"),
+    inputId: v.string(),
+    round: v.number(),
+    attempt: v.number(),
+    kind: v.string(),
+    payload: v.any(),
+    status: v.union(
+      v.literal("accepted"),
+      v.literal("applied"),
+      v.literal("superseded"),
+      v.literal("rejected"),
+    ),
+  })
+    .index("by_campaign_input", ["campaignId", "inputId"])
+    .index("by_campaign_round", ["campaignId", "round"]),
+
+  jobs: defineTable({
+    campaignId: v.id("campaigns"),
+    roundKey: v.string(),
+    jobId: v.string(),
+    kind: v.string(),
+    lane: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("running"),
+      v.literal("done"),
+      v.literal("cancelled"),
+      v.literal("failed"),
+    ),
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    runId: v.optional(v.string()),
+    attempts: v.number(),
+    result: v.optional(v.any()),
+  })
+    .index("by_job", ["jobId"])
+    .index("by_round", ["roundKey"]),
 
   runtimeEvents: defineTable({
     campaignId: v.id("campaigns"),
@@ -38,9 +79,25 @@ export default defineSchema({
     step: v.optional(v.string()),
     attempt: v.optional(v.number()),
     data: v.optional(v.any()),
-    // Idempotency key for events written by service mutations; absent for app events
     key: v.optional(v.string()),
   })
     .index("by_campaign_seq", ["campaignId", "seq"])
     .index("by_campaign_key", ["campaignId", "key"]),
+
+  evidence: defineTable({
+    campaignId: v.id("campaigns"),
+    primitive: v.number(),
+    status: v.union(v.literal("observed"), v.literal("missing")),
+    facts: v.any(),
+    runIds: v.array(v.string()),
+    key: v.optional(v.string()),
+  })
+    .index("by_campaign", ["campaignId"])
+    .index("by_campaign_primitive", ["campaignId", "primitive"]),
+
+  limits: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
 });

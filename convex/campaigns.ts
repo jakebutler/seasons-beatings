@@ -1,13 +1,23 @@
 import { v } from "convex/values";
+import { ROUND_TABLE } from "../src/domain/rounds";
+import type { RoundState } from "../src/domain/roundState";
 import { mutation, query } from "./_generated/server";
 import {
   appendRuntimeEvent,
   findKeyedEvent,
+  guardActiveCampaign,
   requireServiceSecret,
   type StepMeta,
 } from "./service";
 
-const RULES_VERSION = "m0";
+const RULES_VERSION = "m1a";
+
+const metaArg = v.object({
+  fn: v.string(),
+  runId: v.string(),
+  step: v.string(),
+  attempt: v.number(),
+});
 
 export const create = mutation({
   args: {
@@ -36,7 +46,8 @@ export const create = mutation({
 });
 
 /**
- * Idempotent step recorder for Inngest. Same key twice: state and feed change once.
+ * Idempotent step recorder kept for M0 compat / generic feed rows.
+ * Same key twice: state and feed change once.
  */
 export const recordStep = mutation({
   args: {
@@ -44,12 +55,7 @@ export const recordStep = mutation({
     campaignId: v.id("campaigns"),
     key: v.string(),
     kind: v.string(),
-    meta: v.object({
-      fn: v.string(),
-      runId: v.string(),
-      step: v.string(),
-      attempt: v.number(),
-    }),
+    meta: metaArg,
     data: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
@@ -68,7 +74,8 @@ export const recordStep = mutation({
     if (args.key === "start" && !campaign.runId) {
       await ctx.db.patch(args.campaignId, { runId: args.meta.runId, round: 1 });
     }
-    const round = args.key === "start" && !campaign.runId ? 1 : campaign.round;
+    const round =
+      args.key === "start" && !campaign.runId ? 1 : campaign.round;
 
     const { seq } = await appendRuntimeEvent(ctx, {
       campaignId: args.campaignId,
@@ -84,6 +91,291 @@ export const recordStep = mutation({
   },
 });
 
+/** Bind the parent run id and move the campaign onto round 1. */
+export const startCampaign = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    meta: metaArg,
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const key = "start";
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
+    }
+
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign || campaign.status !== "active") {
+      return { applied: false as const, reason: "inactive" as const };
+    }
+
+    await ctx.db.patch(args.campaignId, {
+      runId: args.meta.runId,
+      round: 1,
+      attempt: 1,
+      roundState: {},
+    });
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: 1,
+      source: "inngest",
+      kind: "step.completed",
+      meta: args.meta as StepMeta,
+      data: { message: "Campaign started" },
+      key,
+    });
+    return { applied: true as const, seq };
+  },
+});
+
+/** Set round/attempt/roundState at the start of an attempt. */
+export const beginRound = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    round: v.number(),
+    attempt: v.number(),
+    roundState: v.any(),
+    meta: metaArg,
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const key = `begin:r${args.round}:a${args.attempt}`;
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
+    }
+
+    const guard = await guardActiveCampaign(ctx, {
+      campaignId: args.campaignId,
+    });
+    if (!guard.ok) {
+      return { applied: false as const, reason: guard.reason };
+    }
+
+    await ctx.db.patch(args.campaignId, {
+      round: args.round,
+      attempt: args.attempt,
+      roundState: args.roundState,
+    });
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: args.round,
+      source: "inngest",
+      kind: "round.begun",
+      meta: args.meta as StepMeta,
+      data: { attempt: args.attempt },
+      key,
+    });
+    return { applied: true as const, seq };
+  },
+});
+
+export const completeCampaign = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    meta: metaArg,
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const key = "complete";
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
+    }
+
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign || campaign.status !== "active") {
+      return { applied: false as const, reason: "inactive" as const };
+    }
+
+    await ctx.db.patch(args.campaignId, {
+      status: "completed",
+      roundState: {},
+      spirit: Math.min(100, campaign.spirit + 20),
+    });
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: campaign.round,
+      source: "inngest",
+      kind: "campaign.completed",
+      meta: args.meta as StepMeta,
+      key,
+    });
+    return { applied: true as const, seq };
+  },
+});
+
+export const abandonCampaign = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    reason: v.union(v.literal("idle"), v.literal("outage")),
+    meta: metaArg,
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const key = `abandon:${args.reason}`;
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
+    }
+
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign) {
+      return { applied: false as const, reason: "missing" as const };
+    }
+    if (campaign.status !== "active") {
+      return { applied: false as const, reason: "inactive" as const };
+    }
+
+    await ctx.db.patch(args.campaignId, {
+      status: "abandoned",
+      abandonedReason: args.reason,
+    });
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: campaign.round,
+      source: "inngest",
+      kind: "campaign.abandoned",
+      meta: args.meta as StepMeta,
+      data: { reason: args.reason },
+      key,
+    });
+    return { applied: true as const, seq };
+  },
+});
+
+export const recordMercy = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    round: v.number(),
+    attempt: v.number(),
+    meta: metaArg,
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const key = `mercy:r${args.round}:a${args.attempt}`;
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
+    }
+
+    const guard = await guardActiveCampaign(ctx, {
+      campaignId: args.campaignId,
+      expectedRound: args.round,
+      expectedAttempt: args.attempt,
+    });
+    if (!guard.ok) {
+      return { applied: false as const, reason: guard.reason };
+    }
+
+    await ctx.db.patch(args.campaignId, {
+      mercyPasses: guard.campaign.mercyPasses + 1,
+    });
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: args.round,
+      source: "inngest",
+      kind: "mercy.granted",
+      meta: args.meta as StepMeta,
+      key,
+    });
+    return { applied: true as const, seq };
+  },
+});
+
+/** Patch roundState for the current round/attempt (idempotent by key). */
+export const patchRoundState = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+    key: v.string(),
+    expectedRound: v.number(),
+    expectedAttempt: v.number(),
+    roundState: v.any(),
+    kind: v.string(),
+    meta: metaArg,
+    data: v.optional(v.any()),
+    coachTip: v.optional(v.union(v.literal("block"), v.literal("dodge"))),
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const existing = await findKeyedEvent(ctx, args.campaignId, args.key);
+    if (existing) {
+      const campaign = await ctx.db.get(args.campaignId);
+      return {
+        applied: false as const,
+        seq: existing.seq,
+        roundState: campaign?.roundState,
+      };
+    }
+
+    const guard = await guardActiveCampaign(ctx, {
+      campaignId: args.campaignId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+    });
+    if (!guard.ok) {
+      return { applied: false as const, reason: guard.reason };
+    }
+
+    const patch: Record<string, unknown> = {
+      roundState: args.roundState,
+    };
+    if (args.coachTip) {
+      patch.coachTip = args.coachTip;
+    }
+    await ctx.db.patch(args.campaignId, patch);
+
+    const { seq } = await appendRuntimeEvent(ctx, {
+      campaignId: args.campaignId,
+      round: args.expectedRound,
+      source: "inngest",
+      kind: args.kind,
+      meta: args.meta as StepMeta,
+      data: args.data,
+      key: args.key,
+    });
+    return { applied: true as const, seq, roundState: args.roundState };
+  },
+});
+
+/** Service-only snapshot for Inngest steps (seed, tip, roundState). */
+export const getCampaign = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const campaign = await ctx.db.get(args.campaignId);
+    if (!campaign) {
+      return null;
+    }
+    return {
+      seed: campaign.seed,
+      status: campaign.status,
+      round: campaign.round,
+      attempt: campaign.attempt,
+      roundState: campaign.roundState,
+      coachTip: campaign.coachTip,
+      runId: campaign.runId,
+      mercyPasses: campaign.mercyPasses,
+      mode: campaign.mode,
+    };
+  },
+});
+
 export const view = query({
   args: { token: v.string() },
   handler: async (ctx, args) => {
@@ -96,7 +388,6 @@ export const view = query({
       return null;
     }
 
-    // The latest 200, returned oldest first
     const events = (
       await ctx.db
         .query("runtimeEvents")
@@ -104,6 +395,25 @@ export const view = query({
         .order("desc")
         .take(200)
     ).reverse();
+
+    const evidenceRows = await ctx.db
+      .query("evidence")
+      .withIndex("by_campaign", (q) => q.eq("campaignId", campaign._id))
+      .collect();
+    evidenceRows.sort((a, b) => a.primitive - b.primitive);
+
+    const def =
+      campaign.round >= 1 && campaign.round <= 12
+        ? ROUND_TABLE.find((r) => r.n === campaign.round)
+        : undefined;
+
+    const roundState = campaign.roundState as RoundState;
+    const control = buildControl(campaign, roundState);
+
+    const healthFromRound = Math.max(
+      0,
+      100 - Math.max(0, campaign.round - 1) * (100 / 12),
+    );
 
     return {
       status: campaign.status,
@@ -113,8 +423,12 @@ export const view = query({
       attempt: campaign.attempt,
       mercy: campaign.attempt === 3,
       spirit: campaign.spirit,
-      opponent: { id: "placeholder", health: 100 },
-      control: { type: "watch" as const },
+      opponent: {
+        id: def?.opponentId ?? "unknown",
+        name: def?.opponentName ?? "Unknown",
+        health: Math.round(healthFromRound),
+      },
+      control,
       feed: events.map((e) => ({
         seq: e.seq,
         at: e.at,
@@ -127,12 +441,72 @@ export const view = query({
         attempt: e.attempt,
         data: e.data as Record<string, unknown> | undefined,
       })),
-      evidence: [] as {
-        primitive: number;
-        status: "observed" | "missing";
-        facts: Record<string, unknown>;
-        runIds: string[];
-      }[],
+      evidence: evidenceRows.map((e) => ({
+        primitive: e.primitive,
+        status: e.status,
+        facts: e.facts as Record<string, unknown>,
+        runIds: e.runIds,
+      })),
+      finale:
+        campaign.variant != null
+          ? {
+              variant: campaign.variant,
+              pepTalk: "",
+              reaction: campaign.reaction,
+            }
+          : undefined,
+      seed: campaign.seed,
+      coachTip: campaign.coachTip,
+      runId: campaign.runId,
     };
   },
 });
+
+const PROMPT_ENABLE_DELAY_MS = 800;
+
+function buildControl(
+  campaign: {
+    status: string;
+    reaction?: "loved" | "humbug";
+  },
+  roundState: RoundState,
+):
+  | { type: "watch" }
+  | {
+      type: "prompt";
+      options: { id: string; label: string }[];
+      hint?: string;
+      enabledAt: number;
+    }
+  | { type: "mash"; kind: "jab" | "charge" | "combo"; accepted: number; cap: number; closesAt?: number }
+  | { type: "cancel"; landsAt: number }
+  | { type: "react" } {
+  if (campaign.status === "completed" && !campaign.reaction) {
+    return { type: "react" };
+  }
+  if (campaign.status !== "active") {
+    return { type: "watch" };
+  }
+
+  if (
+    roundState &&
+    typeof roundState === "object" &&
+    "kind" in roundState &&
+    (roundState.kind === "hardstop" || roundState.kind === "listener")
+  ) {
+    const prompt =
+      roundState.kind === "hardstop"
+        ? roundState.prompt
+        : roundState.prompt;
+    if (prompt && !prompt.answer) {
+      return {
+        type: "prompt",
+        options: prompt.options,
+        hint: prompt.hint,
+        enabledAt: prompt.openedAt + PROMPT_ENABLE_DELAY_MS,
+      };
+    }
+  }
+
+  return { type: "watch" };
+}

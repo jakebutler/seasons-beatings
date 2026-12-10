@@ -1,5 +1,5 @@
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 
 export type StepMeta = {
   fn: string;
@@ -7,6 +7,10 @@ export type StepMeta = {
   step: string;
   attempt: number;
 };
+
+export type GuardResult =
+  | { ok: true; campaign: Doc<"campaigns"> }
+  | { ok: false; reason: "missing" | "inactive" | "stale"; campaign?: Doc<"campaigns"> };
 
 export function requireServiceSecret(secret: string): void {
   const expected = process.env.SERVICE_SECRET;
@@ -63,6 +67,47 @@ export async function findKeyedEvent(
 ) {
   return ctx.db
     .query("runtimeEvents")
-    .withIndex("by_campaign_key", (q) => q.eq("campaignId", campaignId).eq("key", key))
+    .withIndex("by_campaign_key", (q) =>
+      q.eq("campaignId", campaignId).eq("key", key),
+    )
     .unique();
 }
+
+/**
+ * Active campaign on the expected round/attempt, or a no-op reason.
+ * Pass expectedRound/expectedAttempt as null to skip that check.
+ */
+export async function guardActiveCampaign(
+  ctx: MutationCtx,
+  args: {
+    campaignId: Id<"campaigns">;
+    expectedRound?: number | null;
+    expectedAttempt?: number | null;
+  },
+): Promise<GuardResult> {
+  const campaign = await ctx.db.get(args.campaignId);
+  if (!campaign) {
+    return { ok: false, reason: "missing" };
+  }
+  if (campaign.status !== "active") {
+    return { ok: false, reason: "inactive", campaign };
+  }
+  if (
+    args.expectedRound != null &&
+    campaign.round !== args.expectedRound
+  ) {
+    return { ok: false, reason: "stale", campaign };
+  }
+  if (
+    args.expectedAttempt != null &&
+    campaign.attempt !== args.expectedAttempt
+  ) {
+    return { ok: false, reason: "stale", campaign };
+  }
+  return { ok: true, campaign };
+}
+
+export const metaValidator = {
+  fn: "string" as const,
+  // used with v.object in mutations
+};
