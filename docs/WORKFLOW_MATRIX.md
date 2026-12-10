@@ -115,9 +115,13 @@ Convex mutations are serializable, so exactly one commit sees the set become com
 
 Rounds 7, 8 and 11 collect several inputs. The parent opens a window in Convex with a cap. `/api/input` accepts inputs only while the window is open and under its cap, and turns each into one event for the round's child function. Inputs beyond the cap are rejected, which also bounds cost.
 
+### Evidence from the execution log
+
+Evidence facts are computed from recorded executions and inputs, never asserted as constants in the workflow. Inside a step body, call `store.recordExecution` (append-only: a re-executed body counts again); at close, `store.summarizeExecutions` for that key supplies the counts and timestamps the receipt shows. If a retry silently stopped happening, the summary would be short and the row would be `missing`.
+
 ### Scripted faults
 
-A fault is a real error from a real step. Convex decides whether to fail, once per key, so the decision survives replay and is recorded as it happens.
+A fault is a real error from a real step. Convex decides whether to fail, once per key, so the decision survives replay and is recorded as it happens. Every `tripFault` call also appends to the execution log with a timestamp so the feed can show when each attempt happened.
 
 ```ts
 await step.run(`r1-a${attempt}-follow-through`, async () => {

@@ -94,7 +94,7 @@ type CampaignView = {
   attempt: number; // 1 to 3
   mercy: boolean;
   spirit: number; // 0 to 100, presentation only
-  opponent: { id: string; health: number }; // health 0 to 100, presentation only
+  opponent: { id: string; name: string; health: number }; // health 0 to 100, presentation only
   control: // what the player can do right now
     | { type: "watch" }
     | { type: "prompt"; options: { id: string; label: string }[]; hint?: string; enabledAt: number }
@@ -104,6 +104,9 @@ type CampaignView = {
   feed: RuntimeEvent[]; // the latest 200, ordered by seq
   evidence: { primitive: number; status: "observed" | "missing"; facts: Record<string, unknown>; runIds: string[] }[];
   finale?: { variant: "classic" | "warm"; pepTalk: string; reaction?: "loved" | "humbug" };
+  // M1a extras for autoplay / debugging (safe: no token, no secret, no seed)
+  coachTip?: "block" | "dodge";
+  runId?: string;
 };
 
 type RuntimeEvent = {
@@ -115,7 +118,8 @@ type RuntimeEvent = {
   fn?: string;
   runId?: string;
   step?: string;
-  attempt?: number;
+  attempt?: number; // execution attempt (log count or SDK)
+  roundAttempt?: number; // round replay number (1–3)
   data?: Record<string, unknown>;
 };
 ```

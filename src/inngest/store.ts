@@ -23,12 +23,17 @@ export type StepMeta = {
   fn: string;
   runId: string;
   step: string;
+  /** Execution attempt from the log count or SDK `attempt` where meaningful. */
   attempt: number;
+  /** Round replay number (1–3). */
+  roundAttempt: number;
 };
+
+type CampaignId = string;
 
 export const store = {
   async recordStep(args: {
-    campaignId: string;
+    campaignId: CampaignId;
     key: string;
     kind: string;
     meta: StepMeta;
@@ -41,6 +46,192 @@ export const store = {
       kind: args.kind,
       meta: args.meta,
       data: args.data,
+    });
+  },
+
+  async startCampaign(args: { campaignId: CampaignId; meta: StepMeta }) {
+    return client().mutation(api.campaigns.startCampaign, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      meta: args.meta,
+    });
+  },
+
+  async getCampaign(args: { campaignId: CampaignId }) {
+    return client().mutation(api.campaigns.getCampaign, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+    });
+  },
+
+  async beginRound(args: {
+    campaignId: CampaignId;
+    round: number;
+    attempt: number;
+    roundState: unknown;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.campaigns.beginRound, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      round: args.round,
+      attempt: args.attempt,
+      roundState: args.roundState,
+      meta: args.meta,
+    });
+  },
+
+  async completeCampaign(args: { campaignId: CampaignId; meta: StepMeta }) {
+    return client().mutation(api.campaigns.completeCampaign, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      meta: args.meta,
+    });
+  },
+
+  async abandonCampaign(args: {
+    campaignId: CampaignId;
+    reason: "idle" | "outage";
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.campaigns.abandonCampaign, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      reason: args.reason,
+      meta: args.meta,
+    });
+  },
+
+  async recordMercy(args: {
+    campaignId: CampaignId;
+    round: number;
+    attempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.campaigns.recordMercy, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      round: args.round,
+      attempt: args.attempt,
+      meta: args.meta,
+    });
+  },
+
+  async patchRoundState(args: {
+    campaignId: CampaignId;
+    key: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    roundState: unknown;
+    kind: string;
+    meta: StepMeta;
+    data?: Record<string, unknown>;
+    coachTip?: "block" | "dodge";
+  }) {
+    return client().mutation(api.campaigns.patchRoundState, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      roundState: args.roundState,
+      kind: args.kind,
+      meta: args.meta,
+      data: args.data,
+      coachTip: args.coachTip,
+    });
+  },
+
+  /**
+   * Record one execution of a step body (append-only). Returns the count for
+   * this key, which is the execution attempt number.
+   */
+  async recordExecution(args: {
+    campaignId: CampaignId;
+    key: string;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.executions.record, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+      meta: args.meta,
+    });
+  },
+
+  /** Count recorded executions for a key (evidence is computed from this). */
+  async summarizeExecutions(args: { campaignId: CampaignId; key: string }) {
+    return client().mutation(api.executions.summarize, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      key: args.key,
+    });
+  },
+
+  async tripFault(args: {
+    campaignId: CampaignId;
+    faultKey: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.prompts.tripFault, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      faultKey: args.faultKey,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      meta: args.meta,
+    });
+  },
+
+  async openPrompt(args: {
+    campaignId: CampaignId;
+    promptId: string;
+    expectedRound: number;
+    expectedAttempt: number;
+    options: { id: string; label: string }[];
+    hint?: string;
+    baseState: unknown;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.prompts.openPrompt, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      promptId: args.promptId,
+      expectedRound: args.expectedRound,
+      expectedAttempt: args.expectedAttempt,
+      options: args.options,
+      hint: args.hint,
+      baseState: args.baseState,
+      meta: args.meta,
+    });
+  },
+
+  async readAnswer(args: { campaignId: CampaignId; promptId: string }) {
+    return client().mutation(api.prompts.readAnswer, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      promptId: args.promptId,
+    });
+  },
+
+  async writeEvidence(args: {
+    campaignId: CampaignId;
+    primitive: number;
+    status: "observed" | "missing";
+    facts: Record<string, unknown>;
+    runIds: string[];
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.evidence.write, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      primitive: args.primitive,
+      status: args.status,
+      facts: args.facts,
+      runIds: args.runIds,
+      meta: args.meta,
     });
   },
 };

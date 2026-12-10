@@ -1,42 +1,88 @@
 import { inngest } from "./client";
 import { punchRequested } from "./events";
+import {
+  playRound,
+  type RoundCtx,
+  type RoundModule,
+} from "./patterns";
+import { round1Checkpoint } from "./rounds/01-checkpoint";
+import { round2Hardstop } from "./rounds/02-hardstop";
+import { round3Delegato } from "./rounds/03-delegato";
+import { round4Listener } from "./rounds/04-listener";
 import { store } from "./store";
+
+/**
+ * Rounds present in this build. M1b appends 5–12 here; holiday-punch
+ * completes when the list is done.
+ */
+export const ROUNDS: RoundModule[] = [
+  round1Checkpoint,
+  round2Hardstop,
+  round3Delegato,
+  round4Listener,
+];
 
 export const holidayPunch = inngest.createFunction(
   {
     id: "holiday-punch",
     triggers: [punchRequested],
     retries: 3,
+    onFailure: async ({ event, step, runId }) => {
+      const campaignId = (
+        event.data.event?.data as { campaignId?: string } | undefined
+      )?.campaignId;
+      if (!campaignId) return;
+      await step.run("mark-outage", () =>
+        store.abandonCampaign({
+          campaignId,
+          reason: "outage",
+          meta: {
+            fn: "holiday-punch",
+            runId,
+            step: "mark-outage",
+            attempt: 1,
+            roundAttempt: 1,
+          },
+        }),
+      );
+    },
   },
-  async ({ event, step, runId, attempt }) => {
+  async ({ event, step, runId }) => {
     const campaignId = event.data.campaignId;
-    const metaBase = {
-      fn: "holiday-punch",
+    const ctx: RoundCtx = {
+      campaignId,
       runId,
-      // Inngest's attempt is zero-indexed; the feed shows 1 for the first try
-      attempt: attempt + 1,
+      step,
+      meta: (stepName, roundAttempt, executionAttempt) => ({
+        fn: "holiday-punch",
+        runId,
+        step: stepName,
+        roundAttempt,
+        attempt: executionAttempt ?? 1,
+      }),
     };
 
     await step.run("start", () =>
-      store.recordStep({
+      store.startCampaign({
         campaignId,
-        key: "start",
-        kind: "step.completed",
-        meta: { ...metaBase, step: "start" },
-        data: { message: "Campaign started" },
+        meta: ctx.meta("start", 1, 1),
       }),
     );
 
-    await step.run("hello", () =>
-      store.recordStep({
+    for (const round of ROUNDS) {
+      const outcome = await playRound(ctx, round);
+      if (outcome === "abandoned") {
+        return { status: "abandoned" as const, round: round.n };
+      }
+    }
+
+    await step.run("complete", () =>
+      store.completeCampaign({
         campaignId,
-        key: "hello",
-        kind: "step.completed",
-        meta: { ...metaBase, step: "hello" },
-        data: { message: "Hello from holiday-punch" },
+        meta: ctx.meta("complete", 1, 1),
       }),
     );
 
-    return { status: "started", campaignId };
+    return { status: "completed" as const, rounds: ROUNDS.length };
   },
 );
