@@ -6,12 +6,16 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
+import { Corner } from "@/app/components/fight/Corner";
 import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
+import { bellWaits, cornerFor } from "@/src/ui/corner";
+import { REPLAY_MAX_GAP_MS, replayTimeline } from "@/src/ui/replayTimeline";
 import { sliceView } from "@/src/ui/sliceView";
 import type { CampaignView } from "@/src/ui/types";
+import { usePacedView } from "@/src/ui/usePacedView";
 
 type Props = {
   featuredToken?: string | null;
@@ -41,9 +45,13 @@ function ReplayPlayer({
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [playing, setPlaying] = useState(true);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [skipped, setSkipped] = useState(false);
   const [runtimeOpen, setRuntimeOpen] = useState(false);
 
-  const duration = Math.max(1, bounds.end - bounds.start);
+  // Stored order and spacing, with long quiet stretches shortened.
+  const timeline = useMemo(() => replayTimeline(view.feed), [view.feed]);
+  const waits = useMemo(() => bellWaits(view.feed), [view.feed]);
+  const duration = Math.max(1, timeline.duration);
 
   useEffect(() => {
     if (!playing) return;
@@ -67,13 +75,29 @@ function ReplayPlayer({
     return () => cancelAnimationFrame(raf);
   }, [playing, speed, duration]);
 
-  const cursorAt = bounds.start + Math.min(duration, elapsedMs);
+  const atEnd = elapsedMs >= duration;
+  const cursorAt = atEnd ? bounds.end : timeline.realTimeAt(elapsedMs);
   const dateLabel = replayDateLabel(view);
-  const visibleFeed = view.feed.filter((e) => e.at <= cursorAt);
-  const sliced = sliceView(view, visibleFeed, cursorAt);
+  const visibleCount = view.feed.filter((e) => e.at <= cursorAt).length;
+  // Job bars move with the clock between events; four updates a second is
+  // enough for them.
+  const cursorStep = Math.floor(cursorAt / 250);
+  const timed = useMemo(() => {
+    const at = atEnd ? bounds.end : (cursorStep + 1) * 250 - 1;
+    return sliceView(
+      view,
+      view.feed.filter((e) => e.at <= at),
+      at,
+    );
+    // visibleCount changes exactly when the visible events do.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, visibleCount, cursorStep, atEnd, bounds.end]);
+  // The same reading pace as the live screen; "Skip to end" turns it off.
+  const sliced = usePacedView(timed, { speed, enabled: !skipped });
   const hugDone =
     sliced.status === "completed" ||
     sliced.feed.some((e) => e.kind === "hug.committed");
+  const corner = cornerFor(sliced);
   const progress = Math.min(1, elapsedMs / duration);
 
   return (
@@ -91,6 +115,9 @@ function ReplayPlayer({
               </>
             ) : null}
             stored feed only — nothing re-runs
+            {timeline.shortened
+              ? ` · waits over ${REPLAY_MAX_GAP_MS / 1000}s are shortened`
+              : ""}
           </span>
         </p>
 
@@ -101,6 +128,7 @@ function ReplayPlayer({
             onClick={() => {
               if (elapsedMs >= duration) {
                 setElapsedMs(0);
+                setSkipped(false);
                 setPlaying(true);
                 return;
               }
@@ -130,6 +158,7 @@ function ReplayPlayer({
             className="btn btn-secondary"
             onClick={() => {
               setPlaying(false);
+              setSkipped(true);
               setElapsedMs(duration);
             }}
           >
@@ -159,9 +188,19 @@ function ReplayPlayer({
           <Arena
             view={sliced}
             anticipation={false}
-            meters={visibleFeed.length === view.feed.length}
+            meters={sliced.feed.length === view.feed.length}
           />
-          <RoundPresentation view={sliced} hugMoment={hugDone} />
+          {corner ? (
+            <Corner
+              key={corner.forRound}
+              view={sliced}
+              corner={corner}
+              mode="replay"
+              waitedMs={waits.get(corner.forRound)}
+            />
+          ) : (
+            <RoundPresentation view={sliced} hugMoment={hugDone} />
+          )}
           {hugDone ? (
             <Receipt
               view={view}
@@ -171,7 +210,7 @@ function ReplayPlayer({
               onThrowAnother={() => router.push("/")}
               sharePathPrefix="replay"
             />
-          ) : (
+          ) : corner ? null : (
             <div className="panel controls" aria-live="polite">
               <p className="flex items-center gap-2 text-dim">
                 <span className="led led-on" aria-hidden />
