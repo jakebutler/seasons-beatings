@@ -49,6 +49,8 @@ export const twinPunchRequested = eventType("game/twin.punch.requested", {
     roundKey: string;
     jobId: string;
     lane: string;
+    /** `${campaignId}:${lane}` — server-assigned so players do not share lanes. */
+    concurrencyKey: string;
   }>(),
 });
 
@@ -83,6 +85,9 @@ export const queueEntryRequested = eventType("game/queue.entry.requested", {
     roundKey: string;
     jobId: string;
     express: boolean;
+    /** Server-assigned priority for `priority: { run }` (not client-supplied). */
+    priority: number;
+    role: "blocker" | "courtier" | "mike";
   }>(),
 });
 
