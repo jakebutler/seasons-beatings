@@ -1,5 +1,9 @@
 import { v } from "convex/values";
-import type { PromptState, RoundState } from "../src/domain/roundState";
+import type {
+  PromptState,
+  Round5State,
+  RoundState,
+} from "../src/domain/roundState";
 import { mutation } from "./_generated/server";
 import { appendRuntimeEvent, requireServiceSecret } from "./service";
 
@@ -73,6 +77,7 @@ export const accept = mutation({
       return eventsForReplay(campaign._id as string, prior.kind as InputKind, {
         choice: priorChoice ?? undefined,
         promptId: (prior.payload as { promptId?: string }).promptId,
+        windupId: (prior.payload as { windupId?: string }).windupId,
         inputId: prior.inputId,
       });
     }
@@ -187,7 +192,66 @@ export const accept = mutation({
       };
     }
 
-    // cancel / jab / charge / combo: rounds not built yet → not-open
+    if (kind === "cancel") {
+      if (campaign.status !== "active") {
+        return { status: "not-open" };
+      }
+      const snooze = state as Round5State | undefined;
+      if (
+        !snooze ||
+        snooze.kind !== "snooze" ||
+        snooze.windupStatus !== "pending"
+      ) {
+        return { status: "not-open" };
+      }
+
+      const next: Round5State = {
+        ...snooze,
+        windupStatus: "cancelled",
+        cancelledAt: Date.now(),
+      };
+      await ctx.db.patch(campaign._id, { roundState: next });
+
+      await ctx.db.insert("inputs", {
+        campaignId: campaign._id,
+        inputId: args.inputId,
+        round: campaign.round,
+        attempt: campaign.attempt,
+        kind,
+        payload: { windupId: snooze.windupId },
+        status: "accepted",
+      });
+
+      await appendRuntimeEvent(ctx, {
+        campaignId: campaign._id,
+        round: campaign.round,
+        source: "app",
+        kind: "input.accepted",
+        data: {
+          inputId: args.inputId,
+          kind,
+          windupId: snooze.windupId,
+        },
+      });
+
+      // Mark cancelled in Convex before returning the event (race with land).
+      const eventId = `game/windup.cancelled:${snooze.windupId}`;
+      return {
+        status: "accepted",
+        events: [
+          {
+            name: "game/windup.cancelled",
+            data: {
+              campaignId: campaign._id,
+              windupId: snooze.windupId,
+            },
+            id: eventId,
+          },
+        ],
+      };
+    }
+
+    // jab / charge / combo: rounds 7, 8, 11 not built yet → not-open
     return { status: "not-open" };
   },
 });
@@ -204,7 +268,12 @@ function getOpenPrompt(state: RoundState): PromptState | null {
 function eventsForReplay(
   campaignId: string,
   kind: InputKind,
-  payload: { choice?: string; promptId?: string; inputId: string },
+  payload: {
+    choice?: string;
+    promptId?: string;
+    windupId?: string;
+    inputId: string;
+  },
 ): AcceptOk | AcceptErr {
   if (kind === "answer" && payload.promptId && payload.choice) {
     return {
@@ -218,6 +287,21 @@ function eventsForReplay(
             choice: payload.choice,
           },
           id: `game/prompt.answered:${payload.promptId}`,
+        },
+      ],
+    };
+  }
+  if (kind === "cancel" && payload.windupId) {
+    return {
+      status: "accepted",
+      events: [
+        {
+          name: "game/windup.cancelled",
+          data: {
+            campaignId,
+            windupId: payload.windupId,
+          },
+          id: `game/windup.cancelled:${payload.windupId}`,
         },
       ],
     };
