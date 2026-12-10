@@ -36,32 +36,14 @@ function scarfKnit(s: Sprite, x0: number, y0: number, x1: number, y1: number) {
   );
 }
 
-function rear(pose: "idle" | "punch"): Sprite {
-  const s = cell();
-  const punch = pose === "punch";
-  const lx = punch ? 4 : 0;
-  const ly = punch ? -1 : 0;
-
-  // Far arm: towards the opponent, so it is drawn first.
-  if (punch) {
-    s.limb(56 + lx, 59, 68, 47, 3.6, 3.2, SKIN);
-    s.slab(65, 43, 8, 5, 2, KNIT);
-    glove(s, 76, 38, 9);
-  } else {
-    s.limb(55, 60, 61, 66, 3.4, 3.1, SKIN);
-    s.limb(61, 66, 63, 61, 3.1, 3, SKIN);
-    s.slab(59, 58, 9, 4, 2, KNIT);
-    glove(s, 65, 52, 7.5);
-  }
-
-  // Legs and boots.
-  const nearFoot = punch ? 29 : 33;
-  const farFoot = punch ? 53 : 50;
+function rearLegs(s: Sprite, lx: number, nearFoot: number, farFoot: number) {
   s.limb(41 + lx, 77, nearFoot + 5, FLOOR - 6, 3.8, 3.2, SKIN);
   s.limb(51 + lx, 77, farFoot + 5, FLOOR - 6, 3.6, 3, SKIN);
   boot(s, nearFoot);
   boot(s, farFoot);
+}
 
+function rearTorso(s: Sprite, lx: number, ly: number) {
   // Back.
   s.slab(37 + lx, 56 + ly, 19, 17, 5, SKIN);
   s.shift((x, y) => x === 47 + lx && y >= 61 && y <= 68, -1, SKIN);
@@ -70,8 +52,10 @@ function rear(pose: "idle" | "punch"): Sprite {
   s.slab(36 + lx, 69, 21, 11, 3, SHORTS);
   s.rect(37 + lx, 69, 19, 2, KNIT, { tone: 2, over: SHORTS, keepTone: false });
   s.rect(39 + lx, 71, 2, 8, M.gold, { over: SHORTS });
+}
 
-  // Head from behind: ears, then hair over the crown.
+/** Head from behind: ears, then hair over the crown. */
+function rearHead(s: Sprite, lx: number, ly: number) {
   const hx = 47 + lx * 1.5;
   const hy = 44 + ly;
   s.ball(hx + 10, hy + 2, 2.4, 3, SKIN);
@@ -105,15 +89,17 @@ function rear(pose: "idle" | "punch"): Sprite {
       HAIR,
     );
   });
+}
 
-  // Scarf: a wrap at the neck and two tails down the back.
-  const sway = punch ? -7 : 0;
+/** Scarf: a wrap at the neck and two tails down the back. */
+function rearScarf(s: Sprite, lx: number, ly: number, flying: boolean) {
+  const sway = flying ? -7 : 0;
   s.poly(
     [
       [40 + lx, 57],
       [45 + lx, 57],
-      [44 + lx + sway, 70 + (punch ? -5 : 0)],
-      [39 + lx + sway, 70 + (punch ? -6 : 0)],
+      [44 + lx + sway, 70 + (flying ? -5 : 0)],
+      [39 + lx + sway, 70 + (flying ? -6 : 0)],
     ],
     KNIT,
   );
@@ -121,13 +107,37 @@ function rear(pose: "idle" | "punch"): Sprite {
     [
       [37 + lx, 56],
       [41 + lx, 57],
-      [36 + lx + sway, 66 + (punch ? -6 : 0)],
-      [32 + lx + sway, 65 + (punch ? -7 : 0)],
+      [36 + lx + sway, 66 + (flying ? -6 : 0)],
+      [32 + lx + sway, 65 + (flying ? -7 : 0)],
     ],
     KNIT,
   );
   s.slab(37 + lx, 53 + ly, 19, 6, 3, KNIT);
   scarfKnit(s, 28, 52, 60, 72);
+}
+
+function rear(pose: "idle" | "punch"): Sprite {
+  const s = cell();
+  const punch = pose === "punch";
+  const lx = punch ? 4 : 0;
+  const ly = punch ? -1 : 0;
+
+  // Far arm: towards the opponent, so it is drawn first.
+  if (punch) {
+    s.limb(56 + lx, 59, 68, 47, 3.6, 3.2, SKIN);
+    s.slab(65, 43, 8, 5, 2, KNIT);
+    glove(s, 76, 38, 9);
+  } else {
+    s.limb(55, 60, 61, 66, 3.4, 3.1, SKIN);
+    s.limb(61, 66, 63, 61, 3.1, 3, SKIN);
+    s.slab(59, 58, 9, 4, 2, KNIT);
+    glove(s, 65, 52, 7.5);
+  }
+
+  rearLegs(s, lx, punch ? 29 : 33, punch ? 53 : 50);
+  rearTorso(s, lx, ly);
+  rearHead(s, lx, ly);
+  rearScarf(s, lx, ly, punch);
 
   // Near arm and glove: closest to the camera.
   if (punch) {
@@ -143,6 +153,47 @@ function rear(pose: "idle" | "punch"): Sprite {
   }
 
   return s.finish();
+}
+
+/**
+ * Mike from behind with both arms thrown wide: the first hug frame.
+ * Same body as the fight sprite, so the cut from the ring is seamless.
+ */
+export function mikeRearOpen(): Sprite {
+  const s = cell();
+  s.limb(40, 60, 27, 53, 3.6, 3.2, SKIN);
+  s.limb(55, 60, 68, 53, 3.6, 3.2, SKIN);
+  s.slab(21, 47, 5, 8, 2, KNIT);
+  s.slab(69, 47, 5, 8, 2, KNIT);
+  glove(s, 16, 48, 8);
+  glove(s, 79, 48, 8);
+  rearLegs(s, 0, 32, 51);
+  rearTorso(s, 0, 0);
+  rearHead(s, 0, 0);
+  rearScarf(s, 0, 0, false);
+  return s.finish();
+}
+
+/**
+ * Mike from behind with his arms wrapped round someone bigger. Returned in
+ * two layers so the other figure can be drawn between them: the gloves go
+ * behind it, the arms and body in front.
+ */
+export function mikeRearWrap(): { gloves: Sprite; body: Sprite } {
+  const gloves = cell();
+  glove(gloves, 27, 53, 7.5, false);
+  glove(gloves, 66, 53, 7.5, false);
+  gloves.finish();
+
+  const body = cell();
+  body.limb(40, 60, 31, 55, 3.8, 3.4, SKIN);
+  body.limb(55, 60, 63, 55, 3.8, 3.4, SKIN);
+  rearLegs(body, 0, 34, 49);
+  rearTorso(body, 0, 0);
+  rearHead(body, 1, 0);
+  rearScarf(body, 0, 0, false);
+  body.finish();
+  return { gloves, body };
 }
 
 function hug(): Sprite {

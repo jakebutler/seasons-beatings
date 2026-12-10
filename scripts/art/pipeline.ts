@@ -27,6 +27,7 @@ export const DEFAULT_OPTIONS: ProcessOptions = {
   arenaHeight: 128,
   bgTolerance: 28,
   maxColors: 32,
+  hugMaxColors: 64,
   baselinePad: 4,
 };
 
@@ -406,6 +407,7 @@ export async function runPipeline(
     const hugOpts = {
       ...options,
       cellSize: options.cellSize * 2,
+      maxColors: options.hugMaxColors,
     };
     for (const source of hug) {
       const frame = poseIdFromFilename(source);
@@ -415,7 +417,7 @@ export async function runPipeline(
         let cell: number;
         if (meta?.pixelPerfect) {
           const copied = await copyPixelPerfect(source, dest, {
-            maxColors: options.maxColors,
+            maxColors: options.hugMaxColors,
             square: true,
           });
           cell = copied.width;

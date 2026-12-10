@@ -82,13 +82,22 @@ export function santaLegs(s: Sprite) {
   s.slab(50, FLOOR - 10, 14, 4, 2, FUR);
 }
 
-/** Torso, belt, beard, head and hat. `lean` rocks the top to the right. */
+/**
+ * Torso, belt, beard, head and hat. `lean` rocks the top to the right;
+ * `nod` lowers the head and hat by that many pixels (he looks down).
+ */
 export function santaBody(
   s: Sprite,
   mood: SantaMood,
-  o: { lean?: number; circuit?: typeof CIRCUIT; pom?: "right" | "left" } = {},
+  o: {
+    lean?: number;
+    circuit?: typeof CIRCUIT;
+    pom?: "right" | "left";
+    nod?: number;
+  } = {},
 ) {
   const lean = o.lean ?? 0;
+  const nod = o.nod ?? 0;
   const sx = (y: number) => Math.round(((76 - y) / 12) * lean);
   const wire = o.circuit ?? CIRCUIT;
 
@@ -132,33 +141,33 @@ export function santaBody(
 
   // Head.
   const hx = sx(28);
-  s.ball(48 + hx, 29, 13.5, 12.5, CERAMIC);
-  visor(s, 36 + hx, 24, mood);
-  s.ball(43 + hx, 37, 5.2, 3, FUR);
-  s.ball(53 + hx, 37, 5.2, 3, FUR);
-  s.ball(48 + hx, 35, 2.2, 2.2, HAT);
+  s.ball(48 + hx, 29 + nod, 13.5, 12.5, CERAMIC);
+  visor(s, 36 + hx, 24 + nod, mood);
+  s.ball(43 + hx, 37 + nod, 5.2, 3, FUR);
+  s.ball(53 + hx, 37 + nod, 5.2, 3, FUR);
+  s.ball(48 + hx, 35 + nod, 2.2, 2.2, HAT);
 
   // Hat: cranberry cone, fur brim, pom on a drooping tip.
   const cx = sx(10);
   const pomLeft = o.pom === "left";
   s.poly(
     [
-      [36 + hx, 19],
-      [60 + hx, 19],
-      [57 + cx, 9],
-      [50 + cx, 4],
-      [41 + cx, 7],
+      [36 + hx, 19 + nod],
+      [60 + hx, 19 + nod],
+      [57 + cx, 9 + nod],
+      [50 + cx, 4 + nod],
+      [41 + cx, 7 + nod],
     ],
     HAT,
   );
   if (pomLeft) {
-    s.limb(46 + cx, 6, 33 + cx, 8, 4, 3, HAT);
-    s.ball(29 + cx, 10, 4.6, 4.6, FUR);
+    s.limb(46 + cx, 6 + nod, 33 + cx, 8 + nod, 4, 3, HAT);
+    s.ball(29 + cx, 10 + nod, 4.6, 4.6, FUR);
   } else {
-    s.limb(51 + cx, 6, 65 + cx, 10, 4, 3, HAT);
-    s.ball(69 + cx, 13, 4.6, 4.6, FUR);
+    s.limb(51 + cx, 6 + nod, 65 + cx, 10 + nod, 4, 3, HAT);
+    s.ball(69 + cx, 13 + nod, 4.6, 4.6, FUR);
   }
-  s.slab(33 + hx, 16, 30, 7, 3.5, FUR);
+  s.slab(33 + hx, 16 + nod, 30, 7, 3.5, FUR);
 }
 
 function draw(pose: "idle" | "hit"): Sprite {

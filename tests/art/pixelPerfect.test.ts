@@ -178,6 +178,29 @@ describe("art pipeline: pixel-perfect sources", () => {
     expect(result.manifest?.fighters.title).toBeUndefined();
   });
 
+  it("gives hug frames a double colour budget, and still enforces it", async () => {
+    const colours = (n: number) => (x: number, y: number): Px => {
+      const i = (y * 16 + x) % n;
+      return [i * 3, 255 - i * 3, 90, 255];
+    };
+    const ok = path.join(rawRoot, "hug", "open.png");
+    await writeRgba(ok, 16, 16, colours(50));
+    sidecar(ok, { pixelPerfect: true });
+    const tooMany = path.join(rawRoot, "hug", "mutual.png");
+    await writeRgba(tooMany, 16, 16, colours(70));
+    sidecar(tooMany, { pixelPerfect: true });
+    // The same 50 colours are too many for a single fighter.
+    const fighter = path.join(rawRoot, "santa", "idle.png");
+    await writeRgba(fighter, 16, 16, colours(50));
+    sidecar(fighter, { pixelPerfect: true });
+
+    const result = await runPipeline({ rawRoot, outRoot });
+    const byOutput = new Map(result.rows.map((r) => [path.basename(r.source), r]));
+    expect(byOutput.get("open.png")?.status).toBe("processed");
+    expect(byOutput.get("mutual.png")?.reason).toMatch(/70 colours \(max 64\)/);
+    expect(byOutput.get("idle.png")?.reason).toMatch(/50 colours \(max 32\)/);
+  });
+
   it("keeps pixel-perfect hug frames at their own cell", async () => {
     const src = path.join(rawRoot, "hug", "open.png");
     await writeRgba(src, 128, 128, (x, y) =>

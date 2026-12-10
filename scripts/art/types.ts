@@ -73,8 +73,10 @@ export type ProcessOptions = {
   arenaHeight: number;
   /** Max colour distance (0–255 RGB Euclidean-ish) for flat-bg removal. */
   bgTolerance: number;
-  /** Max colours after quantize for fighter/hug sprites. */
+  /** Max colours for a fighter sprite (and after quantize). */
   maxColors: number;
+  /** Max colours for a hug frame, which holds two characters. */
+  hugMaxColors: number;
   /** Feet sit this many pixels above the bottom of the square cell. */
   baselinePad: number;
 };

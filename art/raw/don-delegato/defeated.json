@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: lit polygons for the robe with pinstripes painted over it so they inherit its shading, capsule assistant arms, hand-placed face, spectacles and props. Source: art/src/fighters/don-delegato.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}

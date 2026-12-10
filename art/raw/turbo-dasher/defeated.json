@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: lit ellipsoids and capsules for fur, antlers and exhaust stacks, gold piping painted over the suit so it keeps the shading, hand-placed goggles, flames and face. Source: art/src/fighters/turbo-dasher.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}

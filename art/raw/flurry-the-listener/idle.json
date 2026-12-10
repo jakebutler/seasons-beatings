@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: three lit ellipsoids for the hourglass figure, capsule twig arms, hand-placed coal face, hourglass brooch and scarf knit. Source: art/src/fighters/flurry-the-listener.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}
