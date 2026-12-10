@@ -1,3 +1,4 @@
+import { roundIsCleared } from "@/src/ui/stageScene";
 import type { CampaignView } from "@/src/ui/types";
 
 type Props = {
@@ -24,6 +25,12 @@ export function Hud({ view, meters = true }: Props) {
     : view.attempt > 1
       ? `attempt ${view.attempt}`
       : null;
+
+  // The stored number tracks the campaign, not damage, so it never reaches
+  // zero inside a round. Once the round's evidence is stored as observed the
+  // opponent is down, and the bar says so.
+  const down = roundIsCleared(view);
+  const health = down ? 0 : view.opponent.health;
 
   return (
     <header className="hud">
@@ -71,7 +78,7 @@ export function Hud({ view, meters = true }: Props) {
           </span>
           {meters ? (
             <span className="hud__value" aria-hidden>
-              {view.opponent.health}
+              {down ? "down" : health}
             </span>
           ) : null}
         </div>
@@ -79,14 +86,14 @@ export function Hud({ view, meters = true }: Props) {
           <div
             className="bar-track"
             role="progressbar"
-            aria-valuenow={view.opponent.health}
+            aria-valuenow={health}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={`${view.opponent.name} health`}
           >
             <div
               className="bar-fill bar-fill--health"
-              style={{ width: `${clamp(view.opponent.health)}%` }}
+              style={{ width: `${clamp(health)}%` }}
             />
           </div>
         ) : (

@@ -8,6 +8,7 @@ import type {
   RuntimeFeedEvent,
 } from "@/src/ui/types";
 import { primitiveLabel } from "@/src/ui/evidenceCopy";
+import { lessonFor } from "@/src/ui/lessons";
 import { QueueStrip } from "./QueueStrip";
 
 type Props = {
@@ -685,16 +686,28 @@ export function RoundPresentation({ view, hugMoment = false }: Props) {
   }
 
   if (!body) return null;
+  const lesson = lessonFor(view.round);
 
   return (
     <section
       className="panel round-panel"
       aria-label={`Round ${view.round} presentation`}
     >
-      <h3 className="round-panel__title">
+      <h3 className="round-panel__title lesson__title">
         <span className="led led-live" aria-hidden />
-        {primitiveLabel(view.round)}
+        <span>
+          Lesson {view.round} of 12 · {primitiveLabel(view.round)}
+        </span>
+        {lesson ? <code className="lesson__api">{lesson.api}</code> : null}
       </h3>
+      {lesson && !hugMoment ? (
+        <div className="lesson" data-testid="lesson">
+          <p className="lesson__definition">{lesson.definition}</p>
+          <p className="lesson__watch">
+            <b>Watch for</b> {lesson.watchFor}
+          </p>
+        </div>
+      ) : null}
       {body}
     </section>
   );

@@ -22,6 +22,8 @@ export type Lesson = {
   watchFor: string;
   /** The one line to remember, shown once the round is over. */
   takeaway: string;
+  /** What the player does in the round, shown before it starts. */
+  yourMove: string;
   /** Tale of the tape: who this opponent is. Flavour, not measurements. */
   tape: {
     stance: string;
@@ -46,6 +48,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The feed shows wind-up finish once, then follow-through fail, retry and pass. The hit counter stays at 1.",
     takeaway: "A retry re-runs the step that failed, not the work already done.",
+    yourMove: "Nothing to press. Watch one step fail and only that step run again.",
     tape: {
       stance: "Orthodox, with checkpoints",
       signature: "The Saved Game",
@@ -67,6 +70,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "One attempt out of four allowed. The Ref's call appears when onFailure runs, and the main workflow carries on.",
     takeaway: "Not every error deserves a retry. Fail fast, then clean up.",
+    yourMove: "Pick an illegal move, either one. The point is how fast it gets thrown out.",
     tape: {
       stance: "Immovable",
       signature: "The Permanent Record",
@@ -88,6 +92,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The retries are the child's, not the parent's: the corner shows three attempts while the invoke step ran once. Remember the tip.",
     takeaway: "Delegate the work and its retries. Wait for one clean answer.",
+    yourMove: "Nothing to press. Watch the corner's retries, and remember the tip it returns.",
     tape: {
       stance: "Hands-off",
       signature: "The Circle Back",
@@ -109,6 +114,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The run sits in a wait until your input arrives. The receipt records what woke it and how long it waited.",
     takeaway: "A workflow can wait for the outside world for as long as it takes.",
+    yourMove: "Block or dodge, whichever the tip from round 3 said. Take your time: the workflow waits.",
     tape: {
       stance: "Patient",
       signature: "The Long Pause",
@@ -130,6 +136,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The six-second countdown. Cancel in time and the run is marked cancelled with no damage; miss it and the haymaker lands once.",
     takeaway: "Schedule work for later, and keep the power to call it off.",
+    yourMove: "Ring the alarm before the six seconds run out.",
     tape: {
       stance: "Horizontal",
       signature: "The Six-Second Haymaker",
@@ -151,6 +158,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The two lanes below the ring. Bars never overlap inside a lane, but the lanes overlap each other.",
     takeaway: "Serial for each key, parallel across keys.",
+    yourMove: "Nothing to press. Watch the two lanes under the ring.",
     tape: {
       stance: "Two heads, one lock",
       signature: "The Turn Taker",
@@ -172,6 +180,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "Taps accepted climbs at once; jabs landed follows at a steady beat. The receipt lists the gaps between starts.",
     takeaway: "Accept everything now, start it at a pace you choose.",
+    yourMove: "Mash JAB. You have four seconds and six taps.",
     tape: {
       stance: "Full throttle, regulated",
       signature: "Same-Day Delivery",
@@ -193,6 +202,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "Charges pile up with nothing happening, then a single release. The receipt shows many events and one run.",
     takeaway: "Many events, one run: wait for quiet and act on the latest.",
+    yourMove: "Mash CHARGE a few times, then stop and wait two seconds.",
     tape: {
       stance: "Frantic",
       signature: "The Tangle",
@@ -214,6 +224,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "Four separate run IDs. One shows a second attempt; the others are untouched by it.",
     takeaway: "Split the work into runs that fail and retry on their own.",
+    yourMove: "Nothing to press. Watch four runs start from one step.",
     tape: {
       stance: "Plural",
       signature: "Some Assembly Required",
@@ -235,6 +246,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The queue strip. The order shown is the order the runs really started, whichever way it went.",
     takeaway: "When work must queue, decide who goes first.",
+    yourMove: "Choose the standard entrance or the express lane.",
     tape: {
       stance: "Entitled",
       signature: "The Express Lane",
@@ -256,6 +268,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The order form filling to five, then one run. The receipt counts events, runs and writes.",
     takeaway: "Many events in, one run and one write out.",
+    yourMove: "Throw five punches. The window is eight seconds.",
     tape: {
       stance: "Bulk only",
       signature: "The Five-Pack",
@@ -277,6 +290,7 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The variant label on Coach's line, and the scores recorded on the receipt.",
     takeaway: "Try variants on real runs and let the scores decide.",
+    yourMove: "Read the pep talk, then approve the mystery move.",
     tape: {
       stance: "Statistically significant",
       signature: "The Final Evaluation",

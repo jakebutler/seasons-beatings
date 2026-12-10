@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 import { NO_CUES, type StageCues } from "@/src/ui/stageDirector";
-import { hugCommitted, stageScene } from "@/src/ui/stageScene";
+import { hugCommitted, roundIsCleared, stageScene } from "@/src/ui/stageScene";
 import { ev, makeView } from "./fixtures";
 
 const cues = (over: Partial<StageCues>): StageCues => ({ ...NO_CUES, ...over });
@@ -64,6 +64,34 @@ describe("stageScene", () => {
       stageScene(view, cues({ cleared: { seq: 9, round: 1, landed: false } }), false)
         .koLanded,
     ).toBe(false);
+  });
+
+  it("keeps a cleared opponent down while the workflow waits for the bell", () => {
+    const observed = { primitive: 1, status: "observed" as const, facts: {}, runIds: [] };
+    const view = makeView({
+      evidence: [observed],
+      feed: [
+        ev(1, 1, "step.completed", { data: { hits: 1 } }),
+        ev(2, 1, "evidence.written", { data: { status: "observed" } }),
+        ev(3, 1, "bell.opened", { data: { forRound: 2 } }),
+      ],
+    });
+    // No cue: the page was reloaded mid-corner, or the cue's time ran out.
+    const s = stageScene(view, NO_CUES, false);
+    expect(s.opponent.pose).toBe("defeated");
+    expect(s.opponent.id).toBe("frank-n-checkpoint");
+    expect(s.ko).toBe(true);
+    expect(s.koLanded).toBe(true);
+    expect(roundIsCleared(view)).toBe(true);
+
+    // Evidence that was not observed is not a knockout.
+    const missing = makeView({
+      evidence: [{ ...observed, status: "missing" }],
+    });
+    expect(stageScene(missing, NO_CUES, false).opponent.pose).toBe("idle");
+    // Round 12 ends in the hug, never in a knockout.
+    const last = makeView({ round: 12, evidence: [{ ...observed, primitive: 12 }] });
+    expect(roundIsCleared(last)).toBe(false);
   });
 
   it("never invents a K.O.: without a cleared cue the opponent stands, whatever the health bar says", () => {

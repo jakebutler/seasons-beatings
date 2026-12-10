@@ -14,10 +14,12 @@ import {
 import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
 import { ControlArea } from "@/app/components/fight/ControlArea";
+import { Corner } from "@/app/components/fight/Corner";
 import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
+import { cornerFor } from "@/src/ui/corner";
 import { startPunch } from "@/src/ui/startPunch";
 import {
   clearContinueToken,
@@ -26,6 +28,7 @@ import {
 import type { CampaignView } from "@/src/ui/types";
 import { useAutoplay } from "@/src/ui/useAutoplay";
 import { useCampaignInput } from "@/src/ui/useCampaignInput";
+import { usePacedView } from "@/src/ui/usePacedView";
 
 type Props = {
   featuredToken?: string | null;
@@ -44,10 +47,14 @@ export function PunchView({ featuredToken }: Props) {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const router = useRouter();
-  const view = useQuery(
+  const live = useQuery(
     api.campaigns.view,
     token ? { token } : "skip",
   ) as CampaignView | null | undefined;
+  // What the screen shows: the stored feed at reading pace. Everything below
+  // renders from it, and autoplay acts on it, so nothing is answered before
+  // it has been on screen.
+  const view = usePacedView(live);
 
   const { submit, pending, error, rejected, clearError } =
     useCampaignInput(token);
@@ -65,21 +72,26 @@ export function PunchView({ featuredToken }: Props) {
     () => false,
   );
 
-  const maxSeq = useMemo(() => {
+  const liveMaxSeq = useMemo(() => {
+    if (!live) return 0;
+    return live.feed.reduce((m, e) => Math.max(m, e.seq), 0);
+  }, [live]);
+  const shownMaxSeq = useMemo(() => {
     if (!view) return 0;
     return view.feed.reduce((m, e) => Math.max(m, e.seq), 0);
   }, [view]);
 
+  // From the press until an event stored after it reaches the screen.
   const anticipation =
-    anticipateAfterSeq != null && maxSeq <= anticipateAfterSeq;
+    anticipateAfterSeq != null && shownMaxSeq <= anticipateAfterSeq;
 
   useEffect(() => {
     if (token) writeContinueToken(token);
   }, [token]);
 
   useEffect(() => {
-    if (view === null) clearContinueToken();
-  }, [view]);
+    if (live === null) clearContinueToken();
+  }, [live]);
 
   const autoplayOn = view?.mode === "autoplay" && view.status === "active";
   useAutoplay(Boolean(autoplayOn), view ?? null, submit);
@@ -113,8 +125,8 @@ export function PunchView({ featuredToken }: Props) {
   }, [view]);
 
   const markAnticipate = useCallback(() => {
-    setAnticipateAfterSeq(maxSeq);
-  }, [maxSeq]);
+    setAnticipateAfterSeq(liveMaxSeq);
+  }, [liveMaxSeq]);
 
   const onAnswer = useCallback(
     async (choice: string) => {
@@ -134,6 +146,9 @@ export function PunchView({ featuredToken }: Props) {
     },
     [submit, markAnticipate],
   );
+  const onRing = useCallback(async () => {
+    await submit("bell");
+  }, [submit]);
   const onReact = useCallback(
     async (choice: "loved" | "humbug") => {
       await submit("react", choice, { freshId: true });
@@ -158,6 +173,18 @@ export function PunchView({ featuredToken }: Props) {
       view.feed.some((e) => e.kind === "hug.committed")
     );
   }, [view]);
+
+  const corner = useMemo(() => (view ? cornerFor(view) : null), [view]);
+  const cornerRound = corner?.forRound ?? null;
+
+  // The corner is announced once, when it opens.
+  useEffect(() => {
+    if (cornerRound == null || !liveRef.current) return;
+    liveRef.current.textContent =
+      cornerRound === 1
+        ? "The workflow is waiting for the bell before round 1."
+        : `Round ${cornerRound - 1} is over. The workflow is waiting for the bell before round ${cornerRound}.`;
+  }, [cornerRound]);
 
   if (view === undefined) {
     return (
@@ -235,7 +262,9 @@ export function PunchView({ featuredToken }: Props) {
       <div className="fight-grid">
         <div className="fight-main">
           <Arena view={view} anticipation={anticipation} />
-          {!hugDone ? <RoundPresentation view={view} hugMoment={false} /> : null}
+          {!hugDone && !corner ? (
+            <RoundPresentation view={view} hugMoment={false} />
+          ) : null}
 
           {hugDone ? (
             <>
@@ -248,6 +277,15 @@ export function PunchView({ featuredToken }: Props) {
                 onThrowAnother={() => void throwAnother()}
               />
             </>
+          ) : corner ? (
+            <Corner
+              key={corner.forRound}
+              view={view}
+              corner={corner}
+              mode={view.mode === "autoplay" ? "autoplay" : "play"}
+              pending={pending}
+              onRing={onRing}
+            />
           ) : (
             <div
               className="panel controls"

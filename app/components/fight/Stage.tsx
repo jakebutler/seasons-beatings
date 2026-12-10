@@ -171,7 +171,11 @@ export function Stage({ scene, cues, taunt }: Props) {
               <span className="stage__shadow" aria-hidden />
               <div
                 className="stage__actor"
-                key={`${scene.opponent.pose}-${scene.opponent.variant ?? ""}-${impactSeq ?? cues.cleared?.seq ?? 0}`}
+                key={
+                  scene.opponent.pose === "defeated"
+                    ? `defeated-${scene.round}`
+                    : `${scene.opponent.pose}-${scene.opponent.variant ?? ""}-${impactSeq ?? 0}`
+                }
                 data-art={opponentArt}
               >
                 <div className="stage__bob">
@@ -256,7 +260,7 @@ export function Stage({ scene, cues, taunt }: Props) {
           className="stage__ko"
           aria-hidden
           data-landed={scene.koLanded ? "true" : "false"}
-          key={cues.cleared?.seq ?? "ko"}
+          key={`ko-${scene.round}`}
         >
           {scene.koLanded ? "K.O." : "Cleared"}
           <small>

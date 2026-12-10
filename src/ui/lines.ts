@@ -66,7 +66,7 @@ export const ROUND_LINES: Record<number, RoundLines> = {
   },
   12: {
     taunt: "Your holiday spirit score is statistically insignificant.",
-    coach: "Two pep talks. One experiment. The mystery move is still a hug.",
+    coach: "Two pep talks. One experiment. Then the mystery move needs your approval.",
     outcome: "Scores sent. Variant recorded. Damage from the hug: zero.",
   },
 };

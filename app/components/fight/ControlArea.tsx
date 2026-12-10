@@ -62,7 +62,8 @@ export function ControlArea({
     return () => window.removeEventListener("keydown", onKey);
   }, [control, pending, now, onAnswer, onCancel, onMash]);
 
-  if (control.type === "watch") {
+  // The bell has its own panel (Corner); this is only what shows around it.
+  if (control.type === "watch" || control.type === "bell") {
     return (
       <p className="flex items-center gap-2 text-dim" aria-live="polite">
         <span className="led led-live" aria-hidden />

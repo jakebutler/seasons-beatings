@@ -1,6 +1,6 @@
 /** Pure derivation of what the stage shows from the view and live cues. */
 import { ROUND_TABLE } from "@/src/domain/rounds";
-import type { StageCues } from "./stageDirector";
+import { roundHadImpact, type StageCues } from "./stageDirector";
 import type { CampaignView, FighterPose } from "./types";
 
 export type StageScene = {
@@ -70,6 +70,14 @@ export function hugCommitted(view: CampaignView): boolean {
   );
 }
 
+/** The current round's evidence is stored as observed (rounds 1 to 11). */
+export function roundIsCleared(view: CampaignView): boolean {
+  if (view.status !== "active" || view.round > 11) return false;
+  return view.evidence.some(
+    (row) => row.primitive === view.round && row.status === "observed",
+  );
+}
+
 export function stageScene(
   view: CampaignView,
   cues: StageCues,
@@ -87,7 +95,7 @@ export function stageScene(
       opponent: { ...current, pose: "hug" },
       round: view.round,
       ko: false,
-    koLanded: false,
+      koLanded: false,
     };
   }
 
@@ -107,6 +115,20 @@ export function stageScene(
     };
   }
 
+  // Between rounds the workflow waits for the bell with the campaign still on
+  // the round just fought. If its evidence was observed, the opponent stays
+  // down until the next one walks on.
+  if (roundIsCleared(view)) {
+    return {
+      mode: "fight",
+      mike: "idle",
+      opponent: { ...current, pose: "defeated" },
+      round: view.round,
+      ko: true,
+      koLanded: roundHadImpact(view.feed, view.jobs, view.round),
+    };
+  }
+
   if (cues.impact) {
     return {
       mode: "fight",
@@ -118,7 +140,7 @@ export function stageScene(
       },
       round: view.round,
       ko: false,
-    koLanded: false,
+      koLanded: false,
     };
   }
 
@@ -129,7 +151,7 @@ export function stageScene(
       opponent: { ...current, pose: "attack" },
       round: view.round,
       ko: false,
-    koLanded: false,
+      koLanded: false,
     };
   }
 

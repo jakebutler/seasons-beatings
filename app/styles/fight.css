@@ -1164,6 +1164,267 @@
   color: var(--gold);
 }
 
+/* ------------------------------------------------------ lesson and corner */
+
+/* The round panel opens with what the round teaches, in one sentence. */
+.lesson__title {
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  color: var(--gold);
+}
+
+.lesson__api,
+.corner__api {
+  padding: 0.1rem 0.4rem;
+  background: var(--deep);
+  color: var(--cyan);
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.lesson {
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 2px solid var(--panel-border);
+}
+
+.lesson__definition {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  color: var(--ivory);
+}
+
+.lesson__watch {
+  margin: 0.45rem 0 0;
+  max-width: 68ch;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+.lesson__watch b,
+.corner__label {
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.lesson__watch b {
+  margin-right: 0.35rem;
+}
+
+/*
+ * The corner: what the last round proved, who is next, and the bell. It
+ * stays up until the player rings, because the workflow is really waiting.
+ */
+.corner {
+  --frame: var(--gold);
+  padding: 0.75rem 0.85rem 0.85rem;
+  animation: corner-in 240ms steps(3) both;
+}
+
+@keyframes corner-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.corner__cols {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 720px) {
+  .corner__cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .corner__col--next {
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--panel-border);
+  }
+}
+
+.corner__col {
+  min-width: 0;
+}
+
+.corner__kicker {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.corner__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.7rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--font-press-start), ui-monospace, monospace;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--snow);
+}
+
+.corner__status {
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.corner__status--ok {
+  color: var(--success);
+}
+
+.corner__status--missing {
+  color: var(--failure);
+}
+
+.corner__label {
+  margin: 0.6rem 0 0.15rem;
+}
+
+.corner__text {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+.corner__text + .corner__text {
+  margin-top: 0.45rem;
+}
+
+.corner__takeaway,
+.corner__move {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  color: var(--gold);
+}
+
+.corner__move {
+  color: var(--ivory);
+}
+
+.corner__next-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.corner__teaches {
+  margin: 0 0 0.4rem;
+  font-size: 1.06rem;
+  line-height: 1.2;
+  color: var(--text-dim);
+}
+
+.corner__teaches b {
+  font-weight: 400;
+  color: var(--gold);
+}
+
+.corner__api-row {
+  margin: 0 0 0.5rem;
+}
+
+.corner__sprite {
+  flex: none;
+  margin: -0.5rem -0.25rem -0.25rem 0;
+}
+
+.corner__bell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 2px solid var(--panel-border);
+}
+
+.corner__ring {
+  flex: none;
+}
+
+.corner .btn {
+  min-height: 3rem;
+}
+
+.corner__auto {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.corner__auto-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+}
+
+.corner__auto-note {
+  margin: 0;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.corner__auto-bar {
+  height: 6px;
+  background: var(--ink);
+}
+
+.corner__auto-bar > div {
+  height: 100%;
+  background: var(--gold);
+}
+
+.corner__wait {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.corner__keys {
+  color: var(--text-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner {
+    animation: none;
+  }
+}
+
 /* ---------------------------------------------------------- runtime panel */
 
 .runtime {
