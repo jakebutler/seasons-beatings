@@ -12,6 +12,9 @@ Newest first. Each entry says what was decided, why, and what it replaced. Add s
 | Child functions use `invoke(staticSchema<…>())` triggers (course Day 3) | Empty `triggers: []` is not the typed invoke-only pattern |
 | Job / window mutations deferred to M1b | Rounds 1–4 only need prompts, faults, evidence, and campaign lifecycle |
 | `rulesVersion` bumped to `m1a` | Distinguishes M1a campaigns from M0 hello-workflow rows |
+| Round 3 scripted faults use two `tripFault` keys inside `consult-playbook`, not function `attempt` | `RetryAfterError` from a step retries that step in place; function-level `attempt` stays 0, so `if (attempt < 2)` never fails twice |
+| Round 2 evidence `childRunId` is `event.data.run_id` from `onFailure` (the failed child), not the failure-handler run id | Handler `runId` is the `*-failure` function; TEST_PLAN wants the child that threw |
+| M1a Dev Server measurement (autoplay with one round-4 replay): ≈48 executions across parent + illegal-move + onFailure + coach-corner | Higher than the matrix's clean ~22 because of the deliberate wrong answer and settle sleep; remeasure a clean run at M1 gate |)
 
 ## 2026-12-10: M0 review of the spikes
 

@@ -27,6 +27,8 @@ export const throwIllegalMove = inngest.createFunction(
     onFailure: async ({ event, step, runId }) => {
       const original = event.data.event?.data as IllegalMoveData | undefined;
       if (!original?.campaignId) return;
+      // event.data.run_id is the failed child run; handler runId is the onFailure run.
+      const failedRunId = event.data.run_id ?? runId;
       await step.run("record-dq", () =>
         store.patchRoundState({
           campaignId: original.campaignId,
@@ -37,18 +39,19 @@ export const throwIllegalMove = inngest.createFunction(
             kind: "hardstop",
             onFailureRecorded: true,
             disqualified: true,
-            childRunId: runId,
+            childRunId: failedRunId,
           } satisfies Round2State,
           kind: "onFailure.disqualified",
           meta: {
             fn: "throw-illegal-move",
-            runId,
+            runId: failedRunId,
             step: "record-dq",
             attempt: 1,
           },
           data: {
             choice: original.choice,
-            childRunId: runId,
+            childRunId: failedRunId,
+            onFailureRunId: runId,
             onFailure: true,
           },
         }),
