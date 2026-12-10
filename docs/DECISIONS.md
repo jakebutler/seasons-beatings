@@ -28,7 +28,7 @@ The earlier rule that M3 leaves `convex/`, `src/inngest/` and the API routes alo
 | A mash window or the alarm is shown the instant it opens, skipping whatever was queued before it. Prompts wait their turn | Those two run on the workflow's clock (4 to 10 s). A prompt waits 90 s |
 | A queue longer than 8 events plays at double speed, longer than 16 at four times, and more than 60 is shown at once | The screen must not fall far behind, and a replay seek is not a stream |
 | Autoplay acts on the paced view and waits before each answer (2.6 s plus 35 ms per character of the hint, at most 6.5 s); it rings round 5's alarm about 2.5 s in, never inside the last 3 s | Nothing is answered before a viewer could have read it. The inputs still go through `/api/input` |
-| In autoplay the corner rings the bell after a visible 10-second countdown, with "Ring now" and "Hold here" | A watcher gets time to read and can take as long as they like. A full autoplay run is now about four minutes instead of one and a half |
+| In autoplay the corner rings the bell after a visible 10-second countdown, with "Ring now" and "Hold here" | A watcher gets time to read and can take as long as they like. A hands-off autoplay run measured 264 s; two minutes of that are the twelve countdowns |
 | Replays use the same pacer. Quiet stretches longer than 8 s (someone reading in the corner) are played as 8 s and the banner says "waits over 8s are shortened". The corner prints the wait that was really stored | A replay should not make a viewer sit through someone else's coffee break, and should say so when it skips |
 
 ### The corner and the lesson
@@ -41,6 +41,8 @@ The earlier rule that M3 leaves `convex/`, `src/inngest/` and the API routes alo
 | Lesson copy is in `src/ui/lessons.ts`, written from WORKFLOW_MATRIX and the function configs. A test fails if any of it mentions the ending | One source for the fight screen and the title dossiers |
 | A cleared opponent stays down, with the K.O. label and an empty bar reading "down", until the next opponent walks on. This comes from the round's stored evidence, not from a timer | With the bell the campaign sits on the finished round; without this the opponent stood back up after 1.5 s |
 | Round 12's coach line no longer says the mystery move is a hug | Same reason as the landing page |
+| The controls and the corner sit directly under the ring, ahead of the coach and the mechanic panel. The corner scrolls itself into view when it opens, and the ring comes back when the round starts | A recording at 1280×800 showed the corner and the answer buttons below the fold. Checked again at 1280×720 and 375×812 |
+| When there is nothing to press, the slot under the ring names the primitive on show and prints the lesson's "watch for" line | "Watching the workflow…" told a viewer nothing about what the character was demonstrating |
 
 ### Title screen
 
@@ -58,6 +60,9 @@ The earlier rule that M3 leaves `convex/`, `src/inngest/` and the API routes alo
 | Check | Result |
 |---|---|
 | Deployed campaigns | None. 0 of the 2 allowed have been used; production does not have the bell yet |
+| Checks | `pnpm check` (222 tests in 32 files), the production build with the placeholder Convex URL, and `pnpm e2e` (2 passed) on the final code. The e2e run leaves the first bell to autoplay's countdown and rings the other eleven itself |
+| Recordings reviewed as frame strips | A hands-off autoplay run at 1280×720 (264 s, 12 of 12 observed, every sprite loaded before it was shown), its replay at 375×812 (201 s), and five rounds played by hand at 375×812 with one corner left open for 14 s to confirm nothing moves until the bell. I read strips of frames, one every one to six seconds; I did not watch the videos at full frame rate |
+| Screenshots | `docs/screenshots/m3/round2/` |
 | Round 7 can come back `missing` on a loaded dev machine | Seen once in an e2e run while two agents and a recording shared the laptop: the Dev Server started the first three jabs 250 ms and 430 ms apart after a two-second stall, so `startsSpread` was false and the evidence said so. The six taps were all accepted in time. Not a UI fault; autoplay's taps were tightened anyway so the last one lands a second before the window closes |
 
 ## 2026-12-10: M3 visuals (art, UI restyle, Coach and Ref)
