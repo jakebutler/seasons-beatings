@@ -30,7 +30,8 @@ const data = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Season's Beatings",
-  description: "One punch through twelve workflow rounds, delivered as a hug.",
+  description:
+    "One punch through twelve workflow rounds. Find out what it really takes to stop the baddies trying to spoil the holidays.",
 };
 
 export default function RootLayout({

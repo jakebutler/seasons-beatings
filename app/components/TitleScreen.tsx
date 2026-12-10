@@ -103,8 +103,11 @@ export function TitleScreen({ featuredToken }: Props) {
         <HeroStage />
 
         <p className="title-pitch">
-          One durable workflow. Twelve real primitives. The punch lands as a
-          hug.
+          <span>One durable workflow. Twelve real primitives.</span>{" "}
+          <span className="title-pitch__hook">
+            Find out what it really takes to stop the baddies trying to spoil
+            the holidays.
+          </span>
         </p>
 
         <div className="title-actions">
