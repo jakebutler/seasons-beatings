@@ -2,6 +2,7 @@
 
 import { ROUND_FUNCTION_CARDS } from "@/src/inngest/config";
 import { primitiveLabel } from "@/src/ui/evidenceCopy";
+import { feedTag } from "@/src/ui/feedTags";
 import { shortRunId } from "@/src/ui/runId";
 import type { CampaignView, RuntimeFeedEvent } from "@/src/ui/types";
 import { DoorStrip } from "./DoorStrip";
@@ -66,64 +67,81 @@ export function RuntimePanel({
     quietFeedLiveRegion ||
     (view.control.type === "mash" && view.status === "active");
 
+  const statusWord =
+    view.status === "active"
+      ? "running"
+      : view.status === "completed"
+        ? "completed"
+        : "abandoned";
+  const statusLed =
+    view.status === "active"
+      ? "led-live"
+      : view.status === "completed"
+        ? "led-on"
+        : "led-fail";
+
   return (
-    <aside className="panel flex h-full min-h-0 flex-col gap-3 p-3" aria-label="Runtime">
+    <aside className="panel runtime" aria-label="Runtime">
+      <header className="runtime__head">
+        <h2 className="runtime__name">North Pole Runtime</h2>
+        <span className="runtime__status">
+          <span className={`led ${statusLed}`} aria-hidden />
+          {statusWord}
+        </span>
+      </header>
+
       <DoorStrip currentRound={view.round} status={view.status} />
 
       {completed ? (
         <section aria-label="Campaign summary">
-          <h2 className="font-display mb-1 text-[0.55rem] text-cyan">
-            Campaign summary
-          </h2>
-          <ul className="space-y-1 text-xs text-snow/85">
+          <h3 className="rt-title">Campaign summary</h3>
+          <ul className="rt-list">
             {view.evidence.map((e) => (
-              <li key={e.primitive} className="flex justify-between gap-2">
+              <li key={e.primitive}>
                 <span>
                   {e.primitive}. {primitiveLabel(e.primitive)}
                 </span>
                 <span
-                  className={
-                    e.status === "observed" ? "text-success" : "text-failure"
-                  }
+                  className={e.status === "observed" ? "tone-ok" : "tone-fail"}
                 >
+                  {e.status === "observed" ? "✓ " : "✕ "}
                   {e.status}
                 </span>
               </li>
             ))}
           </ul>
           {view.evidence.length === 0 ? (
-            <p className="text-sm text-steel">No evidence rows yet.</p>
+            <p className="text-sm text-faint">No evidence rows yet.</p>
           ) : null}
         </section>
       ) : (
         <section aria-label="Function config">
-          <h2 className="font-display mb-1 text-[0.55rem] text-cyan">
-            {card?.title ?? `round-${view.round}`}
-          </h2>
-          <pre className="overflow-x-auto rounded bg-midnight/60 p-2 text-[0.7rem] leading-relaxed text-snow/85">
-            {card
-              ? JSON.stringify(card.config, null, 2)
-              : "Waiting for round…"}
-          </pre>
-          <p className="mt-1 text-[0.65rem] text-steel">
-            Config imported from src/inngest/config.ts
-          </p>
+          <h3 className="rt-title">Function config</h3>
+          <div className="rt-card">
+            <p className="rt-card__fn">{card?.title ?? `round-${view.round}`}</p>
+            <pre>
+              {card ? JSON.stringify(card.config, null, 2) : "Waiting for round…"}
+            </pre>
+          </div>
+          <p className="rt-note">Config imported from src/inngest/config.ts</p>
         </section>
       )}
 
       <section aria-label="Steps">
-        <h3 className="mb-1 text-xs uppercase tracking-wide text-steel">
+        <h3 className="rt-title">
           {completed
             ? `Steps (round ${focusRound}, last with activity)`
             : "Steps (this round)"}
         </h3>
         {steps.length === 0 ? (
-          <p className="text-sm text-steel">No step events yet.</p>
+          <p className="font-data text-[0.8rem] text-faint">
+            No step events yet.
+          </p>
         ) : (
-          <ul className="space-y-1 text-sm">
+          <ul className="rt-list">
             {steps.map(([step, count]) => (
-              <li key={step} className="flex justify-between gap-2">
-                <span className="truncate text-snow/90">{step}</span>
+              <li key={step}>
+                <span className="truncate text-snow">{step}</span>
                 <span className="shrink-0 text-retry">
                   ×{count}
                   <span className="sr-only"> executions observed by the app</span>
@@ -135,36 +153,39 @@ export function RuntimePanel({
       </section>
 
       <section className="flex min-h-0 flex-1 flex-col" aria-label="Event feed">
-        <div className="mb-1 flex items-baseline justify-between gap-2">
-          <h3 className="text-xs uppercase tracking-wide text-steel">Feed</h3>
-          <span className="text-[0.65rem] text-steel">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <h3 className="rt-title">Feed</h3>
+          <span className="rt-note mb-2">
             timings observed by the app · newest {newestFirst ? "first" : "last"}
           </span>
         </div>
         <ol
-          className="min-h-0 flex-1 space-y-1 overflow-y-auto text-xs"
+          className="rt-feed"
+          tabIndex={0}
+          aria-label="Runtime events"
           aria-live={mashQuiet ? "off" : "polite"}
           aria-relevant="additions"
           aria-atomic="false"
         >
-          {feed.map((e) => (
-            <li
-              key={e.seq}
-              className="border-b border-steel/30 py-1 font-mono text-[0.7rem] text-snow/80"
-            >
-              <span className="text-steel">{formatTime(e.at)}</span>{" "}
-              <span className="text-cyan">r{e.round}</span> {e.kind}
-              {e.step ? ` / ${e.step}` : ""}
-              {e.runId ? (
-                <>
-                  {" "}
-                  <abbr title={e.runId} className="cursor-help text-gold no-underline">
-                    {shortRunId(e.runId)}
-                  </abbr>
-                </>
-              ) : null}
-            </li>
-          ))}
+          {feed.map((e) => {
+            const tag = feedTag(e.kind, e.data);
+            return (
+              <li key={e.seq}>
+                <span className="rt-feed__time">{formatTime(e.at)}</span>
+                <span className={`rt-feed__tag tone-${tag.tone}`}>{tag.word}</span>
+                <span className="rt-feed__what">
+                  <span className="rt-feed__round">r{e.round}</span> {e.kind}
+                  {e.step ? ` / ${e.step}` : ""}
+                  {e.runId ? (
+                    <>
+                      {" "}
+                      <abbr title={e.runId}>{shortRunId(e.runId)}</abbr>
+                    </>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
         </ol>
       </section>
     </aside>

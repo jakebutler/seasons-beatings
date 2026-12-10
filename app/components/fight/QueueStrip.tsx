@@ -38,20 +38,14 @@ function windowBounds(lanes: Props["lanes"]): { min: number; max: number } {
   return { min, max: max + 50 };
 }
 
-function statusClass(status: CampaignJob["status"]): string {
-  switch (status) {
-    case "running":
-      return "bg-cyan/70 text-midnight";
-    case "done":
-      return "bg-evergreen/70 text-ivory";
-    case "cancelled":
-      return "bg-steel/50 text-snow/60 line-through";
-    case "failed":
-      return "bg-failure/50 text-ivory";
-    default:
-      return "bg-slate text-steel";
-  }
-}
+/** A glyph per status, so a job's state never depends on colour alone. */
+const STATUS_GLYPH: Record<CampaignJob["status"], string> = {
+  pending: "…",
+  running: "▶",
+  done: "✓",
+  cancelled: "■",
+  failed: "✕",
+};
 
 export function QueueStrip({ lanes, caption }: Props) {
   const { min, max } = windowBounds(lanes);
@@ -59,15 +53,13 @@ export function QueueStrip({ lanes, caption }: Props) {
 
   return (
     <div className="space-y-2" aria-label="Queue strip">
-      {caption ? (
-        <p className="text-xs text-steel">{caption}</p>
-      ) : null}
+      {caption ? <p className="text-sm text-dim">{caption}</p> : null}
       <div className="space-y-2">
         {lanes.map((lane) => (
           <div key={lane.id} className="space-y-1">
-            <div className="flex items-baseline justify-between text-xs">
+            <div className="font-data flex items-baseline justify-between text-[0.78rem]">
               <span className="text-cyan">{lane.label}</span>
-              <span className="text-steel">
+              <span className="text-faint">
                 {lane.jobs.filter((j) => j.status === "running").length > 0
                   ? "1 running"
                   : lane.jobs.every((j) => j.status === "pending")
@@ -75,17 +67,21 @@ export function QueueStrip({ lanes, caption }: Props) {
                     : "idle"}
               </span>
             </div>
-            <div className="relative h-7 overflow-hidden rounded border border-steel/40 bg-midnight/50">
+            <div className="lane">
               {lane.jobs.map((job) => {
+                const glyph = STATUS_GLYPH[job.status];
                 if (job.startedAt == null) {
                   return (
                     <span
                       key={job.jobId}
-                      className={`absolute top-1 h-5 min-w-[1.5rem] rounded-sm px-1 text-[0.55rem] leading-5 ${statusClass(job.status)} ${job.sliding ? "queue-slide" : ""}`}
-                      style={{ left: "4px", opacity: 0.55 }}
-                      title={job.label}
+                      className={`lane__job ${job.sliding ? "queue-slide" : ""}`}
+                      data-status={job.status}
+                      style={{ left: "4px" }}
+                      title={`${job.label} · ${job.status}`}
                     >
+                      <span aria-hidden>{glyph} </span>
                       {job.label}
+                      <span className="sr-only"> {job.status}</span>
                     </span>
                   );
                 }
@@ -100,15 +96,19 @@ export function QueueStrip({ lanes, caption }: Props) {
                 return (
                   <span
                     key={job.jobId}
-                    className={`absolute top-1 h-5 truncate rounded-sm px-1 text-[0.55rem] leading-5 ${statusClass(job.status)} ${job.highlight ? "ring-1 ring-gold" : ""} ${job.sliding ? "queue-slide" : ""}`}
+                    className={`lane__job ${job.sliding ? "queue-slide" : ""}`}
+                    data-status={job.status}
+                    data-highlight={job.highlight ? "true" : undefined}
                     style={{
                       left: `${left}%`,
                       width: `${width}%`,
                     }}
                     title={`${job.label} · ${job.status}${job.attempts > 1 ? ` · attempt ${job.attempts}` : ""}`}
                   >
+                    <span aria-hidden>{glyph} </span>
                     {job.label}
                     {job.attempts > 1 ? ` ×${job.attempts}` : ""}
+                    <span className="sr-only"> {job.status}</span>
                   </span>
                 );
               })}
@@ -116,8 +116,9 @@ export function QueueStrip({ lanes, caption }: Props) {
           </div>
         ))}
       </div>
-      <p className="text-[0.65rem] text-steel">
-        Timing observed by the app from job start/end
+      <p className="font-data text-[0.7rem] text-faint">
+        ▶ running · ✓ done · ■ cancelled · ✕ failed · … queued. Timing observed
+        by the app from job start/end
       </p>
     </div>
   );

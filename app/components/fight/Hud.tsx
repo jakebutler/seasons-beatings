@@ -1,0 +1,98 @@
+import type { CampaignView } from "@/src/ui/types";
+
+type Props = {
+  view: CampaignView;
+  /**
+   * false when the view is a replay slice of a past moment: the stored feed
+   * holds no spirit or health reading for it, so none is drawn.
+   */
+  meters?: boolean;
+};
+
+function Absent() {
+  return <p className="hud__absent">not stored per event</p>;
+}
+
+function clamp(n: number) {
+  return Math.max(0, Math.min(100, n));
+}
+
+/** Spirit bar, round badge and the opponent's bar. Values come from the view. */
+export function Hud({ view, meters = true }: Props) {
+  const note = view.mercy
+    ? "mercy pass"
+    : view.attempt > 1
+      ? `attempt ${view.attempt}`
+      : null;
+
+  return (
+    <header className="hud">
+      <div className="hud__mike">
+        <div className="hud__label">
+          <span>
+            <small>Spirit</small>
+            Mike Retry
+          </span>
+          {meters ? (
+            <span className="hud__value" aria-hidden>
+              {view.spirit}
+            </span>
+          ) : null}
+        </div>
+        {meters ? (
+          <div
+            className="bar-track"
+            role="progressbar"
+            aria-valuenow={view.spirit}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Mike spirit"
+          >
+            <div
+              className="bar-fill bar-fill--spirit"
+              style={{ width: `${clamp(view.spirit)}%` }}
+            />
+          </div>
+        ) : (
+          <Absent />
+        )}
+      </div>
+
+      <div className="hud__round">
+        <p className="hud__badge">Round {view.round} of 12</p>
+        {note ? <p className="hud__note">{note}</p> : null}
+      </div>
+
+      <div className="hud__opp">
+        <div className="hud__label">
+          <span>
+            <small>Health</small>
+            {view.opponent.name}
+          </span>
+          {meters ? (
+            <span className="hud__value" aria-hidden>
+              {view.opponent.health}
+            </span>
+          ) : null}
+        </div>
+        {meters ? (
+          <div
+            className="bar-track"
+            role="progressbar"
+            aria-valuenow={view.opponent.health}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${view.opponent.name} health`}
+          >
+            <div
+              className="bar-fill bar-fill--health"
+              style={{ width: `${clamp(view.opponent.health)}%` }}
+            />
+          </div>
+        ) : (
+          <Absent />
+        )}
+      </div>
+    </header>
+  );
+}

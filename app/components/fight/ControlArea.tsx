@@ -64,7 +64,8 @@ export function ControlArea({
 
   if (control.type === "watch") {
     return (
-      <p className="text-snow/80" aria-live="polite">
+      <p className="flex items-center gap-2 text-dim" aria-live="polite">
+        <span className="led led-live" aria-hidden />
         Watching the workflow…
         {anticipation ? " (wind-up)" : ""}
       </p>
@@ -76,10 +77,10 @@ export function ControlArea({
     return (
       <div>
         {control.hint ? (
-          <p className="mb-3 text-sm text-cyan">{control.hint}</p>
+          <p className="mb-3 text-cyan">{control.hint}</p>
         ) : null}
         {!enabled && now < control.enabledAt ? (
-          <p className="mb-2 text-xs text-steel">Buttons enable shortly…</p>
+          <p className="mb-2 text-sm text-faint">Buttons enable shortly…</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           {control.options.map((opt, i) => (
@@ -91,9 +92,11 @@ export function ControlArea({
               onClick={() => onAnswer(opt.id)}
               aria-keyshortcuts={i < 2 ? String(i + 1) : undefined}
             >
-              <span className="text-xs text-ivory/70" aria-hidden>
-                {i < 2 ? `${i + 1}. ` : ""}
-              </span>
+              {i < 2 ? (
+                <span className="keycap" aria-hidden>
+                  {i + 1}
+                </span>
+              ) : null}
               {opt.label}
             </button>
           ))}
@@ -107,18 +110,19 @@ export function ControlArea({
     const canCancel = !pending && now < control.landsAt;
     return (
       <div>
-        <p className="mb-2 text-sm text-snow/85">
-          Haymaker lands in <strong className="text-gold">{secs}s</strong>
-          <span className="text-steel"> · observed by the app</span>
+        <p className="mb-3 text-snow">
+          Haymaker lands in <strong className="countdown">{secs}s</strong>
+          <span className="text-faint"> · observed by the app</span>
         </p>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-gold btn-mash"
           disabled={!canCancel}
           onClick={onCancel}
         >
           Ring the alarm
         </button>
+        <p className="mt-2 text-sm text-faint">Space or Enter to ring</p>
       </div>
     );
   }
@@ -136,20 +140,20 @@ export function ControlArea({
     } as const;
     return (
       <div>
-        <p className="mb-2 text-sm text-snow/85">
+        <p className="font-data mb-3 text-[0.85rem] text-snow">
           {control.accepted} of {control.cap} accepted
           {closes != null ? ` · closes in ${closes}s` : ""}
           {anticipation ? " · anticipating…" : ""}
         </p>
         <button
           type="button"
-          className="btn btn-primary min-w-[8rem]"
+          className="btn btn-primary btn-mash"
           disabled={!canMash}
           onClick={() => onMash(control.kind)}
         >
           {labels[control.kind]}
         </button>
-        <p className="mt-2 text-xs text-steel">Space or Enter to mash</p>
+        <p className="mt-2 text-sm text-faint">Space or Enter to mash</p>
       </div>
     );
   }

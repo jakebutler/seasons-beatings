@@ -61,6 +61,12 @@ export function resolveSprite(
   return first ? entry.poses[first]! : null;
 }
 
+/** True when the fighter has art for exactly this pose (no fallback). */
+export function hasPose(fighterId: string, pose: FighterPose): boolean {
+  const entry = fightersManifest.fighters[fighterId];
+  return Boolean(entry?.poses[poseFileKey(fighterId, pose)]);
+}
+
 export function hasHugFrames(): boolean {
   return fightersManifest.hug.length >= 3;
 }

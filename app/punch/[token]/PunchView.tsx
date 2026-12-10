@@ -161,8 +161,13 @@ export function PunchView({ featuredToken }: Props) {
 
   if (view === undefined) {
     return (
-      <main className="flex flex-1 items-center justify-center p-8">
-        <p className="text-steel" role="status">
+      <main className="fight-loading">
+        <div className="fight-loading__dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+        <p className="font-display text-[0.625rem] uppercase" role="status">
           Loading the punch…
         </p>
       </main>
@@ -198,7 +203,7 @@ export function PunchView({ featuredToken }: Props) {
           onRetry={() => void throwAnother()}
           retryLabel="Throw another"
         />
-        <div className="w-full max-w-3xl">
+        <div className="fight-drawer-body w-full max-w-3xl">
           <RuntimePanel view={view} />
         </div>
       </main>
@@ -206,42 +211,28 @@ export function PunchView({ featuredToken }: Props) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 p-3 md:p-4">
+    <main className="fight-page">
       <div ref={liveRef} className="sr-only" aria-live="polite" aria-atomic="true" />
 
       {connectionLost ? (
-        <div
-          className="rounded border border-failure/60 bg-failure/10 px-3 py-2 text-sm text-failure"
-          role="alert"
-        >
-          Connection lost. Reconnecting when the network returns…
-          <Link href="/" className="ml-2 underline">
-            Title
-          </Link>
+        <div className="pixel-frame fight-alert fight-alert--fail" role="alert">
+          <span>Connection lost. Reconnecting when the network returns…</span>
+          <Link href="/">Title</Link>
         </div>
       ) : null}
 
       {rejected || error ? (
-        <div
-          className="rounded border border-retry/60 bg-retry/10 px-3 py-2 text-sm text-retry"
-          role="alert"
-        >
-          {rejected ? `Input rejected: ${error}` : error}
-          <button
-            type="button"
-            className="ml-3 underline"
-            onClick={clearError}
-          >
+        <div className="pixel-frame fight-alert" role="alert">
+          <span>{rejected ? `Input rejected: ${error}` : error}</span>
+          <button type="button" onClick={clearError}>
             Dismiss
           </button>
-          <Link href="/" className="ml-3 underline">
-            Throw another
-          </Link>
+          <Link href="/">Throw another</Link>
         </div>
       ) : null}
 
-      <div className="grid flex-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-h-0 flex-col gap-3">
+      <div className="fight-grid">
+        <div className="fight-main">
           <Arena view={view} anticipation={anticipation} />
           {!hugDone ? <RoundPresentation view={view} hugMoment={false} /> : null}
 
@@ -258,7 +249,7 @@ export function PunchView({ featuredToken }: Props) {
             </>
           ) : (
             <div
-              className="panel p-4"
+              className="panel controls"
               ref={controlRef}
               tabIndex={-1}
               aria-label="Controls"
@@ -276,12 +267,12 @@ export function PunchView({ featuredToken }: Props) {
           )}
         </div>
 
-        <div className="hidden min-h-[28rem] lg:block">
+        <div className="fight-side">
           <RuntimePanel view={view} />
         </div>
       </div>
 
-      <div className="lg:hidden">
+      <div className="fight-drawer">
         <button
           type="button"
           className="btn btn-secondary w-full"
@@ -292,7 +283,7 @@ export function PunchView({ featuredToken }: Props) {
           {runtimeOpen ? "Hide runtime panel" : "Show runtime panel"}
         </button>
         {runtimeOpen ? (
-          <div id="runtime-drawer" className="mt-2 max-h-[55dvh] overflow-y-auto">
+          <div id="runtime-drawer" className="fight-drawer-body mt-3">
             <RuntimePanel view={view} />
           </div>
         ) : null}

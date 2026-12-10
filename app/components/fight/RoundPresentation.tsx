@@ -7,12 +7,12 @@ import type {
   CampaignView,
   RuntimeFeedEvent,
 } from "@/src/ui/types";
-import { HugCinematic } from "./HugCinematic";
+import { primitiveLabel } from "@/src/ui/evidenceCopy";
 import { QueueStrip } from "./QueueStrip";
 
 type Props = {
   view: CampaignView;
-  /** When true, hug uses gold + snow CSS (respects reduced motion). */
+  /** The hug has been committed; the stage is playing it. */
   hugMoment?: boolean;
 };
 
@@ -36,10 +36,12 @@ function shortJobLabel(jobId: string): string {
 
 function HitCounter({ hits }: { hits: number }) {
   return (
-    <div className="flex items-center gap-3" aria-live="polite">
-      <span className="text-xs uppercase tracking-wide text-steel">Hits</span>
-      <span className="font-display text-lg text-gold">{hits}</span>
-      <span className="text-xs text-snow/70">stays at 1 across retries</span>
+    <div className="flex items-end gap-3" aria-live="polite">
+      <div className="stat">
+        <span className="stat__label">Hits</span>
+        <span className="stat__value text-gold">{hits}</span>
+      </div>
+      <span className="text-sm text-dim">stays at 1 across retries</span>
     </div>
   );
 }
@@ -65,7 +67,7 @@ function Round1Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
   return (
     <div className="space-y-2 text-sm">
       <HitCounter hits={hits} />
-      <ul className="space-y-1 text-xs text-snow/85">
+      <ul className="font-data space-y-1 text-[0.8rem] text-snow">
         <li>
           Wind-up:{" "}
           <strong className="text-success">
@@ -115,10 +117,10 @@ function Round2Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
           )}
         </p>
       ) : (
-        <p className="text-steel">Waiting for the naughty-list check…</p>
+        <p className="text-faint">Waiting for the naughty-list check…</p>
       )}
       {dq ? (
-        <p className="text-xs text-retry">onFailure rang the DQ bell.</p>
+        <p className="text-sm text-retry">onFailure rang the DQ bell.</p>
       ) : null}
     </div>
   );
@@ -140,12 +142,12 @@ function Round3Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
     <div className="space-y-2 text-sm" aria-live="polite">
       <p>
         Coach&apos;s corner attempt{" "}
-        <strong className="font-display text-gold">{Math.max(1, childAttempts)}</strong>
+        <strong className="countdown">{Math.max(1, childAttempts)}</strong>
         {faults.length > 0 ? (
           <span className="text-retry"> · retrying on its own</span>
         ) : null}
       </p>
-      <p className="text-xs text-snow/75">
+      <p className="text-sm text-dim">
         Parent invoke waiting once
         {done ? (
           <>
@@ -186,13 +188,13 @@ function Round4Presentation({
 
   return (
     <div className="space-y-2 text-sm" aria-live="polite">
-      <p className="text-ivory/90">
+      <p className="text-ivory">
         {telegraph
           ? "Flurry telegraphs a snowball…"
           : "Waiting for the telegraph…"}
       </p>
       {coachTip ? (
-        <p className="text-xs text-cyan">Coach tip on file: {coachTip}</p>
+        <p className="text-sm text-cyan">Coach tip on file: {coachTip}</p>
       ) : null}
       {wokeBy ? (
         <p>
@@ -202,9 +204,9 @@ function Round4Presentation({
           </strong>
         </p>
       ) : answered ? (
-        <p className="text-steel">Answer recorded — waiting to see wake path…</p>
+        <p className="text-faint">Answer recorded — waiting to see wake path…</p>
       ) : (
-        <p className="text-steel">Waiting for your answer…</p>
+        <p className="text-faint">Waiting for your answer…</p>
       )}
     </div>
   );
@@ -247,11 +249,11 @@ function Round5Presentation({
       ) : landsAt != null ? (
         <p>
           Sleep countdown to landsAt:{" "}
-          <strong className="font-display text-gold">{secs}s</strong>
-          <span className="text-steel"> · ring the alarm</span>
+          <strong className="countdown">{secs}s</strong>
+          <span className="text-faint"> · ring the alarm</span>
         </p>
       ) : (
-        <p className="text-steel">Wind-up opening…</p>
+        <p className="text-faint">Wind-up opening…</p>
       )}
     </div>
   );
@@ -316,20 +318,20 @@ function Round7Presentation({
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap gap-4" aria-live="polite">
-        <div>
-          <span className="text-xs text-steel">Tap counter</span>
-          <p className="font-display text-lg text-cyan">{taps}</p>
+        <div className="stat">
+          <span className="stat__label">Tap counter</span>
+          <span className="stat__value text-cyan">{taps}</span>
         </div>
-        <div>
-          <span className="text-xs text-steel">Landed jabs</span>
-          <p className="font-display text-lg text-gold">{started.length}</p>
+        <div className="stat">
+          <span className="stat__label">Landed jabs</span>
+          <span className="stat__value text-gold">{started.length}</span>
         </div>
       </div>
       <div className="flex flex-wrap gap-1" aria-label="Pace ticks">
         {started.map((j, i) => (
           <span
             key={j.jobId}
-            className="rounded border border-cyan/40 bg-cyan/10 px-2 py-1 text-[0.65rem] text-cyan"
+            className="chip"
             title={
               j.startedAt
                 ? new Date(j.startedAt).toLocaleTimeString()
@@ -347,7 +349,7 @@ function Round7Presentation({
           </span>
         ))}
         {started.length === 0 ? (
-          <span className="text-xs text-steel">Pace ticks appear at observed starts</span>
+          <span className="text-sm text-faint">Pace ticks appear at observed starts</span>
         ) : null}
       </div>
     </div>
@@ -383,7 +385,7 @@ function Round8Presentation({
       {!released ? (
         <p className="text-retry" aria-live="polite">
           Waiting for quiet…
-          <span className="text-steel">
+          <span className="text-faint">
             {" "}
             ({charges.length} charge{charges.length === 1 ? "" : "s"} arrived)
           </span>
@@ -407,16 +409,16 @@ function Round8Presentation({
           return (
             <li
               key={c.inputId}
-              className={`rounded border px-2 py-1 text-xs ${
+              className={`chip ${
                 grey
-                  ? "border-steel/30 text-steel line-through opacity-60"
+                  ? "chip--mute"
                   : c.status === "applied"
-                    ? "border-gold/50 text-gold"
-                    : "border-cyan/40 text-cyan"
+                    ? "chip--gold"
+                    : ""
               }`}
             >
               charge #{count}
-              {grey ? " superseded" : ""}
+              {grey ? " superseded" : c.status === "applied" ? " applied" : ""}
             </li>
           );
         })}
@@ -539,18 +541,14 @@ function Round11Presentation({
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-xs uppercase tracking-wide text-steel">Order form</p>
-      <div className="flex gap-1" aria-label={`${accepted} of ${cap} slots filled`}>
+      <p className="stat__label">Order form</p>
+      <div
+        className="slot-row"
+        role="img"
+        aria-label={`${accepted} of ${cap} slots filled`}
+      >
         {slots.map((filled, i) => (
-          <span
-            key={i}
-            className={`h-8 flex-1 rounded border ${
-              filled
-                ? "border-gold bg-gold/30"
-                : "border-steel/40 bg-midnight/40"
-            }`}
-            aria-hidden
-          />
+          <span key={i} data-filled={filled} aria-hidden />
         ))}
       </div>
       <p aria-live="polite">
@@ -565,7 +563,7 @@ function Round11Presentation({
         ) : accepted >= cap ? (
           <span className="text-cyan">Order full — waiting for the batch…</span>
         ) : (
-          <span className="text-snow/80">
+          <span className="text-dim">
             {accepted} of {cap} punches in the order
           </span>
         )}
@@ -596,23 +594,20 @@ function Round12Presentation({
           <strong className="text-gold">{variant}</strong>
         </p>
       ) : (
-        <p className="text-steel">Experiment picking a pep talk…</p>
+        <p className="text-faint">Experiment picking a pep talk…</p>
       )}
       {pep ? (
-        <p className="italic text-ivory/90">“{pep}”</p>
+        <p className="text-ivory">“{pep}”</p>
       ) : null}
       {!hugged &&
       (view.control.type === "prompt" ||
         view.feed.some((e) => e.round === 12 && e.kind === "prompt.opened")) ? (
-        <p className="text-xs text-cyan">Approval pending for the mystery move…</p>
+        <p className="text-sm text-cyan">Approval pending for the mystery move…</p>
       ) : null}
       {hugged ? (
-        <div
-          className={`hug-moment relative overflow-hidden rounded border border-gold/50 bg-gold/10 px-3 py-4 text-center ${hugged ? "hug-active" : ""}`}
-          role="status"
-        >
-          <HugCinematic key={hugged ? "hug-on" : "hug-off"} active={hugged} />
-        </div>
+        <p className="hug-moment text-gold" role="status">
+          Ultimate move delivered: a hug.
+        </p>
       ) : null}
     </div>
   );
@@ -693,9 +688,13 @@ export function RoundPresentation({ view, hugMoment = false }: Props) {
 
   return (
     <section
-      className="panel space-y-2 p-3"
+      className="panel round-panel"
       aria-label={`Round ${view.round} presentation`}
     >
+      <h3 className="round-panel__title">
+        <span className="led led-live" aria-hidden />
+        {primitiveLabel(view.round)}
+      </h3>
       {body}
     </section>
   );

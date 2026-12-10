@@ -10,6 +10,7 @@ import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
+import { ROUND_TABLE } from "@/src/domain/rounds";
 import type { CampaignView, RuntimeFeedEvent } from "@/src/ui/types";
 
 type Props = {
@@ -81,10 +82,19 @@ function sliceView(
     return row;
   });
 
+  const round = Math.min(Math.max(1, maxRound), 12);
+  // Who stands in the ring is fixed per round. Their health and Mike's spirit
+  // at this moment are not in the stored feed, so the HUD leaves them out
+  // until the slice reaches the end (see `meters` below).
+  const def = ROUND_TABLE.find((r) => r.n === round);
+
   return {
     ...full,
     status: hugSeen || useFullEvidence ? "completed" : "active",
-    round: Math.min(Math.max(1, maxRound), 12),
+    round,
+    opponent: def
+      ? { ...full.opponent, id: def.opponentId, name: def.opponentName }
+      : full.opponent,
     control: hugSeen ? { type: "react" } : { type: "watch" },
     feed: visibleFeed,
     evidence: useFullEvidence
@@ -154,93 +164,89 @@ function ReplayPlayer({
   const progress = Math.min(1, elapsedMs / duration);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 p-3 md:p-4">
-      <div
-        className="rounded border border-gold/50 bg-gold/10 px-3 py-2 text-center text-sm text-gold"
-        role="status"
-        data-testid="replay-banner"
-      >
-        Replay of a real run from {dateLabel}
-        {view.runId ? (
-          <>
-            {" "}
-            · run{" "}
-            <abbr
-              title={view.runId}
-              className="cursor-help font-mono no-underline"
-            >
-              {view.runId.slice(0, 10)}…
-            </abbr>
-          </>
-        ) : null}{" "}
-        · stored feed only — nothing re-runs
-      </div>
+    <main className="fight-page">
+      <div className="pixel-frame tape">
+        <p className="tape__label" role="status" data-testid="replay-banner">
+          <b aria-hidden>REPLAY</b>
+          Replay of a real run from {dateLabel}
+          <span>
+            {view.runId ? (
+              <>
+                run <abbr title={view.runId}>{view.runId.slice(0, 10)}…</abbr>
+                {" · "}
+              </>
+            ) : null}
+            stored feed only — nothing re-runs
+          </span>
+        </p>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => {
-            if (elapsedMs >= duration) {
-              setElapsedMs(0);
-              setPlaying(true);
-              return;
-            }
-            setPlaying((p) => !p);
-          }}
-        >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          className={`btn btn-secondary ${speed === 1 ? "border-gold text-gold" : ""}`}
-          onClick={() => setSpeed(1)}
-          aria-pressed={speed === 1}
-        >
-          1×
-        </button>
-        <button
-          type="button"
-          className={`btn btn-secondary ${speed === 2 ? "border-gold text-gold" : ""}`}
-          onClick={() => setSpeed(2)}
-          aria-pressed={speed === 2}
-        >
-          2×
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => {
-            setPlaying(false);
-            setElapsedMs(duration);
-          }}
-        >
-          Skip to end
-        </button>
-        <Link href={`/punch/${token}`} className="btn btn-secondary">
-          Live receipt
-        </Link>
-        <Link href="/" className="btn btn-secondary">
-          Title
-        </Link>
-        <div
-          className="h-2 min-w-[8rem] flex-1 rounded bg-midnight/60"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress * 100)}
-          aria-label="Replay progress"
-        >
+        <div className="tape__row" role="group" aria-label="Replay controls">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              if (elapsedMs >= duration) {
+                setElapsedMs(0);
+                setPlaying(true);
+                return;
+              }
+              setPlaying((p) => !p);
+            }}
+          >
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setSpeed(1)}
+            aria-pressed={speed === 1}
+          >
+            1×
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setSpeed(2)}
+            aria-pressed={speed === 2}
+          >
+            2×
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setPlaying(false);
+              setElapsedMs(duration);
+            }}
+          >
+            Skip to end
+          </button>
           <div
-            className="h-full rounded bg-gold/80"
-            style={{ width: `${progress * 100}%` }}
-          />
+            className="tape__progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            aria-label="Replay progress"
+          >
+            <div style={{ width: `${progress * 100}%` }} />
+          </div>
+          <Link href={`/punch/${token}`} className="btn btn-secondary">
+            Live receipt
+          </Link>
+          <Link href="/" className="btn btn-secondary">
+            Title
+          </Link>
         </div>
       </div>
 
-      <div className="grid flex-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-h-0 flex-col gap-3">
-          <Arena view={sliced} anticipation={false} />
+      <div className="fight-grid">
+        <div className="fight-main">
+          <Arena
+            view={sliced}
+            anticipation={false}
+            meters={visibleFeed.length === view.feed.length}
+          />
           <RoundPresentation view={sliced} hugMoment={hugDone} />
           {hugDone ? (
             <Receipt
@@ -252,27 +258,31 @@ function ReplayPlayer({
               sharePathPrefix="replay"
             />
           ) : (
-            <div className="panel p-4 text-sm text-snow/80" aria-live="polite">
-              Watching stored events…
+            <div className="panel controls" aria-live="polite">
+              <p className="flex items-center gap-2 text-dim">
+                <span className="led led-on" aria-hidden />
+                Watching stored events…
+              </p>
             </div>
           )}
         </div>
-        <div className="hidden min-h-[28rem] lg:block">
+        <div className="fight-side">
           <RuntimePanel view={sliced} quietFeedLiveRegion />
         </div>
       </div>
 
-      <div className="lg:hidden">
+      <div className="fight-drawer">
         <button
           type="button"
           className="btn btn-secondary w-full"
           aria-expanded={runtimeOpen}
+          aria-controls="runtime-drawer"
           onClick={() => setRuntimeOpen((o) => !o)}
         >
           {runtimeOpen ? "Hide runtime panel" : "Show runtime panel"}
         </button>
         {runtimeOpen ? (
-          <div className="mt-2 max-h-[55dvh] overflow-y-auto">
+          <div id="runtime-drawer" className="fight-drawer-body mt-3">
             <RuntimePanel view={sliced} quietFeedLiveRegion />
           </div>
         ) : null}
@@ -297,8 +307,13 @@ export function ReplayView({ featuredToken }: Props) {
 
   if (view === undefined) {
     return (
-      <main className="flex flex-1 items-center justify-center p-8">
-        <p className="text-steel" role="status">
+      <main className="fight-loading">
+        <div className="fight-loading__dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+        <p className="font-display text-[0.625rem] uppercase" role="status">
           Loading replay…
         </p>
       </main>
