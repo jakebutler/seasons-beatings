@@ -2,9 +2,18 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M0 review of the spikes
+
+| Decision | Why |
+|---|---|
+| Waits for player input are chunked: `waitForEvent` with a 10s timeout, then read the ledger, repeated until the answer is found or 90s pass | S5 shows events sent before the wait registers are missed. The ledger read after a timeout recovers the answer, but with one 90s wait a missed event would stall the round for up to 90s. Chunking bounds a miss to 10s and costs two extra executions per 10s only while a player is idle. |
+| The 800ms delay before prompt buttons enable stays | S5 caught every event sent after the preceding step was observable locally, but production latency is untested (S9 on Vercel). |
+| Spike functions and the `/api/inngest-spikes` route were deleted after merge | A public route serving test functions should not ship. |
+| S9 on Vercel and S8 dashboard visibility are measured in M1 | The M1 cloud run times production steps; the owner checks the experiment view then. |
+
 ## 2026-12-10: M0 spike answers
 
-Measured on the Inngest Dev Server (local) and, where noted, on Inngest Cloud via `connect()` under app id `seasons-beatings-spikes` (laptop worker; no Vercel deploy). Spike code lives under `src/inngest/spikes/` and `scripts/spikes/`; not registered on the production app. Rough Cloud executions used for this work: about 250–400 (under the 1,500 budget).
+Measured on the Inngest Dev Server (local) and, where noted, on Inngest Cloud via `connect()` under app id `seasons-beatings-spikes` (laptop worker; no Vercel deploy). Spike code was removed after review so it cannot ship or be synced; it is in git history at the merge of `m0-spikes`. Rough Cloud executions used for this work: about 250–400 (under the 1,500 budget).
 
 ### S1 — `RetryAfterError(1000)` retry timing
 
@@ -130,8 +139,6 @@ Spikes S1–S10 are answered above. Still open:
 
 - Whether the agent or the owner runs art generation. Default: the owner.
 - The submission cutoff timezone. Unstated by Inngest; we submit on Dec 22 regardless.
-- S8 dashboard visibility (owner confirm in Cloud UI).
-- S9 Vercel per-step latency (measure on a production punch later).
 
 ## 2026-12-09: design audit and restructure
 

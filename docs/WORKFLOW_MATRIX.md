@@ -75,14 +75,18 @@ Four patterns cover every round. Build them once, in `src/inngest/patterns.ts`.
 const promptId = `${ctx.campaignId}:r4:a${attempt}`;
 await step.run(`r4-a${attempt}-telegraph`, () => store.openPrompt(promptId, options));
 
-await step.waitForEvent(`r4-a${attempt}-wait`, {
-  event: promptAnswered,
-  if: `async.data.promptId == "${promptId}"`, // M0 S4: literal match in an `if` expression works
-  timeout: "90s",
-});
-
-// The route saved the answer before sending the event, so read it from Convex either way
-const answer = await step.run(`r4-a${attempt}-read`, () => store.readAnswer(promptId));
+// Wait in 10s chunks. An event sent before the wait registers is missed (M0 S5), so the
+// ledger is checked after every chunk; a miss then costs at most 10s, not the whole 90s.
+let answer = null;
+for (let chunk = 0; chunk < 9 && answer === null; chunk++) {
+  await step.waitForEvent(`r4-a${attempt}-wait-${chunk}`, {
+    event: promptAnswered,
+    if: `async.data.promptId == "${promptId}"`, // M0 S4: literal match in an `if` expression works
+    timeout: "10s",
+  });
+  // The route saved the answer before sending the event, so read it from Convex either way
+  answer = await step.run(`r4-a${attempt}-read-${chunk}`, () => store.readAnswer(promptId));
+}
 if (answer === null) return "abandoned";
 ```
 

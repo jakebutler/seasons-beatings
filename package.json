@@ -9,18 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "spikes:connect": "tsx scripts/spikes/connect-worker.ts",
-    "spikes:s1": "tsx scripts/spikes/s1.ts",
-    "spikes:s2": "tsx scripts/spikes/s2.ts",
-    "spikes:s3": "tsx scripts/spikes/s3.ts",
-    "spikes:s4": "tsx scripts/spikes/s4.ts",
-    "spikes:s5": "tsx scripts/spikes/s5.ts",
-    "spikes:s6": "tsx scripts/spikes/s6.ts",
-    "spikes:s7": "tsx scripts/spikes/s7.ts",
-    "spikes:s8": "tsx scripts/spikes/s8.ts",
-    "spikes:s9": "tsx scripts/spikes/s9.ts",
-    "spikes:s10": "tsx scripts/spikes/s10.ts"
+    "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
     "convex": "1.51.2",
