@@ -50,7 +50,7 @@ describe("stageScene", () => {
       round: 2,
       opponent: { id: "cole-hardstop", name: "Cole Hardstop", health: 92 },
     });
-    const s = stageScene(view, cues({ cleared: { seq: 9, round: 1 } }), false);
+    const s = stageScene(view, cues({ cleared: { seq: 9, round: 1, landed: true } }), false);
     expect(s.opponent).toEqual({
       id: "frank-n-checkpoint",
       name: "Frank N. Checkpoint",
@@ -58,31 +58,87 @@ describe("stageScene", () => {
     });
     expect(s.round).toBe(1);
     expect(s.ko).toBe(true);
+    expect(s.koLanded).toBe(true);
     expect(s.mike).toBe("idle");
+    expect(
+      stageScene(view, cues({ cleared: { seq: 9, round: 1, landed: false } }), false)
+        .koLanded,
+    ).toBe(false);
   });
 
-  it("never invents a K.O.: no cue and health above zero means standing", () => {
-    const s = stageScene(
-      makeView({
-        opponent: { id: "frank-n-checkpoint", name: "Frank", health: 1 },
-      }),
-      NO_CUES,
-      false,
-    );
-    expect(s.ko).toBe(false);
-    expect(s.opponent.pose).toBe("idle");
+  it("never invents a K.O.: without a cleared cue the opponent stands, whatever the health bar says", () => {
+    for (const health of [1, 0]) {
+      const s = stageScene(
+        makeView({
+          opponent: { id: "frank-n-checkpoint", name: "Frank", health },
+        }),
+        NO_CUES,
+        false,
+      );
+      expect(s.ko).toBe(false);
+      expect(s.opponent.pose).toBe("idle");
+    }
   });
 
-  it("server health at zero is a K.O. without a cue", () => {
-    const s = stageScene(
-      makeView({
-        opponent: { id: "frank-n-checkpoint", name: "Frank", health: 0 },
-      }),
-      NO_CUES,
-      false,
-    );
-    expect(s.ko).toBe(true);
-    expect(s.opponent.pose).toBe("defeated");
+  it("Snooze is asleep from windup.opened until the wind-up is cancelled or lands", () => {
+    const snooze = { id: "snooze-bruise", name: "Snooze Bruise", health: 67 };
+    const variant = (kinds: string[], round = 5) =>
+      stageScene(
+        makeView({
+          round,
+          opponent: snooze,
+          feed: kinds.map((kind, i) => ev(i + 1, 5, kind)),
+        }),
+        NO_CUES,
+        false,
+      ).opponent.variant;
+    expect(variant(["round.begun"])).toBeUndefined();
+    expect(variant(["round.begun", "windup.opened"])).toBe("asleep");
+    expect(
+      variant(["round.begun", "windup.opened", "windup.cancelled"]),
+    ).toBeUndefined();
+    expect(
+      variant(["round.begun", "windup.opened", "windup.landed"]),
+    ).toBeUndefined();
+    // A later round never borrows round 5's wind-up.
+    expect(variant(["round.begun", "windup.opened"], 6)).toBeUndefined();
+  });
+
+  it("the Twins' hit head is the lane of the job that landed", () => {
+    const twins = { id: "mutex-twins", name: "Mutex Twins", health: 58 };
+    const view = makeView({
+      round: 6,
+      opponent: twins,
+      jobs: [
+        { jobId: "a", roundKey: "r6", kind: "twin", lane: "left", status: "done", attempts: 1 },
+        { jobId: "b", roundKey: "r6", kind: "twin", lane: "right", status: "done", attempts: 1 },
+      ],
+    });
+    const hit = (jobId?: string) =>
+      stageScene(view, cues({ impact: { seq: 4, jobId } }), false).opponent;
+    expect(hit("a")).toMatchObject({ pose: "hit", variant: "hit-left" });
+    expect(hit("b")).toMatchObject({ pose: "hit", variant: "hit-right" });
+    // A job the ledger does not know gets the plain hit pose.
+    expect(hit("zzz").variant).toBeUndefined();
+    expect(hit().variant).toBeUndefined();
+  });
+
+  it("Carl is his clones only while a clone job is running", () => {
+    const carl = { id: "copycat-carl", name: "Copycat Carl", health: 33 };
+    const clone = (jobId: string, status: "pending" | "running" | "done") => ({
+      jobId,
+      roundKey: "r9",
+      kind: "clone",
+      status,
+      attempts: 1,
+    });
+    const variant = (...jobs: ReturnType<typeof clone>[]) =>
+      stageScene(makeView({ round: 9, opponent: carl, jobs }), NO_CUES, false)
+        .opponent.variant;
+    expect(variant(clone("1", "running"), clone("2", "done"))).toBe("clones");
+    expect(variant(clone("1", "done"), clone("2", "done"))).toBeUndefined();
+    expect(variant(clone("1", "pending"))).toBeUndefined();
+    expect(variant()).toBeUndefined();
   });
 
   it("the hug wins over every cue once it is committed", () => {

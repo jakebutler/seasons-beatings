@@ -10,7 +10,13 @@
 import type { CampaignJob, RuntimeFeedEvent } from "./types";
 
 export type FeedCue =
-  | { type: "impact"; seq: number; round: number }
+  | {
+      type: "impact";
+      seq: number;
+      round: number;
+      /** The job whose event this was, when the punch came from a job. */
+      jobId?: string;
+    }
   | { type: "mike-hit"; seq: number; round: number }
   | {
       type: "retry";
@@ -20,6 +26,8 @@ export type FeedCue =
       attempt: number;
       /** true: this attempt failed and Inngest will retry. false: a later attempt ran. */
       failed: boolean;
+      /** The step that retried, from the event, when it names one. */
+      step?: string;
     }
   | { type: "cleared"; seq: number; round: number }
   | { type: "hug"; seq: number; round: number };
@@ -53,39 +61,40 @@ export function classifyFeedEvent(
   switch (e.kind) {
     case "hug.committed":
       return { type: "hug", ...base };
-    case "evidence.written": {
-      const round = num(e.data?.primitive) ?? e.round;
-      return round >= 1 && round <= 11
-        ? { type: "cleared", seq: e.seq, round }
+    case "evidence.written":
+      // Evidence is also written with status "missing" when a round times
+      // out or its primitive was not seen. Only "observed" clears a round.
+      return e.data?.status === "observed" && e.round >= 1 && e.round <= 11
+        ? { type: "cleared", ...base }
         : null;
-    }
     case "fault.tripped":
       return {
         type: "retry",
         ...base,
         attempt: num(e.data?.executionAttempt) ?? e.attempt ?? 1,
         failed: true,
+        step: e.step,
       };
     case "windup.landed":
       return { type: "mike-hit", ...base };
     case "job.started": {
       if (jobKind && LANDS_ON_START.has(jobKind)) {
-        return { type: "impact", ...base };
+        return { type: "impact", ...base, jobId };
       }
       const attempts = num(e.data?.attempts) ?? 1;
       return attempts > 1
-        ? { type: "retry", ...base, attempt: attempts, failed: false }
+        ? { type: "retry", ...base, attempt: attempts, failed: false, step: e.step }
         : null;
     }
     case "job.finished":
       return e.data?.status === "done" && jobKind && LANDS_ON_FINISH.has(jobKind)
-        ? { type: "impact", ...base }
+        ? { type: "impact", ...base, jobId }
         : null;
     case "step.completed": {
       const hits = num(e.data?.hits);
       if (hits != null && hits > 0) return { type: "impact", ...base };
       return (e.attempt ?? 1) > 1
-        ? { type: "retry", ...base, attempt: e.attempt!, failed: false }
+        ? { type: "retry", ...base, attempt: e.attempt!, failed: false, step: e.step }
         : null;
     }
     default:
@@ -121,14 +130,36 @@ export function latestImpact(
   return impacts[impacts.length - 1] ?? null;
 }
 
+/** Whether the stored feed holds a punch that landed in `round`. */
+export function roundHadImpact(
+  feed: readonly RuntimeFeedEvent[],
+  jobs: readonly CampaignJob[] | undefined,
+  round: number,
+): boolean {
+  const kinds = jobKindIndex(jobs);
+  return feed.some(
+    (e) => e.round === round && classifyFeedEvent(e, kinds)?.type === "impact",
+  );
+}
+
 export type StageCues = {
   /** A punch landed on the opponent. Keyed by seq so repeats re-trigger. */
-  impact: { seq: number } | null;
+  impact: { seq: number; jobId?: string } | null;
   /** The opponent's attack landed on Mike. */
   mikeHit: { seq: number } | null;
-  retry: { seq: number; attempt: number; failed: boolean } | null;
-  /** Evidence for this round was just written: the opponent is done. */
-  cleared: { seq: number; round: number } | null;
+  retry: {
+    seq: number;
+    round: number;
+    attempt: number;
+    failed: boolean;
+    step?: string;
+  } | null;
+  /**
+   * Evidence for this round was just written as observed: the opponent is
+   * done. `landed` says whether the feed holds a punch that landed in the
+   * round, so the stage only calls it a knockout when one did.
+   */
+  cleared: { seq: number; round: number; landed: boolean } | null;
   /** The hug arrived after this page loaded, so its cinematic may play. */
   hugFresh: boolean;
 };
@@ -220,17 +251,25 @@ export class StageDirector {
     const now = this.clock.now();
     const next: StageCues = { ...this.cues };
 
+    // A retry belongs to the round it happened in; it never follows the
+    // campaign into the next one.
+    if (next.retry && next.retry.round !== input.round) next.retry = null;
+
     for (const cue of fresh) {
       switch (cue.type) {
         case "hug":
           next.hugFresh = true;
           next.impact = null;
           next.mikeHit = null;
+          next.retry = null;
           next.cleared = null;
           break;
         case "impact":
           if (cue.round !== input.round) break;
-          next.impact = { seq: cue.seq };
+          next.impact =
+            cue.jobId == null
+              ? { seq: cue.seq }
+              : { seq: cue.seq, jobId: cue.jobId };
           next.cleared = null;
           this.expiry.impact = now + HOLD_MS.impact;
           break;
@@ -244,16 +283,23 @@ export class StageDirector {
           if (cue.round !== input.round) break;
           next.retry = {
             seq: cue.seq,
+            round: cue.round,
             attempt: cue.attempt,
             failed: cue.failed,
+            step: cue.step,
           };
           this.expiry.retry = now + HOLD_MS.retry;
           break;
         case "cleared":
           // The campaign may already have moved to the next round.
           if (cue.round !== input.round && cue.round !== input.round - 1) break;
-          next.cleared = { seq: cue.seq, round: cue.round };
+          next.cleared = {
+            seq: cue.seq,
+            round: cue.round,
+            landed: roundHadImpact(input.feed, input.jobs, cue.round),
+          };
           next.impact = null;
+          next.retry = null;
           this.expiry.cleared = now + HOLD_MS.cleared;
           break;
       }

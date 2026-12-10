@@ -26,11 +26,8 @@ function evidenceFromFeed(
   const written = new Set<number>();
   for (const e of visibleFeed) {
     if (e.kind !== "evidence.written") continue;
-    if (typeof e.data?.primitive === "number") {
-      written.add(e.data.primitive);
-    } else if (e.round >= 1 && e.round <= 12) {
-      written.add(e.round);
-    }
+    // Evidence events are filed under their primitive's round.
+    if (e.round >= 1 && e.round <= 12) written.add(e.round);
   }
   return full.evidence.filter((row) => written.has(row.primitive));
 }
@@ -165,6 +162,7 @@ function ReplayPlayer({
 
   return (
     <main className="fight-page">
+      <h1 className="sr-only">Season&apos;s Beatings: replay of a stored run</h1>
       <div className="pixel-frame tape">
         <p className="tape__label" role="status" data-testid="replay-banner">
           <b aria-hidden>REPLAY</b>

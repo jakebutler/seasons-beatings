@@ -61,6 +61,15 @@ export function resolveSprite(
   return first ? entry.poses[first]! : null;
 }
 
+/** A round-specific drawing by its file stem, or null when it is not drawn. */
+export function variantSprite(
+  fighterId: string,
+  variant: string | undefined,
+): PoseEntry | null {
+  if (!variant) return null;
+  return fightersManifest.fighters[fighterId]?.poses[variant] ?? null;
+}
+
 /** True when the fighter has art for exactly this pose (no fallback). */
 export function hasPose(fighterId: string, pose: FighterPose): boolean {
   const entry = fightersManifest.fighters[fighterId];

@@ -7,6 +7,7 @@ import {
   hasHugFrames,
   hasPose,
   resolveSprite,
+  variantSprite,
 } from "@/src/ui/fightersManifest";
 import type { StageCues } from "@/src/ui/stageDirector";
 import type { StageScene } from "@/src/ui/stageScene";
@@ -94,7 +95,8 @@ export function Stage({ scene, cues, taunt }: Props) {
   // "none": no sprite at all, the labelled card is showing.
   const opponentArt = !resolveSprite(scene.opponent.id, scene.opponent.pose)
     ? "none"
-    : hasPose(scene.opponent.id, scene.opponent.pose)
+    : hasPose(scene.opponent.id, scene.opponent.pose) ||
+        variantSprite(scene.opponent.id, scene.opponent.variant)
       ? "pose"
       : "fallback";
 
@@ -133,7 +135,7 @@ export function Stage({ scene, cues, taunt }: Props) {
               <span className="stage__shadow" aria-hidden />
               <div
                 className="stage__actor"
-                key={`${scene.opponent.pose}-${impactSeq ?? cues.cleared?.seq ?? 0}`}
+                key={`${scene.opponent.pose}-${scene.opponent.variant ?? ""}-${impactSeq ?? cues.cleared?.seq ?? 0}`}
                 data-art={opponentArt}
               >
                 <div className="stage__bob">
@@ -141,6 +143,7 @@ export function Stage({ scene, cues, taunt }: Props) {
                     fighterId={scene.opponent.id}
                     name={scene.opponent.name}
                     pose={scene.opponent.pose}
+                    variant={scene.opponent.variant}
                     facing="front"
                   />
                 </div>
@@ -168,16 +171,6 @@ export function Stage({ scene, cues, taunt }: Props) {
                   />
                 </div>
               </div>
-              {cues.retry && !hug ? (
-                <p className="stage__retry" key={cues.retry.seq} role="status">
-                  <RetryArrow />
-                  <b>RETRY</b>
-                  <span>
-                    attempt {cues.retry.attempt}
-                    {cues.retry.failed ? " failed" : ""}
-                  </span>
-                </p>
-              ) : null}
             </div>
           </>
         )}
@@ -201,11 +194,38 @@ export function Stage({ scene, cues, taunt }: Props) {
         </p>
       ) : null}
 
+      {/* One persistent live region, so a label that mounts is still announced. */}
+      <p className="sr-only" role="status">
+        {scene.ko
+          ? `${scene.opponent.name}: round ${scene.round} cleared.`
+          : cues.retry && !hug
+            ? `Retry: attempt ${cues.retry.attempt}${cues.retry.failed ? " failed" : ""}${cues.retry.step ? `, step ${cues.retry.step}` : ""}.`
+            : ""}
+      </p>
+
+      {cues.retry && !hug && !scene.ko ? (
+        <p className="stage__retry" key={cues.retry.seq} aria-hidden>
+          <RetryArrow />
+          <b>RETRY</b>
+          <span>
+            attempt {cues.retry.attempt}
+            {cues.retry.failed ? " failed" : ""}
+          </span>
+          {cues.retry.step ? <small>{cues.retry.step}</small> : null}
+        </p>
+      ) : null}
+
       {scene.ko ? (
-        <p className="stage__ko" key={cues.cleared?.seq ?? "ko"}>
-          K.O.
+        <p
+          className="stage__ko"
+          aria-hidden
+          data-landed={scene.koLanded ? "true" : "false"}
+          key={cues.cleared?.seq ?? "ko"}
+        >
+          {scene.koLanded ? "K.O." : "Cleared"}
           <small>
-            {scene.opponent.name} · round {scene.round} cleared
+            {scene.opponent.name} · round {scene.round}
+            {scene.koLanded ? " cleared" : ""}
           </small>
         </p>
       ) : null}

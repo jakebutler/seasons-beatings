@@ -11,10 +11,18 @@ export type Commentary = {
 
 const OUTCOME_KINDS = new Set([
   "evidence.written",
-  "round.cleared",
   "round.complete",
   "hug.committed",
 ]);
+
+/**
+ * Evidence is also written with status "missing" when a round times out or
+ * its primitive was not seen; that is not an outcome the coach celebrates.
+ */
+function isOutcome(e: RuntimeFeedEvent): boolean {
+  if (!OUTCOME_KINDS.has(e.kind)) return false;
+  return e.kind !== "evidence.written" || e.data?.status === "observed";
+}
 const REF_KINDS = new Set([
   "step.failed",
   "onFailure.disqualified",
@@ -29,7 +37,7 @@ function latestCall(view: CampaignView): RuntimeFeedEvent | undefined {
     if (e.round !== view.round) continue;
     if (e.roundAttempt != null && e.roundAttempt !== view.attempt) continue;
     if (
-      OUTCOME_KINDS.has(e.kind) ||
+      isOutcome(e) ||
       REF_KINDS.has(e.kind) ||
       e.kind === "mercy.granted"
     ) {
@@ -44,7 +52,7 @@ export function commentaryFor(view: CampaignView): Commentary {
   const hint = lines?.coach ?? COACH_DEFAULT;
   const call = latestCall(view);
 
-  if (call && OUTCOME_KINDS.has(call.kind)) {
+  if (call && isOutcome(call)) {
     return { coach: { line: lines?.outcome ?? hint } };
   }
 

@@ -212,6 +212,7 @@ export function PunchView({ featuredToken }: Props) {
 
   return (
     <main className="fight-page">
+      <h1 className="sr-only">Season&apos;s Beatings: the fight</h1>
       <div ref={liveRef} className="sr-only" aria-live="polite" aria-atomic="true" />
 
       {connectionLost ? (

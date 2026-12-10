@@ -10,13 +10,28 @@ describe("commentaryFor", () => {
     expect(c).toEqual({ coach: { line: ROUND_LINES[1]!.coach } });
   });
 
-  it("switches to the outcome line once the round's evidence is in the feed", () => {
+  it("switches to the outcome line once the round's evidence is observed", () => {
     const c = commentaryFor(
       makeView({
-        feed: [ev(1, 1, "round.begun"), ev(2, 1, "evidence.written")],
+        feed: [
+          ev(1, 1, "round.begun"),
+          ev(2, 1, "evidence.written", { data: { status: "observed", facts: {} } }),
+        ],
       }),
     );
     expect(c).toEqual({ coach: { line: ROUND_LINES[1]!.outcome } });
+  });
+
+  it("keeps the hint when the evidence was written as missing", () => {
+    const c = commentaryFor(
+      makeView({
+        feed: [
+          ev(1, 1, "round.begun"),
+          ev(2, 1, "evidence.written", { data: { status: "missing", facts: {} } }),
+        ],
+      }),
+    );
+    expect(c).toEqual({ coach: { line: ROUND_LINES[1]!.coach } });
   });
 
   it("the referee speaks only after a failure event of this round and attempt", () => {

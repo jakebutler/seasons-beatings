@@ -8,10 +8,15 @@ import {
   cuesAfter,
   jobKindIndex,
   latestImpact,
+  roundHadImpact,
   type DirectorClock,
 } from "@/src/ui/stageDirector";
 import type { CampaignJob } from "@/src/ui/types";
 import { ev } from "./fixtures";
+
+/** The data convex/evidence.ts writes on `evidence.written`. */
+const OBSERVED = { status: "observed", facts: {} };
+const MISSING = { status: "missing", facts: {} };
 
 function job(jobId: string, kind: string): CampaignJob {
   return { jobId, roundKey: "r", kind, status: "done", attempts: 1 };
@@ -78,7 +83,7 @@ describe("classifyFeedEvent", () => {
   it("a step that completed on a later attempt is a retry, with the event's attempt", () => {
     expect(
       classifyFeedEvent(ev(6, 1, "step.completed", { attempt: 2 }), kinds),
-    ).toEqual({ type: "retry", seq: 6, round: 1, attempt: 2, failed: false });
+    ).toMatchObject({ type: "retry", seq: 6, round: 1, attempt: 2, failed: false });
   });
 
   it("a tripped fault is a failed attempt, numbered by the event", () => {
@@ -87,7 +92,7 @@ describe("classifyFeedEvent", () => {
         ev(7, 1, "fault.tripped", { data: { executionAttempt: 1 } }),
         kinds,
       ),
-    ).toEqual({ type: "retry", seq: 7, round: 1, attempt: 1, failed: true });
+    ).toMatchObject({ type: "retry", seq: 7, round: 1, attempt: 1, failed: true });
   });
 
   it("a failed step alone is never shown as a retry", () => {
@@ -99,13 +104,13 @@ describe("classifyFeedEvent", () => {
   it("jabs land when they start; lane jobs land when they finish done", () => {
     expect(
       classifyFeedEvent(ev(9, 7, "job.started", { data: { jobId: "jab-1" } }), kinds),
-    ).toEqual({ type: "impact", seq: 9, round: 7 });
+    ).toEqual({ type: "impact", seq: 9, round: 7, jobId: "jab-1" });
     expect(
       classifyFeedEvent(
         ev(10, 6, "job.finished", { data: { jobId: "twin-1", status: "done" } }),
         kinds,
       ),
-    ).toEqual({ type: "impact", seq: 10, round: 6 });
+    ).toEqual({ type: "impact", seq: 10, round: 6, jobId: "twin-1" });
     expect(
       classifyFeedEvent(
         ev(11, 6, "job.finished", {
@@ -139,7 +144,7 @@ describe("classifyFeedEvent", () => {
         ev(14, 6, "job.started", { data: { jobId: "twin-1", attempts: 3 } }),
         kinds,
       ),
-    ).toEqual({ type: "retry", seq: 14, round: 6, attempt: 3, failed: false });
+    ).toMatchObject({ type: "retry", seq: 14, round: 6, attempt: 3, failed: false });
   });
 
   it("the opponent's haymaker landing hits Mike", () => {
@@ -153,13 +158,13 @@ describe("classifyFeedEvent", () => {
   it("evidence clears rounds 1 to 11 only; the hug is its own cue", () => {
     expect(
       classifyFeedEvent(
-        ev(16, 3, "evidence.written", { data: { primitive: 3 } }),
+        ev(16, 3, "evidence.written", { data: OBSERVED }),
         kinds,
       ),
     ).toEqual({ type: "cleared", seq: 16, round: 3 });
     expect(
       classifyFeedEvent(
-        ev(17, 12, "evidence.written", { data: { primitive: 12 } }),
+        ev(17, 12, "evidence.written", { data: OBSERVED }),
         kinds,
       ),
     ).toBeNull();
@@ -167,6 +172,33 @@ describe("classifyFeedEvent", () => {
       type: "hug",
       seq: 18,
       round: 12,
+    });
+  });
+
+  it("evidence written as missing never clears a round", () => {
+    expect(
+      classifyFeedEvent(ev(19, 4, "evidence.written", { data: MISSING }), kinds),
+    ).toBeNull();
+    // No status at all is not an observation either.
+    expect(classifyFeedEvent(ev(20, 4, "evidence.written"), kinds)).toBeNull();
+  });
+
+  it("a retry cue names the step from the event", () => {
+    expect(
+      classifyFeedEvent(
+        ev(21, 3, "fault.tripped", {
+          step: "consult-playbook",
+          data: { executionAttempt: 2 },
+        }),
+        kinds,
+      ),
+    ).toEqual({
+      type: "retry",
+      seq: 21,
+      round: 3,
+      attempt: 2,
+      failed: true,
+      step: "consult-playbook",
     });
   });
 });
@@ -205,7 +237,7 @@ describe("StageDirector", () => {
       round: 12,
       feed: [
         ev(1, 1, "step.completed", { data: { hits: 1 } }),
-        ev(2, 1, "evidence.written", { data: { primitive: 1 } }),
+        ev(2, 1, "evidence.written", { data: OBSERVED }),
         ev(3, 12, "hug.committed"),
       ],
     });
@@ -243,11 +275,11 @@ describe("StageDirector", () => {
     t.advance(100);
     feed.push(ev(3, 7, "job.started", { data: { jobId: "b" } }));
     d.ingest({ round: 7, feed, jobs });
-    expect(d.getSnapshot().impact).toEqual({ seq: 3 });
+    expect(d.getSnapshot().impact).toEqual({ seq: 3, jobId: "b" });
     expect(calls).toBe(2);
     // The second hit gets its own full hold.
     t.advance(HOLD_MS.impact - 1);
-    expect(d.getSnapshot().impact).toEqual({ seq: 3 });
+    expect(d.getSnapshot().impact).toEqual({ seq: 3, jobId: "b" });
     t.advance(1);
     expect(d.getSnapshot().impact).toBeNull();
   });
@@ -274,7 +306,12 @@ describe("StageDirector", () => {
       ev(3, 1, "fault.tripped", { data: { executionAttempt: 1 } }),
     );
     d.ingest({ round: 1, feed });
-    expect(d.getSnapshot().retry).toEqual({ seq: 3, attempt: 1, failed: true });
+    expect(d.getSnapshot().retry).toMatchObject({
+      seq: 3,
+      round: 1,
+      attempt: 1,
+      failed: true,
+    });
     t.advance(HOLD_MS.impact);
     expect(d.getSnapshot().impact).toBeNull();
     expect(d.getSnapshot().retry).not.toBeNull();
@@ -301,13 +338,71 @@ describe("StageDirector", () => {
     const feed = [ev(1, 1, "round.begun")];
     d.ingest({ round: 1, feed });
     feed.push(
-      ev(2, 1, "evidence.written", { data: { primitive: 1 } }),
+      ev(2, 1, "evidence.written", { data: OBSERVED }),
       ev(3, 2, "round.begun"),
     );
     d.ingest({ round: 2, feed });
-    expect(d.getSnapshot().cleared).toEqual({ seq: 2, round: 1 });
+    expect(d.getSnapshot().cleared).toEqual({ seq: 2, round: 1, landed: false });
     t.advance(HOLD_MS.cleared);
     expect(d.getSnapshot().cleared).toBeNull();
+  });
+
+  it("a round that timed out (evidence missing) shows no K.O.", () => {
+    const t = fakeClock();
+    const d = new StageDirector(t.clock);
+    const feed = [ev(1, 4, "round.begun")];
+    d.ingest({ round: 4, feed });
+    feed.push(ev(2, 4, "evidence.written", { data: MISSING }));
+    d.ingest({ round: 4, feed });
+    expect(d.getSnapshot()).toBe(NO_CUES);
+    expect(t.pendingCount()).toBe(0);
+  });
+
+  it("calls a cleared round landed only when its feed holds a landed punch", () => {
+    const t = fakeClock();
+    const d = new StageDirector(t.clock);
+    const feed = [ev(1, 1, "round.begun")];
+    d.ingest({ round: 1, feed });
+    feed.push(
+      ev(2, 1, "step.completed", { data: { hits: 1 } }),
+      ev(3, 1, "evidence.written", { data: OBSERVED }),
+    );
+    d.ingest({ round: 1, feed });
+    expect(d.getSnapshot().cleared).toEqual({ seq: 3, round: 1, landed: true });
+
+    // Round 2 clears on a disqualification: nothing landed.
+    feed.push(
+      ev(4, 2, "round.begun"),
+      ev(5, 2, "onFailure.disqualified"),
+      ev(6, 2, "evidence.written", { data: OBSERVED }),
+    );
+    d.ingest({ round: 2, feed });
+    expect(d.getSnapshot().cleared).toEqual({ seq: 6, round: 2, landed: false });
+    expect(roundHadImpact(feed, undefined, 1)).toBe(true);
+    expect(roundHadImpact(feed, undefined, 2)).toBe(false);
+  });
+
+  it("the retry chip does not outlive its round or a cleared round", () => {
+    const t = fakeClock();
+    const d = new StageDirector(t.clock);
+    const feed = [ev(1, 3, "round.begun")];
+    d.ingest({ round: 3, feed });
+    feed.push(ev(2, 3, "fault.tripped", { data: { executionAttempt: 2 } }));
+    d.ingest({ round: 3, feed });
+    expect(d.getSnapshot().retry).not.toBeNull();
+    feed.push(ev(3, 3, "evidence.written", { data: OBSERVED }));
+    d.ingest({ round: 3, feed });
+    expect(d.getSnapshot().retry).toBeNull();
+
+    // Without evidence in between, a round change alone also drops it.
+    feed.push(ev(4, 4, "round.begun"));
+    d.ingest({ round: 4, feed });
+    feed.push(ev(5, 4, "fault.tripped", { data: { executionAttempt: 1 } }));
+    d.ingest({ round: 4, feed });
+    expect(d.getSnapshot().retry?.round).toBe(4);
+    feed.push(ev(6, 5, "round.begun"));
+    d.ingest({ round: 5, feed });
+    expect(d.getSnapshot().retry).toBeNull();
   });
 
   it("a punch in the next round ends the K.O. hold early", () => {
@@ -315,7 +410,7 @@ describe("StageDirector", () => {
     const d = new StageDirector(t.clock);
     const feed = [ev(1, 1, "round.begun")];
     d.ingest({ round: 1, feed });
-    feed.push(ev(2, 1, "evidence.written", { data: { primitive: 1 } }));
+    feed.push(ev(2, 1, "evidence.written", { data: OBSERVED }));
     d.ingest({ round: 2, feed });
     feed.push(ev(3, 2, "step.completed", { data: { hits: 2 } }));
     d.ingest({ round: 2, feed });
@@ -329,8 +424,8 @@ describe("StageDirector", () => {
     const feed = [ev(1, 1, "round.begun")];
     d.ingest({ round: 1, feed });
     feed.push(
-      ev(2, 1, "evidence.written", { data: { primitive: 1 } }),
-      ev(3, 2, "evidence.written", { data: { primitive: 2 } }),
+      ev(2, 1, "evidence.written", { data: OBSERVED }),
+      ev(3, 2, "evidence.written", { data: OBSERVED }),
       ev(4, 9, "round.begun"),
     );
     d.ingest({ round: 9, feed });

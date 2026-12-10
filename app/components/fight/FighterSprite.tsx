@@ -2,13 +2,15 @@
 
 import { useState, type CSSProperties } from "react";
 import type { FighterPose } from "@/src/ui/types";
-import { resolveSprite } from "@/src/ui/fightersManifest";
+import { resolveSprite, variantSprite } from "@/src/ui/fightersManifest";
 import { FighterPlaceholder } from "./FighterPlaceholder";
 
 export type FighterSpriteProps = {
   fighterId: string;
   name: string;
   pose: FighterPose;
+  /** A round-specific drawing to use instead of `pose` when it exists. */
+  variant?: string;
   facing: "front" | "rear";
   accent?: "opponent" | "mike";
 };
@@ -24,10 +26,12 @@ export function FighterSprite({
   fighterId,
   name,
   pose,
+  variant,
   facing,
   accent = "opponent",
 }: FighterSpriteProps) {
-  const entry = resolveSprite(fighterId, pose);
+  const drawnVariant = variantSprite(fighterId, variant);
+  const entry = drawnVariant ?? resolveSprite(fighterId, pose);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = Boolean(entry && failedSrc === entry.file);
 
@@ -51,7 +55,7 @@ export function FighterSprite({
       data-facing={facing}
       data-fighter={fighterId}
       role="img"
-      aria-label={`${name}, ${pose} pose, facing ${facing}`}
+      aria-label={`${name}, ${drawnVariant ? variant : pose} pose, facing ${facing}`}
       style={
         {
           "--cell": entry.cell,

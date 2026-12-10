@@ -594,8 +594,14 @@
   pointer-events: none;
 }
 
+.stage__ko[data-landed="false"] {
+  font-size: calc(var(--px) * 10px);
+  text-transform: uppercase;
+}
+
 .stage__ko small {
   display: block;
+  text-transform: none;
   margin-top: calc(var(--px) * 3px);
   font-family: var(--font-data), ui-monospace, monospace;
   font-size: calc(var(--px) * 4.5px);
@@ -609,15 +615,21 @@
     -1px -1px 0 var(--ink);
 }
 
-/* Retry chip: sits above Mike, whose gloves carry the same arrow. */
+/*
+ * Retry chip: pinned to the stage's left edge under the taunt, and labelled
+ * with the step that retried, because not every retry is Mike's own.
+ */
 .stage__retry {
   position: absolute;
-  left: calc(var(--px) * -26px);
-  top: calc(var(--px) * -84px);
+  left: calc(var(--px) * 4px);
+  top: calc(var(--px) * 34px);
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(var(--px) * 2px);
+  gap: calc(var(--px) * 1.5px) calc(var(--px) * 2px);
+  max-width: calc(100% - var(--px) * 8px);
+  margin: 0;
   padding: calc(var(--px) * 1.5px) calc(var(--px) * 3px);
   background: var(--ink);
   color: var(--retry);
@@ -628,6 +640,17 @@
     calc(var(--px) * -1px) 0 0 0 var(--retry),
     calc(var(--px) * 1px) 0 0 0 var(--retry);
   animation: chip-pop 240ms steps(1) both;
+  pointer-events: none;
+}
+
+.stage__retry small {
+  flex-basis: 100%;
+  overflow: hidden;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: calc(var(--px) * 3.5px);
+  line-height: 1.1;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
 }
 
 .stage__retry svg {
@@ -765,17 +788,22 @@
 .hug__caption {
   position: absolute;
   inset-inline: 0;
-  top: calc(var(--px) * 5px);
+  top: calc(var(--px) * 3px);
   z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 calc(var(--px) * 3px);
   margin: 0;
   text-align: center;
   pointer-events: none;
 }
 
+/* One line, so it clears S.A.N.T.A.'s hat. */
 .hug__caption b {
-  display: block;
   font-family: var(--font-press-start), ui-monospace, monospace;
-  font-size: calc(var(--px) * 8px);
+  font-size: calc(var(--px) * 6px);
   font-weight: 400;
   line-height: 1.1;
   color: var(--gold);
@@ -787,7 +815,6 @@
 
 .hug__caption span {
   display: inline-block;
-  margin-top: calc(var(--px) * 2px);
   padding: 0 0.4rem;
   background: rgba(11, 14, 31, 0.72);
   font-size: 0.9rem;
