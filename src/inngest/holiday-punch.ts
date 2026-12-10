@@ -8,12 +8,13 @@ export const holidayPunch = inngest.createFunction(
     triggers: [punchRequested],
     retries: 3,
   },
-  async ({ event, step, runId }) => {
+  async ({ event, step, runId, attempt }) => {
     const campaignId = event.data.campaignId;
     const metaBase = {
       fn: "holiday-punch",
       runId,
-      attempt: 1,
+      // Inngest's attempt is zero-indexed; the feed shows 1 for the first try
+      attempt: attempt + 1,
     };
 
     await step.run("start", () =>

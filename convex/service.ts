@@ -28,6 +28,7 @@ export async function appendRuntimeEvent(
     kind: string;
     meta?: StepMeta;
     data?: Record<string, unknown>;
+    key?: string;
   },
 ): Promise<{ seq: number }> {
   const campaign = await ctx.db.get(args.campaignId);
@@ -48,7 +49,20 @@ export async function appendRuntimeEvent(
     step: args.meta?.step,
     attempt: args.meta?.attempt,
     data: args.data,
+    key: args.key,
   });
   await ctx.db.patch(args.campaignId, { seq });
   return { seq };
+}
+
+/** The runtime event already written under this idempotency key, if any. */
+export async function findKeyedEvent(
+  ctx: MutationCtx,
+  campaignId: Id<"campaigns">,
+  key: string,
+) {
+  return ctx.db
+    .query("runtimeEvents")
+    .withIndex("by_campaign_key", (q) => q.eq("campaignId", campaignId).eq("key", key))
+    .unique();
 }

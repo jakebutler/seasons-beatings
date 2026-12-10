@@ -22,7 +22,8 @@ export async function POST(request: Request) {
   }
 
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!convexUrl) {
+  const secret = process.env.SERVICE_SECRET;
+  if (!convexUrl || !secret) {
     return NextResponse.json({ error: "convex not configured" }, { status: 500 });
   }
 
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
 
   const convex = new ConvexHttpClient(convexUrl);
   const { campaignId } = await convex.mutation(api.campaigns.create, {
+    secret,
     token,
     mode: parsed.data.mode,
     seed,

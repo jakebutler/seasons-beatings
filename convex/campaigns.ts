@@ -1,20 +1,23 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { appendRuntimeEvent, requireServiceSecret, type StepMeta } from "./service";
-
-type RoundState = {
-  recordedKeys?: string[];
-};
+import {
+  appendRuntimeEvent,
+  findKeyedEvent,
+  requireServiceSecret,
+  type StepMeta,
+} from "./service";
 
 const RULES_VERSION = "m0";
 
 export const create = mutation({
   args: {
+    secret: v.string(),
     token: v.string(),
     mode: v.union(v.literal("play"), v.literal("autoplay")),
     seed: v.string(),
   },
   handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
     const campaignId = await ctx.db.insert("campaigns", {
       token: args.token,
       status: "active",
@@ -23,7 +26,7 @@ export const create = mutation({
       rulesVersion: RULES_VERSION,
       round: 0,
       attempt: 1,
-      roundState: { recordedKeys: [] } satisfies RoundState,
+      roundState: {},
       spirit: 100,
       seq: 0,
       mercyPasses: 0,
@@ -57,37 +60,24 @@ export const recordStep = mutation({
       throw new Error("Campaign not found");
     }
 
-    const roundState = (campaign.roundState ?? {}) as RoundState;
-    const recordedKeys = roundState.recordedKeys ?? [];
-    if (recordedKeys.includes(args.key)) {
-      return { applied: false as const, seq: campaign.seq };
+    const existing = await findKeyedEvent(ctx, args.campaignId, args.key);
+    if (existing) {
+      return { applied: false as const, seq: existing.seq };
     }
-
-    const patch: {
-      roundState: RoundState;
-      runId?: string;
-      round?: number;
-    } = {
-      roundState: {
-        ...roundState,
-        recordedKeys: [...recordedKeys, args.key],
-      },
-    };
 
     if (args.key === "start" && !campaign.runId) {
-      patch.runId = args.meta.runId;
-      patch.round = 1;
+      await ctx.db.patch(args.campaignId, { runId: args.meta.runId, round: 1 });
     }
-
-    await ctx.db.patch(args.campaignId, patch);
+    const round = args.key === "start" && !campaign.runId ? 1 : campaign.round;
 
     const { seq } = await appendRuntimeEvent(ctx, {
       campaignId: args.campaignId,
-      round: patch.round ?? campaign.round,
+      round,
       source: "inngest",
       kind: args.kind,
       meta: args.meta as StepMeta,
-      data: { ...(args.data ?? {}), key: args.key },
+      data: args.data,
+      key: args.key,
     });
 
     return { applied: true as const, seq };
@@ -106,11 +96,14 @@ export const view = query({
       return null;
     }
 
-    const events = await ctx.db
-      .query("runtimeEvents")
-      .withIndex("by_campaign_seq", (q) => q.eq("campaignId", campaign._id))
-      .order("asc")
-      .take(200);
+    // The latest 200, returned oldest first
+    const events = (
+      await ctx.db
+        .query("runtimeEvents")
+        .withIndex("by_campaign_seq", (q) => q.eq("campaignId", campaign._id))
+        .order("desc")
+        .take(200)
+    ).reverse();
 
     return {
       status: campaign.status,

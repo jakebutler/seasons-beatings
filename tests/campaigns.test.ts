@@ -20,6 +20,7 @@ describe("campaigns service mutations", () => {
     const t = convexTest(schema, modules);
 
     const { campaignId } = await t.mutation(api.campaigns.create, {
+      secret: SECRET,
       token: "token-idempotent-aaaaaaaaaaaaaaaaaaaaaaaa",
       mode: "play",
       seed: "seed-1",
@@ -67,6 +68,7 @@ describe("campaigns service mutations", () => {
     const t = convexTest(schema, modules);
 
     const { campaignId } = await t.mutation(api.campaigns.create, {
+      secret: SECRET,
       token: "token-secret-bbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       mode: "play",
       seed: "seed-2",
@@ -94,5 +96,21 @@ describe("campaigns service mutations", () => {
       token: "unknown-token-cccccccccccccccccccccccccccc",
     });
     expect(view).toBeNull();
+  });
+});
+
+describe("campaigns.create", () => {
+  it("rejects callers without the service secret", async () => {
+    process.env.SERVICE_SECRET = SECRET;
+    const t = convexTest(schema, modules);
+    await expect(
+      t.mutation(api.campaigns.create, {
+        secret: "wrong",
+        token: "token-unauthorised-aaaaaaaaaaaaaaaaaaaaaa",
+        mode: "play",
+        seed: "seed-x",
+      }),
+    ).rejects.toThrow(/Unauthorized/);
+    delete process.env.SERVICE_SECRET;
   });
 });

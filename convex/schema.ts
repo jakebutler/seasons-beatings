@@ -38,5 +38,9 @@ export default defineSchema({
     step: v.optional(v.string()),
     attempt: v.optional(v.number()),
     data: v.optional(v.any()),
-  }).index("by_campaign_seq", ["campaignId", "seq"]),
+    // Idempotency key for events written by service mutations; absent for app events
+    key: v.optional(v.string()),
+  })
+    .index("by_campaign_seq", ["campaignId", "seq"])
+    .index("by_campaign_key", ["campaignId", "key"]),
 });
