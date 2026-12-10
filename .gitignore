@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# local caches and tooling
+.cache/
+.vercel/
+.DS_Store
+*.log
+
+# tests
+coverage/
+playwright-report/
+test-results/

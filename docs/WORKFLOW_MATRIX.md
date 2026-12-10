@@ -1,0 +1,185 @@
+# The workflow
+
+One player request starts one run of one parent function, `holiday-punch`. That run walks twelve rounds in order. Each round uses its primitive for real, either directly in the parent or through a child function that carries the flow-control config. The parent's trace in Inngest is the whole story, top to bottom.
+
+Code in this file is illustrative. The syntax follows the course repo at commit `636d9b5` (SDK 4.x) but nothing here has been compiled yet. Items marked **verify** are settled by the M0 spikes in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md).
+
+## Parent function
+
+```ts
+// src/inngest/holiday-punch.ts
+export const holidayPunch = inngest.createFunction(
+  {
+    id: "holiday-punch",
+    triggers: [punchRequested],
+    retries: 3,
+    // The run failed for good: tell the player instead of leaving the screen hanging
+    onFailure: async ({ event, step }) => {
+      const { campaignId } = event.data.event.data;
+      await step.run("mark-outage", () => store.abandon(campaignId, "outage"));
+    },
+  },
+  async ({ event, step, group, defer, runId }) => {
+    const ctx = { campaignId: event.data.campaignId, runId, step, group, defer };
+
+    await step.run("start", () => store.startCampaign(ctx.campaignId, runId));
+
+    for (const round of ROUNDS) {
+      const outcome = await playRound(ctx, round);
+      if (outcome === "abandoned") return { status: "abandoned", round: round.n };
+    }
+
+    return { status: "hugged" };
+  },
+);
+
+// A round that goes wrong is replayed. The third attempt is a mercy pass and always clears.
+async function playRound(ctx: Ctx, round: Round) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const outcome = await round.play(ctx, { attempt, mercy: attempt === 3 });
+    if (outcome !== "retry") return outcome; // "cleared" | "abandoned"
+  }
+  return "cleared";
+}
+```
+
+Each round lives in `src/inngest/rounds/NN-name.ts` and exports a `play` helper plus any child functions it needs. The helper runs inline in the parent, so its steps appear in the parent's trace. Every step ID includes the round and attempt (`r4-a2-wait`), which keeps IDs unique across replays of a round.
+
+## The twelve rounds
+
+| # | Opponent | Primitive and functions | What happens | Evidence the round must record |
+|---|---|---|---|---|
+| 1 | Frank N. Checkpoint | `step.run` in the parent | `wind-up` commits the hit. `follow-through` throws once, then succeeds on retry. | `wind-up` body ran once across two attempts; Frank was hit once |
+| 2 | Cole Hardstop | `NonRetriableError` and `onFailure` in child `throw-illegal-move` (`retries: 3`), called with `step.invoke` inside try/catch | Player picks an illegal move. The child's `check-naughty-list` step throws `NonRetriableError`. Its `onFailure` handler records the disqualification. The parent catches the error and carries on. | child run ID; one attempt made although three retries were configured; `onFailure` ran |
+| 3 | Don Delegato | `step.invoke` of child `coach-corner` (`retries: 4`) with a 30s timeout | The coach's `consult-playbook` step fails twice on its own retry budget, then returns a tip that round 4 uses. | child run ID; three child attempts; parent step did not retry |
+| 4 | Flurry the Listener | `step.waitForEvent` in the parent | The parent opens a prompt and waits up to 90s for `prompt.answered` with the matching prompt ID. Block or dodge is right or wrong according to the coach's tip. | prompt ID; matched event ID; wait duration; or a recorded timeout |
+| 5 | Snooze Bruise | `step.sleep` and `cancelOn` in child `snooze-haymaker`; listener `on-haymaker-cancelled` | The child sleeps 6s, then lands the haymaker. Ringing the alarm sends `windup.cancelled`, which cancels the sleeping run. The listener hears Inngest's own cancellation event and resolves the round. | run ID of a cancelled run; no damage from it. If a haymaker landed on an earlier attempt: it applied exactly once |
+| 6 | Mutex Twins | `concurrency: { key, limit: 1 }` on child `twin-punch` | Six jobs, three per head. Each job does about 600ms of real work inside one step. | per head, job intervals do not overlap; across heads they do |
+| 7 | Turbo Dasher | `throttle` keyed by campaign on child `throttled-jab` | A four-second input window. Each tap becomes one event; runs start at the throttled pace. | taps accepted and when; run start times; observed gaps |
+| 8 | Mash Kraken | `debounce: { key, period: "2s", timeout: "8s" }` on child `release-charge` | Each tap sends a charge event carrying the running count. One run fires after two quiet seconds with the last event. | N events accepted, one run; the run's event is the last tap |
+| 9 | Copycat Carl | `step.sendEvent` fan-out to child `clone-punch` (`retries: 3`) | The parent sends four events in one step. Clone 3 fails once and retries alone. | four run IDs; one with a second attempt; four unique results |
+| 10 | King Queue | `priority: { run }` with `concurrency: { limit: 1 }` on child `ring-entrance` | A blocker job starts, then three standard courtier jobs and Mike's punch are queued. With express, Mike's job carries a higher priority. | observed start order, reported as it happened; whether express started before the queued standard jobs |
+| 11 | Batch Cassidy | `batchEvents: { maxSize: 5, timeout: "5s", key }` on child `wrap-combo` | Five taps become five events and one run that receives all five and applies them in one write. | event count in the batch; one run; one aggregate write |
+| 12 | S.A.N.T.A. | `group.experiment`, `step.score`, `defer` and a `createScorer` function `score-reaction` | An experiment picks the coach's pep talk (`classic` or `warm`). The player approves the ultimate move. The hug is committed. One score is sent now and one is deferred until the player rates the ending. | experiment name; variant; each score sent with its value |
+
+## Shared patterns
+
+Four patterns cover every round. Build them once, in `src/inngest/patterns.ts`.
+
+### Events wake, the ledger decides
+
+`waitForEvent` only sees events that arrive after it starts waiting; the course build log records exactly this race on Day 4. So an event is never the only copy of a fact. Whatever the parent waits for is written to Convex first, and the parent reads Convex after the wait whether the event arrived or the wait timed out.
+
+```ts
+// A prompt: rounds 2, 4, 10 and 12
+const promptId = `${ctx.campaignId}:r4:a${attempt}`;
+await step.run(`r4-a${attempt}-telegraph`, () => store.openPrompt(promptId, options));
+
+await step.waitForEvent(`r4-a${attempt}-wait`, {
+  event: promptAnswered,
+  if: `async.data.promptId == "${promptId}"`, // verify: literal match in an `if` expression
+  timeout: "90s",
+});
+
+// The route saved the answer before sending the event, so read it from Convex either way
+const answer = await step.run(`r4-a${attempt}-read`, () => store.readAnswer(promptId));
+if (answer === null) return "abandoned";
+```
+
+The UI enables a prompt's buttons about 800ms after the prompt appears, which covers the gap before the wait is registered in the normal case.
+
+### Fan-out and join through the job ledger
+
+Rounds 5, 6, 7, 9 and 10 start child runs that the parent must wait for. Each child commits its work to the `jobs` table. The commit mutation reports whether it completed the round, and that child sends the wake-up.
+
+```ts
+// In a child
+const done = await step.run("land", () => store.finishJob(event.data.jobId, meta));
+if (done.roundComplete) {
+  await step.sendEvent("wake-parent", roundResolved.create({ roundKey: done.roundKey }));
+}
+
+// In the parent
+await step.sendEvent(`r9-a${attempt}-fan-out`, jobs.map((job) => cloneRequested.create(job)));
+await waitForRound(ctx, roundKey, "30s"); // waitForEvent on round.resolved
+const summary = await step.run(`r9-a${attempt}-close`, () => store.closeRound(roundKey)); // reads the ledger, writes evidence
+```
+
+Convex mutations are serializable, so exactly one commit sees the set become complete. If a child crashes between commit and send, its retry gets the same answer and sends the same event with the same ID.
+
+### Input windows
+
+Rounds 7, 8 and 11 collect several inputs. The parent opens a window in Convex with a cap. `/api/input` accepts inputs only while the window is open and under its cap, and turns each into one event for the round's child function. Inputs beyond the cap are rejected, which also bounds cost.
+
+### Scripted faults
+
+A fault is a real error from a real step. Convex decides whether to fail, once per key, so the decision survives replay and is recorded as it happens.
+
+```ts
+await step.run(`r1-a${attempt}-follow-through`, async () => {
+  if (await store.tripFault(`${ctx.campaignId}:r1:a${attempt}`)) {
+    // Default backoff is 35s or more; ask for the retry in about a second so the round stays watchable
+    throw new RetryAfterError("Frank short-circuited the bell", 1000);
+  }
+  return store.recordFollowThrough(ctx.campaignId);
+});
+```
+
+## Round details that are easy to get wrong
+
+- **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a move that is on the naughty list. The parent must catch the failed invoke (**verify** that a failed `step.invoke` is catchable in 4.x).
+- **Round 5.** A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled`, filtered to `snooze-haymaker` (**verify** the event name and that its payload carries the original event). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
+- **Round 6.** Concurrency counts steps that are executing code. Sleeping or waiting runs hold no slot, so the job must do real awaited work inside `step.run`. The key includes the campaign ID so players do not share lanes.
+- **Round 7.** Throttle limits run starts, not work. Start from `{ limit: 1, period: "1s" }` and tune in the spike; the course found the Dev Server starts a small burst before settling.
+- **Round 8.** The debounced run can only see the last event, so each tap carries the running count. Earlier inputs are marked superseded in Convex.
+- **Round 10.** Priority only reorders runs that are queued, and never interrupts a running one. The blocker is sent in its own step before the rest so a queue exists. **Verify** whether priority behaves with a keyed concurrency limit on the free plan; the course notes that key-queue scheduling needs Enterprise. If not, use an unkeyed `limit: 1` and accept that simultaneous players share the queue.
+- **Round 11.** Batching cannot be combined with debounce, priority, cancellation events, rate limiting or idempotency on the same function. It can be combined with concurrency. The free plan allows at most five events and a 30s timeout.
+- **Round 12.** Experiments and scoring are beta and need `scoreMiddleware()` from `inngest/experimental` on the client. Results display only in Inngest Cloud. A deferred score makes the Dev Server show the finished parent as Running again; that is a known quirk, not a bug in our code. The scorer reads Convex for an existing reaction before it waits, because a reaction sent before the scorer is waiting would otherwise be lost.
+
+```ts
+// Round 12, in the parent
+const { result: pep, variant, experimentRef } = await group.experiment("coach-pep-talk", {
+  variants: {
+    classic: () => step.run("pep-classic", () => store.pepTalk(ctx.campaignId, "classic")),
+    warm: () => step.run("pep-warm", () => store.pepTalk(ctx.campaignId, "warm")),
+  },
+  select: experiment.weighted({ classic: 50, warm: 50 }),
+});
+
+// ...prompt for approval, then:
+const hug = await step.run("hug", () => store.commitHug(ctx.campaignId)); // the durable hug commit
+
+await step.score("score-mercy", { name: "cleared-without-mercy", value: hug.mercyPasses === 0 });
+
+defer("score-reaction", {
+  function: reactionScorer,
+  data: { campaignId: ctx.campaignId },
+  experiment: experimentRef,
+});
+```
+
+## Mercy passes and idle runs
+
+- On attempt 3 the round clears no matter what. Where the primitive needs an input the player did not give, the Ref supplies it through the same events (rings the alarm in round 5, tops the batch up to five in round 11), so the primitive is still exercised.
+- A prompt or window that receives no input at all ends the run as abandoned. Mercy is for wrong answers, not for empty tabs.
+
+## Function inventory
+
+App ID `seasons-beatings`. Thirteen functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo`, `score-reaction`, and `lab-round` (P1).
+
+Each function's flow-control config is exported as a constant from `src/inngest/config.ts`. The function definition and the runtime panel both import it, so the config shown to the player is the config that ran.
+
+## Execution budget
+
+The free plan includes 50,000 executions a month, where each run and each step counts as one, and execution pauses at the limit. A rough count for one clean campaign:
+
+| Rounds | Estimated executions |
+|---|---|
+| 1 to 4 | 22 |
+| 5 and 6 | 26 |
+| 7 and 8 | 27 |
+| 9 and 10 | 30 |
+| 11 and 12 | 16 |
+| **Total** | **about 120**, more with replayed rounds |
+
+That is roughly 300 to 400 campaigns a month. Measure the real figure at the M1 gate and set the caps in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md) from it.

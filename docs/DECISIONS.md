@@ -1,0 +1,50 @@
+# Decision log
+
+Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
+
+## Open, to be settled in M0
+
+The spikes S1 to S10 in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), plus:
+
+- When the GitHub repo becomes public. Default: private until Dec 21.
+- Whether the agent or the owner runs art generation. Default: the owner.
+- The submission cutoff timezone. Unstated by Inngest; we submit on Dec 22 regardless.
+
+## 2026-12-09: design audit and restructure
+
+Decided with the owner after an audit of packet v0.2 against the event page, the course repo and the Inngest docs.
+
+| Decision | Why | Replaces |
+|---|---|---|
+| Twelve short rounds inside one workflow run. The campaign and the judge showcase are the same thing; autoplay is the showcase. | The rules ask for one workflow doing one simple thing. The old plan built twelve multi-turn fights first and the integrated workflow third, with a separate showcase implementation. | A 30-turn HP and stamina combat system, rematch scaling, a separate showcase DAG with decoy stages |
+| One parent function, `holiday-punch`, walks the rounds and uses child functions for flow control. | The trace reads as one workflow. Waits are bounded, so the run is bounded. | An event-driven stage coordinator across many runs |
+| No LLM anywhere. Coach lines are fixed text. | The app can be public without abuse or runaway cost. Day 12 does not need a model. | A real-model coach with token budgets and output validation |
+| Round 12 uses the course's actual Day 12 API: `group.experiment`, `step.score`, `defer`, `createScorer`. The experiment is which pep talk players rate higher. | The old plan assumed an offline eval suite and did not know the API. | "Official Agent Evals experiment comparing coach prompts", API unspecified |
+| Stay on Inngest's free plan. Develop on the Dev Server, cap campaigns per day, show a capacity screen with a replay. If production quota runs low before judging, deploy against a fresh Inngest account. | Owner's choice. The free plan pauses execution at 50,000 a month. | Unbudgeted per-turn workflow runs |
+| Routes write to Convex and then send to Inngest. Idempotent inputs and deterministic event IDs; a lost send is recovered when the wait times out. | Simple, and Convex's cloud backend cannot reach a local Dev Server. | Transactional outbox with leases, a recovery cron and dead-letter state |
+| The campaign token in the URL is the only credential. Service mutations check a shared secret. | No accounts and no personal data; the threat is someone guessing a 256-bit token. | Hashed session cookies and short-lived identity tokens |
+| Six Convex tables. | The round ledger and feed cover everything. | Fourteen tables |
+| A knockout is not an error. `NonRetriableError` is used for an illegal move, with `onFailure`, as the course teaches it. | Honest use of the primitive. | Throwing `NonRetriableError` on every lost fight |
+| Scripted faults throw `RetryAfterError` with a one-second delay. The README says so. | Default backoff is 35s, 55s, 75s and up; the course measured it and made the same choice. | Unspecified fault injection |
+| Events wake, the ledger decides: every awaited fact is written to Convex first and read after the wait. | `waitForEvent` misses events sent before it registers; the course hit this on Days 4 and 12. | Readiness instrumentation and reconciliation jobs |
+| Deploy to production in M0, not at the end. | Cloud-only behaviour (experiments, plan limits, serverless timing) must be found on day one. | Deployment in the last milestone |
+| One agent builds M0 and M1 in sequence. | The rounds share patterns and a schema; parallel agents would produce merge work. | Six agents with split ownership |
+| Art is made by the owner with Nano Banana 3 or 2. Floor of 34 static images; motion in CSS. | Owner's choice of tool; static poses fit the schedule. | Full pose sheets for fifteen characters and three arenas |
+| Renamed Fatal Frank to Cole Hardstop, Frosty the Listener to Flurry the Listener, Turbo Rudy to Turbo Dasher. | Two Franks in a row; the other two sat close to existing holiday characters. Easy to revert before art is generated. | |
+| A fixed twelve-door strip in CSS for the runtime panel. | The pipeline is static; a graph library adds nothing. | React Flow |
+
+## Standing decisions carried over from v0.2
+
+Title "Season's Beatings"; modern retro pixel art; absurd engineering satire; arena beside a live runtime panel; the holiday hug ending; placeholder-first; Next.js, Convex, Inngest and Vercel in a single repo.
+
+## Verified facts the design relies on
+
+| Fact | Source |
+|---|---|
+| The course repo has all twelve days' code at commit `636d9b5`; it uses `inngest` ^4.8.0, locked at 4.26.1 | Course repo, cloned 2026-12-09 |
+| v4 function shape: `createFunction({ id, triggers: [...] }, handler)`, events via `eventType()` | Course code |
+| Batching cannot be combined with debounce, priority, cancellation events, rate limiting or idempotency; it can with concurrency | Batching docs |
+| Concurrency counts steps executing code; throttle limits run starts; priority reorders only queued runs, range -600 to 600 | Flow-control docs |
+| Free plan: 50,000 executions a month with a hard pause, 5 concurrent steps, batches of 5 with a 30s timeout, 24 hours of trace history, 10,000 scores a month | Pricing and limits pages |
+| Experiments need SDK 4.8.0 or later; scoring is beta; results show only in Inngest Cloud | Agent-evals docs and course Day 12 README |
+| Default retry backoff on the Dev Server is about 35s, 55s, 75s, 140s, 300s; `RetryAfterError` brings a retry in about a second | Course build log |

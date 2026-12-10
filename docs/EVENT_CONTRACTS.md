@@ -1,0 +1,123 @@
+# Event and command contracts
+
+This is the contract to build from. Once `src/inngest/events.ts` and `convex/schema.ts` exist, the code is authoritative; update this file when they change or cut the tables that duplicate them.
+
+## Conventions
+
+- Events are defined with the SDK's `eventType()` and `staticSchema<T>()`, as the course does. HTTP bodies are validated with Zod.
+- Event names use the `game/` namespace.
+- Every event's data carries `campaignId`. The server derives everything else; nothing from the browser is copied into an event unchecked.
+- Event IDs are deterministic, so a resend is dropped by Inngest. The pattern is `<name>:<stable key>`, for example `punch:<campaignId>` or `jab:<inputId>`.
+- No secrets and no campaign token in event data.
+
+```ts
+// src/inngest/events.ts
+import { eventType, staticSchema } from "inngest";
+
+export const punchRequested = eventType("game/punch.requested", {
+  schema: staticSchema<{ campaignId: string }>(),
+});
+
+export const promptAnswered = eventType("game/prompt.answered", {
+  schema: staticSchema<{ campaignId: string; promptId: string; choice: string }>(),
+});
+```
+
+## Event catalog
+
+| Event | Data beyond `campaignId` | Sent by | Consumed by |
+|---|---|---|---|
+| `punch.requested` | | `/api/punch` | `holiday-punch` (trigger) |
+| `prompt.answered` | `promptId`, `choice` | `/api/input` | parent waits, rounds 2, 4, 10, 12 |
+| `round.resolved` | `roundKey` | the child that completes a round | parent waits, rounds 5 to 11 |
+| `windup.requested` | `windupId` | parent | `snooze-haymaker` (trigger) |
+| `windup.cancelled` | `windupId` | `/api/input`, or the parent on a mercy pass | `snooze-haymaker` (`cancelOn`) |
+| `twin.punch.requested` | `roundKey`, `jobId`, `lane` | parent | `twin-punch` (trigger) |
+| `jab.thrown` | `roundKey`, `jobId` | `/api/input` | `throttled-jab` (trigger) |
+| `charge.requested` | `roundKey`, `count` | `/api/input` | `release-charge` (trigger, debounced) |
+| `clone.requested` | `roundKey`, `jobId`, `cloneNo` | parent | `clone-punch` (trigger) |
+| `queue.entry.requested` | `roundKey`, `jobId`, `express` | parent | `ring-entrance` (trigger) |
+| `combo.punch` | `roundKey`, `inputId` | `/api/input` | `wrap-combo` (trigger, batched) |
+| `finale.reacted` | `loved` | `/api/input` | `score-reaction` waits |
+| `inngest/function.cancelled` | Inngest's own payload | Inngest | `on-haymaker-cancelled` (trigger, filtered to `snooze-haymaker`) |
+
+`roundKey` is `<campaignId>:r<round>:a<attempt>`. `throw-illegal-move` and `coach-corner` are called with `step.invoke` and need no event of their own.
+
+## Commands
+
+### `POST /api/punch`
+
+```ts
+const StartBody = z.object({ mode: z.enum(["play", "autoplay"]) }).strict();
+// 201 { token }
+// 429 { reason: "rate" | "capacity" }
+```
+
+### `POST /api/input`
+
+```ts
+const InputBody = z
+  .object({
+    token: z.string().min(40),
+    inputId: z.string().uuid(), // generated once by the browser, reused on retry
+    kind: z.enum(["answer", "cancel", "jab", "charge", "combo", "react"]),
+    choice: z.string().max(32).optional(), // for "answer" and "react"
+  })
+  .strict();
+// 202 { status: "accepted" }   also returned for a repeat of the same inputId
+// 409 { reason: "not-open" }   no prompt or window is open for this kind
+// 422 { reason: "invalid" }    bad choice, or same inputId with a different payload
+// 429 { reason: "cap" }        the window's or the campaign's input cap is reached
+```
+
+The browser never names a round, prompt, window or event. `inputs.accept` resolves the input against the campaign's current `roundState` and returns the events to send.
+
+| Kind | Valid when | Result |
+|---|---|---|
+| `answer` | a prompt is open | saves the answer on the prompt, returns `prompt.answered` |
+| `cancel` | round 5, windup pending | marks the windup cancelled, returns `windup.cancelled` |
+| `jab` | round 7 window open | adds a job, returns `jab.thrown` |
+| `charge` | round 8 window open | increments the count, returns `charge.requested` |
+| `combo` | round 11 window open | records the punch, returns `combo.punch` |
+| `react` | campaign completed, no reaction yet | saves the reaction, returns `finale.reacted` |
+
+## Read model
+
+One reactive query, `campaigns.view({ token })`, returns everything the screen needs:
+
+```ts
+type CampaignView = {
+  status: "active" | "completed" | "abandoned";
+  abandonedReason?: "idle" | "outage";
+  mode: "play" | "autoplay";
+  round: number; // 1 to 12
+  attempt: number; // 1 to 3
+  mercy: boolean;
+  spirit: number; // 0 to 100, presentation only
+  opponent: { id: string; health: number }; // health 0 to 100, presentation only
+  control: // what the player can do right now
+    | { type: "watch" }
+    | { type: "prompt"; options: { id: string; label: string }[]; hint?: string; enabledAt: number }
+    | { type: "mash"; kind: "jab" | "charge" | "combo"; accepted: number; cap: number; closesAt?: number }
+    | { type: "cancel"; landsAt: number }
+    | { type: "react" };
+  feed: RuntimeEvent[]; // the latest 200, ordered by seq
+  evidence: { primitive: number; status: "observed" | "missing"; facts: Record<string, unknown>; runIds: string[] }[];
+  finale?: { variant: "classic" | "warm"; pepTalk: string; reaction?: "loved" | "humbug" };
+};
+
+type RuntimeEvent = {
+  seq: number;
+  at: number;
+  round: number;
+  source: "app" | "inngest";
+  kind: string; // e.g. "step.completed", "step.failed", "run.cancelled", "input.accepted"
+  fn?: string;
+  runId?: string;
+  step?: string;
+  attempt?: number;
+  data?: Record<string, unknown>;
+};
+```
+
+The view never includes the token of another campaign, the service secret or raw Inngest payloads.
