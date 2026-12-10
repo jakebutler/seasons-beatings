@@ -2,12 +2,19 @@
 
 import { useQuery } from "convex/react";
 import Link from "next/link";
+import { useState } from "react";
 import { api } from "@/convex/_generated/api";
+import { PixelSprite } from "@/app/components/title/PixelSprite";
 import {
   evidenceFactSummary,
   evidencePlainEnglish,
   primitiveLabel,
 } from "@/src/ui/evidenceCopy";
+import {
+  MIKE_ID,
+  fightersManifest,
+  hugFrames,
+} from "@/src/ui/fightersManifest";
 import { shortRunId } from "@/src/ui/runId";
 import type { CampaignView } from "@/src/ui/types";
 
@@ -23,6 +30,24 @@ type Props = {
   sharePathPrefix?: "punch" | "replay";
 };
 
+/** The hug as a small print on the receipt: last hug frame, else Mike's hug. */
+function HugStamp() {
+  const frames = hugFrames();
+  const last = frames[frames.length - 1];
+  const mike = fightersManifest.fighters[MIKE_ID]?.poses.hug;
+  const art = last
+    ? { file: last.file, size: last.cell }
+    : mike
+      ? { file: mike.file, size: mike.cell }
+      : null;
+  if (!art) return null;
+  return (
+    <div className="receipt__stamp" aria-hidden>
+      <PixelSprite src={art.file} width={art.size} height={art.size} scale={1} />
+    </div>
+  );
+}
+
 export function Receipt({
   view,
   token,
@@ -32,6 +57,7 @@ export function Receipt({
   sharePathPrefix = "punch",
 }: Props) {
   const tally = useQuery(api.campaigns.reactionTally);
+  const [openRun, setOpenRun] = useState<string | null>(null);
   const observed = view.evidence.filter((e) => e.status === "observed").length;
   const hugEvent = view.feed.find((e) => e.kind === "hug.committed");
   const hugDamage =
@@ -62,113 +88,150 @@ export function Receipt({
   }
 
   return (
-    <section className="panel space-y-4 p-4" aria-label="Receipt">
-      <header>
-        <h2 className="font-display text-sm text-gold">
-          One punch, delivered as a hug.
-        </h2>
-        <p className="mt-2 text-sm text-snow/85">
-          <span data-testid="receipt-observed">
-            {observed} of 12 primitives observed.
-          </span>
-          {hugDamage === 0 ? (
-            <>
-              {" "}
-              Damage dealt by the final move: <strong>0</strong>.
-            </>
-          ) : null}
-        </p>
-      </header>
-
-      <ol className="space-y-2 text-sm">
-        {view.evidence.map((e) => (
-          <li
-            key={e.primitive}
-            className="grid gap-1 border-b border-steel/30 pb-2 sm:grid-cols-[9rem_1fr]"
-          >
-            <span className="text-cyan">
-              {e.primitive}. {primitiveLabel(e.primitive)}
-            </span>
-            <details className="min-w-0">
-              <summary
-                className={
-                  e.status === "observed"
-                    ? "cursor-pointer text-snow/90"
-                    : "cursor-pointer text-failure"
-                }
-              >
-                {evidencePlainEnglish(e.primitive, e.facts, e.status)}
-              </summary>
-              <p className="mt-1 font-mono text-[0.65rem] text-steel">
-                {evidenceFactSummary(e.facts)}
-              </p>
-            </details>
-            <span className="font-mono text-xs text-gold sm:col-start-2">
-              {e.runIds.length === 0
-                ? "—"
-                : e.runIds.map((id) => (
-                    <abbr
-                      key={id}
-                      title={id}
-                      className="mr-1 cursor-help no-underline"
-                    >
-                      {shortRunId(id)}
-                    </abbr>
-                  ))}
-            </span>
-          </li>
-        ))}
-      </ol>
-
-      {view.finale ? (
-        <div className="space-y-2">
-          <p>
-            Your coach&apos;s pep talk:{" "}
-            <strong className="text-gold">{view.finale.variant}</strong>
-          </p>
-          <p className="text-sm italic text-ivory/90">
-            “{view.finale.pepTalk}”
-          </p>
-          {!view.finale.reaction ? (
-            <div>
-              <p className="mb-2">Did you love the hug?</p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={pending}
-                  onClick={() => onReact("loved")}
-                >
-                  Aww
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={pending}
-                  onClick={() => onReact("humbug")}
-                >
-                  Bah humbug
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-success">
-              You said: {view.finale.reaction === "loved" ? "Aww" : "Bah humbug"}
+    <section className="receipt" aria-label="Receipt">
+      <div className="receipt__paper font-data">
+        <header className="receipt__head">
+          <HugStamp />
+          <div className="min-w-0">
+            <p className="receipt__kicker">North Pole Runtime · proof of delivery</p>
+            <h2 className="receipt__title font-display">
+              One punch, delivered as a hug.
+            </h2>
+            <p className="receipt__summary">
+              <span data-testid="receipt-observed">
+                {observed} of 12 primitives observed.
+              </span>
+              {hugDamage === 0 ? (
+                <>
+                  {" "}
+                  Damage dealt by the final move: <strong>0</strong>.
+                </>
+              ) : null}
             </p>
-          )}
-        </div>
-      ) : null}
+          </div>
+        </header>
 
-      {tally ? (
-        <p className="text-sm text-snow/80" aria-live="polite">
-          Players so far: warm {tally.warm.loved} of {tally.warm.total} loved
-          it, classic {tally.classic.loved} of {tally.classic.total}.
-        </p>
-      ) : (
-        <p className="text-sm text-steel">Loading tally…</p>
-      )}
+        <ol className="receipt__rows">
+          {view.evidence.map((e) => {
+            const ok = e.status === "observed";
+            return (
+              <li key={e.primitive} className="receipt__row">
+                <div className="receipt__line">
+                  <span className="receipt__num" aria-hidden>
+                    {String(e.primitive).padStart(2, "0")}
+                  </span>
+                  <span className="receipt__name">
+                    <span className="sr-only">{e.primitive}. </span>
+                    {primitiveLabel(e.primitive)}
+                  </span>
+                  <span className="receipt__leader" aria-hidden />
+                  <span
+                    className={`receipt__status ${ok ? "receipt__status--ok" : "receipt__status--missing"}`}
+                  >
+                    <span aria-hidden>{ok ? "✓ " : "✗ "}</span>
+                    {e.status}
+                  </span>
+                </div>
+                <details className="receipt__details">
+                  <summary>
+                    {evidencePlainEnglish(e.primitive, e.facts, e.status)}
+                  </summary>
+                  <p className="receipt__facts">
+                    {evidenceFactSummary(e.facts)}
+                  </p>
+                </details>
+                <div className="receipt__runs">
+                  <span className="receipt__runs-label">
+                    {e.runIds.length === 1 ? "run" : "runs"}
+                  </span>
+                  {e.runIds.length === 0 ? (
+                    <span>—</span>
+                  ) : (
+                    e.runIds.map((id) => {
+                      const key = `${e.primitive}:${id}`;
+                      const open = openRun === key;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          className="receipt__run"
+                          title={id}
+                          aria-expanded={open}
+                          aria-label={`Run ${id}`}
+                          onClick={() => setOpenRun(open ? null : key)}
+                        >
+                          {shortRunId(id)}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+                {e.runIds.some((id) => openRun === `${e.primitive}:${id}`) ? (
+                  <p className="receipt__run-full">
+                    {openRun?.slice(String(e.primitive).length + 1)}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
 
-      <div className="flex flex-wrap gap-2 pt-2">
+        {view.finale ? (
+          <div className="receipt__finale">
+            <p>
+              Your coach&apos;s pep talk:{" "}
+              <strong className="receipt__variant">{view.finale.variant}</strong>
+            </p>
+            <p className="receipt__pep">“{view.finale.pepTalk}”</p>
+            {!view.finale.reaction ? (
+              <div>
+                <p className="receipt__ask">Did you love the hug?</p>
+                <div className="receipt__buttons">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={pending}
+                    onClick={() => onReact("loved")}
+                  >
+                    Aww
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={pending}
+                    onClick={() => onReact("humbug")}
+                  >
+                    Bah humbug
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="receipt__said">
+                You said:{" "}
+                <strong>
+                  {view.finale.reaction === "loved" ? "Aww" : "Bah humbug"}
+                </strong>
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {tally ? (
+          <p className="receipt__tally" aria-live="polite">
+            Players so far: warm {tally.warm.loved} of {tally.warm.total} loved
+            it, classic {tally.classic.loved} of {tally.classic.total}.
+          </p>
+        ) : (
+          <p className="receipt__tally receipt__tally--loading">
+            Loading tally…
+          </p>
+        )}
+      </div>
+
+      <div className="receipt__actions">
+        <button type="button" className="btn btn-primary" onClick={onThrowAnother}>
+          Throw another
+        </button>
         <button type="button" className="btn btn-secondary" onClick={share}>
           Share this run
         </button>
@@ -178,9 +241,6 @@ export function Receipt({
         >
           Replay
         </Link>
-        <button type="button" className="btn btn-primary" onClick={onThrowAnother}>
-          Throw another
-        </button>
         <a
           href={GITHUB}
           className="btn btn-secondary"

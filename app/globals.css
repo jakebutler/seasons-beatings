@@ -86,6 +86,8 @@ body {
   font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.45;
+  /* The body face has one weight; never fake a bold out of pixel shapes. */
+  font-synthesis-weight: none;
   min-height: 100dvh;
 }
 
@@ -175,7 +177,7 @@ h3,
   color: var(--ivory);
   font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1.2;
   text-align: center;

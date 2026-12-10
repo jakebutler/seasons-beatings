@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Pixelify_Sans, Press_Start_2P } from "next/font/google";
+import { DotGothic16, IBM_Plex_Mono, Press_Start_2P } from "next/font/google";
 import { ConvexClientProvider } from "./components/ConvexClientProvider";
 import "./globals.css";
 
@@ -12,9 +12,11 @@ const display = Press_Start_2P({
 
 // All three families are under the SIL Open Font License 1.1 and are
 // self-hosted by next/font at build time (no runtime request to Google).
-const ui = Pixelify_Sans({
+// DotGothic16 ships one weight; globals.css turns off synthetic bold so the
+// pixel shapes are never smeared.
+const ui = DotGothic16({
   variable: "--font-ui",
-  weight: ["400", "500", "600", "700"],
+  weight: "400",
   subsets: ["latin"],
   display: "swap",
 });
