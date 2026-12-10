@@ -1,5 +1,6 @@
-import { PunchStarter } from "./components/PunchStarter";
+import { TitleScreen } from "./components/TitleScreen";
 
 export default function Home() {
-  return <PunchStarter />;
+  const featuredToken = process.env.FEATURED_REPLAY_TOKEN ?? null;
+  return <TitleScreen featuredToken={featuredToken} />;
 }
