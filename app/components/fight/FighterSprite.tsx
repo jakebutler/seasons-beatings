@@ -47,7 +47,6 @@ export function FighterSprite({
   }
 
   const size = entry.cell * Math.max(1, Math.round(scale));
-  // Front-facing fighters sit on the right of the ring and face Mike.
   // Opponents are drawn nearly frontal (ART_DIRECTION), so they are never mirrored:
   // flipping would swap asymmetric designs such as the twins' red and green heads.
   const mirror = false as boolean;
