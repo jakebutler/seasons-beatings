@@ -1,11 +1,13 @@
 /**
- * Headless player for M1a. Starts a punch, answers prompts through /api/input,
- * deliberately answers round 4 wrong once to exercise a replay, then exits.
+ * Headless player for M1b. Starts a punch, answers prompts, cancels / misses
+ * the round-5 alarm, picks express for round 10, then exits.
  *
  * Answers from what a player sees (control hint / coachTip), never from seed.
  *
  * Usage:
- *   pnpm exec tsx scripts/autoplay.ts [--base http://localhost:3000] [--timeout 180000]
+ *   pnpm exec tsx scripts/autoplay.ts [--base http://localhost:3000] [--timeout 300000]
+ *   pnpm exec tsx scripts/autoplay.ts --round10-choice standard
+ *   pnpm exec tsx scripts/autoplay.ts --miss-cancel false   # cancel in time on attempt 1
  */
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
@@ -25,6 +27,7 @@ type View = {
         hint?: string;
         enabledAt: number;
       }
+    | { type: "cancel"; landsAt: number }
     | { type: string };
   evidence: {
     primitive: number;
@@ -62,7 +65,10 @@ function choiceFromHint(
 
 async function main() {
   const base = arg("--base", "http://localhost:3000").replace(/\/$/, "");
-  const timeoutMs = Number(arg("--timeout", "180000"));
+  const timeoutMs = Number(arg("--timeout", "300000"));
+  const round10Choice = arg("--round10-choice", "express");
+  // Default: miss cancel once (attempt 1), then cancel in time on attempt 2.
+  const missCancelFirst = arg("--miss-cancel", "true") !== "false";
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
   if (!convexUrl) {
     throw new Error("NEXT_PUBLIC_CONVEX_URL is not set");
@@ -82,6 +88,7 @@ async function main() {
 
   const convex = new ConvexHttpClient(convexUrl);
   let wrongOnce = false;
+  let cancelledRound5 = false;
   const roundResults: Array<{
     round: number;
     status: string;
@@ -132,6 +139,43 @@ async function main() {
       process.exit(view.status === "completed" ? 0 : 2);
     }
 
+    if (view.control.type === "cancel") {
+      const control = view.control as { type: "cancel"; landsAt: number };
+      const shouldMiss =
+        missCancelFirst && view.attempt === 1 && !cancelledRound5;
+      if (shouldMiss) {
+        const wait = Math.max(0, control.landsAt - Date.now() + 1500);
+        console.log(
+          `round5 miss-cancel: waiting ${wait}ms past landsAt=${control.landsAt}`,
+        );
+        await sleep(Math.min(wait, 10_000));
+        continue;
+      }
+
+      // Cancel in time (attempt 2 after a miss, or attempt 1 when miss disabled).
+      // Brief delay so the parent's waitForEvent is registered (same idea as prompt enable).
+      await sleep(800);
+      const inputId = crypto.randomUUID();
+      const res = await fetch(`${base}/api/input`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          token,
+          inputId,
+          kind: "cancel",
+        }),
+      });
+      cancelledRound5 = true;
+      console.log(
+        `input kind=cancel attempt=${view.attempt} status=${res.status} landsAt=${control.landsAt}`,
+      );
+      if (!res.ok) {
+        console.log(await res.text());
+      }
+      await sleep(400);
+      continue;
+    }
+
     if (view.control.type === "prompt") {
       const control = view.control as {
         type: "prompt";
@@ -167,6 +211,10 @@ async function main() {
         }
       } else if (view.round === 4) {
         choice = tip ?? hinted ?? choice;
+      } else if (view.round === 10) {
+        const preferred = control.options.find((o) => o.id === round10Choice);
+        choice = preferred?.id ?? hinted ?? choice;
+        console.log(`round10 choice=${choice}`);
       } else if (hinted) {
         choice = hinted;
       }

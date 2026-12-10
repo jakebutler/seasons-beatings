@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M1b (job ledger + rounds 5, 6, 9, 10)
+
+| Decision | Why |
+|---|---|
+| `waitForRound` chunks like `prompt` (default 10s × 3 = 30s) and reads `closeRound` after every chunk | Same "events wake, ledger decides" race as prompts; a single 30s wait would stall a whole attempt on an early wake miss |
+| Round completion is keyed `round-complete:${roundKey}` on `runtimeEvents`; the finishing `jobId` is stored in the event data | Exactly one caller (and its retries) get `roundComplete: true`; other jobs in the same round get false |
+| Twin concurrency key is a server-assigned `concurrencyKey` on the event (`${campaignId}:${lane}`), not a CEL concat | Avoid relying on CEL string concatenation; matches the priority pattern of server-owned fields |
+| Clone 3 always fails once (not `failingClone(seed)`) | WORKFLOW_MATRIX / task specify clone 3; seed helper stays for later if we want variety |
+| `queue.entry.requested` carries server-assigned `priority` and `role`; `priority.run` is `event.data.express == true ? 100 : 0` (S7 spike form). The numeric `priority` field remains for the UI/receipt. | Browser never supplies priority; a bare `event.data.priority` expression did not reorder on the first Dev Server run |
+| Autoplay misses cancel on attempt 1 then cancels on attempt 2 (same campaign) | One run covers both TEST_PLAN cases: damage applied once + cancelled run with no damage |
+| When land loses the Convex race it still `finishJob`s as `cancelled` | If cancelOn is late and the child completes after a skipped land, the join would otherwise hang |
+| `rulesVersion` bumped to `m1b` | Distinguishes M1b campaigns from M1a |
+| ROUNDS order is 1–6, 9, 10 | Task requirement so 7, 8, 11, 12 slot in later without renumbering evidence primitives |
+| Free-plan note: Dev Server does not enforce the account-wide 5 concurrent steps; rounds 6/9/10 may serialize more under Cloud | Recorded so Cloud verification is not surprised |
+| M1b Dev Server autoplay (r4 wrong once + r5 miss-then-cancel + express): ~47s; all eight evidence rows observed; express jumped after priority expression matched S7; ~20 distinct function run ids per campaign; Convex execution-log rows ≈34 (miss-cancel) / ≈33 (timely cancel). Full Inngest step executions (waits/sleeps/sendEvent included) were not exported from the Dev Server API in this pass | Remeasure step-level Inngest executions at the M1 gate; Cloud may serialize concurrency differently under the free-plan 5-step cap |
+
 ## 2026-12-10: M1a (rounds 1–4) implementer choices
 
 | Decision | Why |

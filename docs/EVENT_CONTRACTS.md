@@ -32,11 +32,11 @@ export const promptAnswered = eventType("game/prompt.answered", {
 | `round.resolved` | `roundKey` | the child that completes a round | parent waits, rounds 5 to 11 |
 | `windup.requested` | `windupId` | parent | `snooze-haymaker` (trigger) |
 | `windup.cancelled` | `windupId` | `/api/input`, or the parent on a mercy pass | `snooze-haymaker` (`cancelOn`) |
-| `twin.punch.requested` | `roundKey`, `jobId`, `lane` | parent | `twin-punch` (trigger) |
+| `twin.punch.requested` | `roundKey`, `jobId`, `lane`, `concurrencyKey` (`${campaignId}:${lane}`, server-assigned) | parent | `twin-punch` (trigger) |
 | `jab.thrown` | `roundKey`, `jobId` | `/api/input` | `throttled-jab` (trigger) |
 | `charge.requested` | `roundKey`, `count` | `/api/input` | `release-charge` (trigger, debounced) |
 | `clone.requested` | `roundKey`, `jobId`, `cloneNo` | parent | `clone-punch` (trigger) |
-| `queue.entry.requested` | `roundKey`, `jobId`, `express` | parent | `ring-entrance` (trigger) |
+| `queue.entry.requested` | `roundKey`, `jobId`, `express`, `priority` (server-assigned number), `role` (`blocker` \| `courtier` \| `mike`) | parent | `ring-entrance` (trigger) |
 | `combo.punch` | `roundKey`, `inputId` | `/api/input` | `wrap-combo` (trigger, batched) |
 | `finale.reacted` | `loved` | `/api/input` | `score-reaction` waits |
 | `inngest/function.cancelled` | `function_id` (app-prefixed, e.g. `seasons-beatings-snooze-haymaker`), `run_id`, and the original trigger under `event` / `events` (M0 S3) | Inngest | `on-haymaker-cancelled` (trigger, `if` on the app-prefixed function id) |

@@ -12,6 +12,10 @@ import {
   round2Observed,
   round3Observed,
   round4Observed,
+  round5Observed,
+  round6Observed,
+  round9Observed,
+  round10Observed,
   someCrossLaneOverlap,
 } from "@/src/domain";
 
@@ -97,6 +101,72 @@ describe("evidence checks", () => {
     ).toBe(true);
     expect(
       oneWritePerBatch({ eventCount: 5, writeCount: 2, expectedSize: 5 }),
+    ).toBe(false);
+  });
+
+  it("judges round 5–6–9–10 observed facts", () => {
+    expect(
+      round5Observed({
+        cancelledRunId: "run-c",
+        damageFromCancelled: 0,
+        damageApplied: 1,
+        clearedByCancel: true,
+      }),
+    ).toBe(true);
+    expect(
+      round5Observed({
+        cancelledRunId: "run-c",
+        damageFromCancelled: 0,
+        damageApplied: 0,
+        clearedByCancel: false,
+      }),
+    ).toBe(false);
+
+    expect(
+      round6Observed({
+        jobCount: 6,
+        noOverlapWithinLane: true,
+        someCrossLaneOverlap: true,
+      }),
+    ).toBe(true);
+    expect(
+      round6Observed({
+        jobCount: 6,
+        noOverlapWithinLane: true,
+        someCrossLaneOverlap: false,
+      }),
+    ).toBe(false);
+
+    expect(
+      round9Observed({
+        runIds: ["a", "b", "c", "d"],
+        jobsWithSecondAttempt: 1,
+        uniqueResults: 4,
+      }),
+    ).toBe(true);
+    expect(
+      round9Observed({
+        runIds: ["a", "b", "c", "d"],
+        jobsWithSecondAttempt: 0,
+        uniqueResults: 4,
+      }),
+    ).toBe(false);
+
+    expect(
+      round10Observed({
+        startOrder: ["b", "c1", "c2", "c3", "m"],
+        expressChosen: true,
+        expressJumped: true,
+        jobCount: 5,
+      }),
+    ).toBe(true);
+    expect(
+      round10Observed({
+        startOrder: ["b", "c1"],
+        expressChosen: false,
+        expressJumped: false,
+        jobCount: 2,
+      }),
     ).toBe(false);
   });
 
