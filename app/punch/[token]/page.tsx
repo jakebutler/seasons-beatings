@@ -9,7 +9,7 @@ export default function PunchPage() {
     <Suspense
       fallback={
         <main className="flex flex-1 items-center justify-center p-8">
-          <p className="text-steel">Loading the punch…</p>
+          <p className="text-dim">Loading the punch…</p>
         </main>
       }
     >

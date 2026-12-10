@@ -88,6 +88,9 @@ body {
   line-height: 1.45;
   /* The body face has one weight; never fake a bold out of pixel shapes. */
   font-synthesis-weight: none;
+  /* Jersey 20 is small for its size; scale every face to one x-height so
+     Tailwind's text sizes mean the same thing in all three families. */
+  font-size-adjust: 0.52;
   min-height: 100dvh;
 }
 
