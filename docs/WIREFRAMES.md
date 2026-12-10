@@ -21,7 +21,7 @@ TITLE
 
   at capacity:  The North Pole is at capacity.  [ Watch a real run ]
 
-FIGHT   desktop: arena 60% | runtime 40%.   mobile: arena on top, runtime in a drawer.
+FIGHT   desktop: arena ~60% | runtime ~40% (lg+).   mobile (< lg ≈1024px): arena on top, runtime in a drawer below (M2a; originally ~768).
   +----------------------------------------+---------------------------------+
   | Mike spirit [=====]   Round 7 of 12    | [1][2][3][4][5][6][7][8]...[12] |
   |                Turbo Dasher [====  ]   |  doors: cleared / current / shut|

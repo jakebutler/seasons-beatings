@@ -80,7 +80,7 @@ Abuse here means spending the execution quota, so limits sit on campaign creatio
 
 | Limit | Default | Where |
 |---|---|---|
-| Campaign starts per IP | 3 per hour | `/api/punch`, counter keyed by hashed IP |
+| Campaign starts per IP | 3 per hour in production; 1000/hour in development (`NODE_ENV=development` or `INNGEST_DEV=1`); override with `PER_IP_CAMPAIGN_LIMIT` | `/api/punch`, counter keyed by `sha256(secret:ip)` |
 | Campaign starts per day, all users | `DAILY_CAMPAIGN_CAP`, default 40 | `/api/punch` |
 | Inputs per window | The round's cap (6 jabs, 12 charges, 5 combo punches) | `inputs.accept` |
 | Inputs per campaign | 100 | `inputs.accept` |
@@ -143,7 +143,7 @@ tests/
 | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` | Vercel | From the Inngest Cloud environment |
 | `INNGEST_DEV=1` | `.env.local` | SDK v4 defaults to cloud mode |
 | `SERVICE_SECRET` | Vercel, Convex, `.env.local` | Same value in each |
-| `DAILY_CAMPAIGN_CAP`, `FEATURED_REPLAY_TOKEN` | Vercel | |
+| `DAILY_CAMPAIGN_CAP`, `FEATURED_REPLAY_TOKEN`, `PER_IP_CAMPAIGN_LIMIT` | Vercel (and `.env.local` for local overrides) | Featured token is read on the server and passed into the title / status screens |
 
 Secrets never go in the repo, in chat or in event payloads.
 

@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M2a (limits + screens)
+
+| Decision | Why |
+|---|---|
+| Per-IP limit defaults to **1000**/hour when `NODE_ENV=development` or `INNGEST_DEV=1`; production default remains **3**. Override with `PER_IP_CAMPAIGN_LIMIT` | `verify:campaign` and repeated local autoplay share one IP; a hard 3/hour would break the M1 gate scripts during M2 UI work |
+| IP is hashed with `sha256(secret:ip)` before writing `limits` keys (`ip:<hash>`); daily key is `daily:YYYY-MM-DD` UTC day floor | TECHNICAL_DESIGN: never store raw IPs; fixed windows on the `limits` table |
+| `limits.consumeStart` checks both caps then bumps both, or rejects without bumping either | Avoid burning daily budget when the IP is already rate-limited, and vice versa |
+| Capacity / rate UI lives on the title screen after a 429; featured replay links to `/punch/<FEATURED_REPLAY_TOKEN>` (replay route is M2 later) | WIREFRAMES capacity copy; existing completed-campaign view is already read-only on that path |
+| Browser autoplay is happy-path (correct answers, timely cancel, full mash, express, loved); headless `scripts/autoplay.ts` still exercises deliberate failures | Showcase for judges vs verification coverage |
+| Feed ordered **newest first**, capped at 40 in the panel (full view still returns 200) | WIREFRAMES consistency; long mashes must not flood the panel |
+| Hug `commitHug` records `damage: 0` on the `hug.committed` event; receipt shows "Damage dealt by the final move: 0" only when that fact is present | Honesty rule — never invent a zero |
+| `campaigns.reactionTally` scans completed campaigns with variant+reaction; returns aggregate counts only | Hackathon scale; no tokens/seeds/run ids in the public query |
+| Display font: Press Start 2P; body: Source Sans 3; palette as CSS variables from ART_DIRECTION | Pixel arcade headings without art assets |
+| Mobile runtime is a drawer below the arena (`lg` breakpoint ~1024); WIREFRAMES said ~768 — drawer still stacks under the fight column | Tailwind `lg` matched the two-column fight layout cleanly; document the deviation |
+| Input caps (6/12/5 and 100/campaign) already enforced in `inputs.accept`; mash control surfaces accepted/cap/closesAt from `view.control` | No duplicate client-side caps |
+
 ## 2026-12-10: M1 gate in production
 
 | Fact or decision | Detail |
