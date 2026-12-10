@@ -129,6 +129,34 @@ h3,
   animation: queue-slide 400ms ease-out;
 }
 
+.hug-moment.hug-active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+.snow-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 10% 20%, rgba(220, 234, 242, 0.85) 50%, transparent 51%),
+    radial-gradient(2px 2px at 30% 60%, rgba(220, 234, 242, 0.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 55% 25%, rgba(245, 230, 203, 0.8) 50%, transparent 51%),
+    radial-gradient(2px 2px at 75% 70%, rgba(220, 234, 242, 0.75) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 40%, rgba(220, 234, 242, 0.65) 50%, transparent 51%);
+  background-size: 100% 100%;
+  animation: snow-fall 4.5s linear infinite;
+  opacity: 0.85;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translateY(-8%);
+  }
+  to {
+    transform: translateY(8%);
+  }
+}
+
 @keyframes punch-impact {
   0% {
     transform: translateX(0);
@@ -168,9 +196,14 @@ h3,
   .fighter-box[data-pose="hit"],
   .fighter-box[data-pose="attack"],
   .fighter-box[data-pose="windup"],
-  .queue-slide {
+  .queue-slide,
+  .snow-layer {
     animation: none !important;
     transition: none !important;
+  }
+
+  .snow-layer {
+    opacity: 0.35;
   }
 }
 

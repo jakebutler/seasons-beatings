@@ -7,12 +7,14 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
 import { ControlArea } from "@/app/components/fight/ControlArea";
+import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
@@ -53,6 +55,9 @@ export function PunchView({ featuredToken }: Props) {
     null,
   );
   const [runtimeOpen, setRuntimeOpen] = useState(false);
+  const controlRef = useRef<HTMLDivElement>(null);
+  const liveRef = useRef<HTMLDivElement>(null);
+  const prevRoundRef = useRef<number | null>(null);
 
   const connectionLost = useSyncExternalStore(
     subscribeOnline,
@@ -78,6 +83,34 @@ export function PunchView({ featuredToken }: Props) {
 
   const autoplayOn = view?.mode === "autoplay" && view.status === "active";
   useAutoplay(Boolean(autoplayOn), view ?? null, submit);
+
+  // Focus + polite announcement on round change (not every feed line).
+  useEffect(() => {
+    if (!view || view.status !== "active") return;
+    if (prevRoundRef.current === view.round) return;
+    const prev = prevRoundRef.current;
+    prevRoundRef.current = view.round;
+    if (prev == null) return;
+    controlRef.current?.focus({ preventScroll: true });
+    if (liveRef.current) {
+      liveRef.current.textContent = `Round ${view.round} of 12 — ${view.opponent.name}`;
+    }
+  }, [view]);
+
+  useEffect(() => {
+    if (!view) return;
+    const cleared = view.feed.some(
+      (e) =>
+        e.round === view.round &&
+        (e.kind === "evidence.written" || e.kind === "round.cleared"),
+    );
+    if (cleared && liveRef.current) {
+      const row = view.evidence.find((e) => e.primitive === view.round);
+      if (row) {
+        liveRef.current.textContent = `Round ${view.round} ${row.status}`;
+      }
+    }
+  }, [view]);
 
   const markAnticipate = useCallback(() => {
     setAnticipateAfterSeq(maxSeq);
@@ -174,6 +207,8 @@ export function PunchView({ featuredToken }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 p-3 md:p-4">
+      <div ref={liveRef} className="sr-only" aria-live="polite" aria-atomic="true" />
+
       {connectionLost ? (
         <div
           className="rounded border border-failure/60 bg-failure/10 px-3 py-2 text-sm text-failure"
@@ -208,17 +243,26 @@ export function PunchView({ featuredToken }: Props) {
       <div className="grid flex-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-h-0 flex-col gap-3">
           <Arena view={view} anticipation={anticipation} />
+          {!hugDone ? <RoundPresentation view={view} hugMoment={false} /> : null}
 
           {hugDone ? (
-            <Receipt
-              view={view}
-              token={token}
-              pending={pending}
-              onReact={onReact}
-              onThrowAnother={() => void throwAnother()}
-            />
+            <>
+              <RoundPresentation view={view} hugMoment />
+              <Receipt
+                view={view}
+                token={token}
+                pending={pending}
+                onReact={onReact}
+                onThrowAnother={() => void throwAnother()}
+              />
+            </>
           ) : (
-            <div className="panel p-4">
+            <div
+              className="panel p-4"
+              ref={controlRef}
+              tabIndex={-1}
+              aria-label="Controls"
+            >
               <ControlArea
                 control={view.control}
                 pending={pending}
@@ -242,12 +286,13 @@ export function PunchView({ featuredToken }: Props) {
           type="button"
           className="btn btn-secondary w-full"
           aria-expanded={runtimeOpen}
+          aria-controls="runtime-drawer"
           onClick={() => setRuntimeOpen((o) => !o)}
         >
           {runtimeOpen ? "Hide runtime panel" : "Show runtime panel"}
         </button>
         {runtimeOpen ? (
-          <div className="mt-2 max-h-[55dvh] overflow-y-auto">
+          <div id="runtime-drawer" className="mt-2 max-h-[55dvh] overflow-y-auto">
             <RuntimePanel view={view} />
           </div>
         ) : null}
