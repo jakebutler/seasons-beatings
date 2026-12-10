@@ -19,8 +19,12 @@ next-env.d.ts
 .vercel/
 .DS_Store
 *.log
+.pnpm-debug.log*
 
 # tests
 coverage/
 playwright-report/
 test-results/
+
+# convex
+.convex/
