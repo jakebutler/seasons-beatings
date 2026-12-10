@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-09: M0 foundation scaffold
+
+| Decision | Why | Replaces |
+|---|---|---|
+| Pin `typescript` 5.9.3 instead of the design's 7.0.2 | `typescript-eslint` (via `eslint-config-next`) hard-fails on TS 7.0; peer range is `<6.1.0`. `noEmit` stays on, which is what the course needed for scoring middleware types. | typescript 7.0.2 |
+| Pin `eslint` 9.39.2 instead of the scaffold's 10.x | `eslint-config-next` plugins still peer on eslint 9 | eslint 10 from create-next-app |
+| Add `@edge-runtime/vm` 5.0.0 | Required peer for Vitest `environment: "edge-runtime"` with `convex-test` | — |
+| Skip `@playwright/test` in M0 | Disk nearly full; owner brief excluded Playwright for this milestone | IMPLEMENTATION_PLAN task 2 listing |
+| Idempotency keys live in `campaigns.roundState.recordedKeys` | Keeps the documented schema shape; avoids a new column for M0 | A dedicated `appliedKeys` field |
+| `store.ts` is documented server-only without the `server-only` package | Avoid an extra install on a nearly-full disk; only Inngest/API import it | `import "server-only"` |
+
 ## Open, to be settled in M0
 
 The spikes S1 to S10 in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), plus:

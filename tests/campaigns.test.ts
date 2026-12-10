@@ -1,0 +1,98 @@
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { api } from "../convex/_generated/api";
+import schema from "../convex/schema";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+
+const SECRET = "test-service-secret";
+
+describe("campaigns service mutations", () => {
+  beforeEach(() => {
+    process.env.SERVICE_SECRET = SECRET;
+  });
+
+  afterEach(() => {
+    delete process.env.SERVICE_SECRET;
+  });
+
+  it("recordStep is idempotent for the same key", async () => {
+    const t = convexTest(schema, modules);
+
+    const { campaignId } = await t.mutation(api.campaigns.create, {
+      token: "token-idempotent-aaaaaaaaaaaaaaaaaaaaaaaa",
+      mode: "play",
+      seed: "seed-1",
+    });
+
+    const meta = {
+      fn: "holiday-punch",
+      runId: "run-1",
+      step: "start",
+      attempt: 1,
+    };
+
+    const first = await t.mutation(api.campaigns.recordStep, {
+      secret: SECRET,
+      campaignId,
+      key: "start",
+      kind: "step.completed",
+      meta,
+      data: { message: "once" },
+    });
+    expect(first.applied).toBe(true);
+    expect(first.seq).toBe(1);
+
+    const second = await t.mutation(api.campaigns.recordStep, {
+      secret: SECRET,
+      campaignId,
+      key: "start",
+      kind: "step.completed",
+      meta,
+      data: { message: "twice" },
+    });
+    expect(second.applied).toBe(false);
+    expect(second.seq).toBe(1);
+
+    const view = await t.query(api.campaigns.view, {
+      token: "token-idempotent-aaaaaaaaaaaaaaaaaaaaaaaa",
+    });
+    expect(view).not.toBeNull();
+    expect(view!.feed).toHaveLength(1);
+    expect(view!.feed[0]?.step).toBe("start");
+    expect(view!.round).toBe(1);
+  });
+
+  it("recordStep rejects a wrong secret", async () => {
+    const t = convexTest(schema, modules);
+
+    const { campaignId } = await t.mutation(api.campaigns.create, {
+      token: "token-secret-bbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      mode: "play",
+      seed: "seed-2",
+    });
+
+    await expect(
+      t.mutation(api.campaigns.recordStep, {
+        secret: "wrong-secret",
+        campaignId,
+        key: "start",
+        kind: "step.completed",
+        meta: {
+          fn: "holiday-punch",
+          runId: "run-2",
+          step: "start",
+          attempt: 1,
+        },
+      }),
+    ).rejects.toThrow(/Unauthorized/);
+  });
+
+  it("view returns null for an unknown token", async () => {
+    const t = convexTest(schema, modules);
+    const view = await t.query(api.campaigns.view, {
+      token: "unknown-token-cccccccccccccccccccccccccccc",
+    });
+    expect(view).toBeNull();
+  });
+});
