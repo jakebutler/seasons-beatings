@@ -95,11 +95,15 @@ export const commitHug = mutation({
     const existing = await findKeyedEvent(ctx, args.campaignId, key);
     if (existing) {
       const campaign = await ctx.db.get(args.campaignId);
+      const data = existing.data as
+        | { huggedAt?: number; damage?: number }
+        | undefined;
       return {
         applied: false as const,
         seq: existing.seq,
         mercyPasses: campaign?.mercyPasses ?? 0,
-        huggedAt: (existing.data as { huggedAt?: number } | undefined)?.huggedAt,
+        huggedAt: data?.huggedAt,
+        damage: data?.damage ?? 0,
       };
     }
 
@@ -132,7 +136,12 @@ export const commitHug = mutation({
       source: "inngest",
       kind: "hug.committed",
       meta: args.meta as StepMeta,
-      data: { huggedAt, mercyPasses: guard.campaign.mercyPasses },
+      data: {
+        huggedAt,
+        mercyPasses: guard.campaign.mercyPasses,
+        /** Honest receipt line: the hug dealt no damage. */
+        damage: 0,
+      },
       key,
     });
 
@@ -141,6 +150,7 @@ export const commitHug = mutation({
       seq,
       mercyPasses: guard.campaign.mercyPasses,
       huggedAt,
+      damage: 0 as const,
     };
   },
 });

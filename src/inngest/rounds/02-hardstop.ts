@@ -6,6 +6,7 @@ import {
 import { checkNaughtyListKey } from "../../domain/executionKeys";
 import { ILLEGAL_MOVES, type Round2State } from "../../domain/roundState";
 import { inngest } from "../client";
+import { illegalMoveConfig } from "../config";
 import { invokeIllegalMove } from "../events";
 import type { RoundModule, RoundOutcome } from "../patterns";
 import { prompt } from "../patterns";
@@ -20,10 +21,10 @@ type IllegalMoveData = {
 
 export const throwIllegalMove = inngest.createFunction(
   {
-    id: "throw-illegal-move",
+    id: illegalMoveConfig.id,
     // Invoked only; retries configured so evidence can show NonRetriableError
     // stopped after one attempt despite three retries.
-    retries: 3,
+    retries: illegalMoveConfig.retries,
     triggers: [invokeIllegalMove],
     onFailure: async ({ event, step, runId }) => {
       const original = event.data.event?.data as IllegalMoveData | undefined;
