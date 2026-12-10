@@ -3,6 +3,7 @@ import {
   round2Observed,
   type Round2Facts,
 } from "../../domain/evidence";
+import { checkNaughtyListKey } from "../../domain/executionKeys";
 import { ILLEGAL_MOVES, type Round2State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { invokeIllegalMove } from "../events";
@@ -47,6 +48,7 @@ export const throwIllegalMove = inngest.createFunction(
             runId: failedRunId,
             step: "record-dq",
             attempt: 1,
+            roundAttempt: original.attempt,
           },
           data: {
             choice: original.choice,
@@ -60,8 +62,24 @@ export const throwIllegalMove = inngest.createFunction(
   },
   async ({ event, step, runId, attempt }) => {
     const data = event.data;
-    await step.run("check-naughty-list", () =>
-      store.patchRoundState({
+    const execKey = checkNaughtyListKey(
+      data.campaignId,
+      data.round,
+      data.attempt,
+    );
+    await step.run("check-naughty-list", async () => {
+      const exec = await store.recordExecution({
+        campaignId: data.campaignId,
+        key: execKey,
+        meta: {
+          fn: "throw-illegal-move",
+          runId,
+          step: "check-naughty-list",
+          attempt: attempt + 1,
+          roundAttempt: data.attempt,
+        },
+      });
+      await store.patchRoundState({
         campaignId: data.campaignId,
         key: `r${data.round}-a${data.attempt}-naughty`,
         expectedRound: data.round,
@@ -77,11 +95,12 @@ export const throwIllegalMove = inngest.createFunction(
           fn: "throw-illegal-move",
           runId,
           step: "check-naughty-list",
-          attempt: attempt + 1,
+          attempt: exec.attempt,
+          roundAttempt: data.attempt,
         },
-        data: { choice: data.choice },
-      }),
-    );
+        data: { choice: data.choice, executionAttempt: exec.attempt },
+      });
+    });
     throw new NonRetriableError(
       `Illegal move on the naughty list: ${data.choice}`,
     );
@@ -133,30 +152,37 @@ export const round2Hardstop: RoundModule = {
     // Give onFailure a moment to land, then read ledger.
     await ctx.step.sleep(`${prefix}-settle-dq`, "2s");
 
-    const snap = await ctx.step.run(`${prefix}-read-dq`, () =>
-      store.getCampaign({ campaignId: ctx.campaignId }),
-    );
-    const state = (snap?.roundState ?? {}) as Round2State;
-    const childRunId = state.childRunId;
-    const onFailureRan = state.onFailureRecorded === true;
+    await ctx.step.run(`${prefix}-evidence`, async () => {
+      const snap = await store.getCampaign({ campaignId: ctx.campaignId });
+      const state = (snap?.roundState ?? {}) as Round2State;
+      const childRunId = state.childRunId;
+      const onFailureRan = state.onFailureRecorded === true;
+      const childExec = await store.summarizeExecutions({
+        campaignId: ctx.campaignId,
+        key: checkNaughtyListKey(ctx.campaignId, 2, attempt),
+      });
 
-    const facts: Round2Facts = {
-      childAttempts: 1,
-      onFailureRan,
-      childRunId,
-    };
+      const facts: Round2Facts = {
+        childAttempts: childExec.count,
+        onFailureRan,
+        childRunId,
+      };
 
-    await ctx.step.run(`${prefix}-evidence`, () =>
-      store.writeEvidence({
+      await store.writeEvidence({
         campaignId: ctx.campaignId,
         primitive: 2,
         status:
           caught && round2Observed(facts) ? "observed" : "missing",
-        facts: { ...facts, caught, choice: answer.choice },
+        facts: {
+          ...facts,
+          caught,
+          choice: answer.choice,
+          childAts: childExec.ats,
+        },
         runIds: [ctx.runId, ...(childRunId ? [childRunId] : [])],
-        meta: ctx.meta(`${prefix}-evidence`, attempt),
-      }),
-    );
+        meta: ctx.meta(`${prefix}-evidence`, attempt, 1),
+      });
+    });
 
     return caught ? "cleared" : "retry";
   },

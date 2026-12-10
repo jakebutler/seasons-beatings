@@ -135,6 +135,8 @@ export function round3Observed(facts: Round3Facts): boolean {
 export type Round4Facts = {
   promptId: string;
   timedOut: boolean;
+  /** How the wait resolved: matching event vs ledger read after timeout. */
+  wokeBy?: "event" | "ledger";
   matchedEventId?: string;
   waitDurationMs?: number;
   correct?: boolean;
@@ -142,10 +144,17 @@ export type Round4Facts = {
 
 export function round4Observed(facts: Round4Facts): boolean {
   if (facts.timedOut) return false;
-  return (
-    facts.promptId.length > 0 &&
-    typeof facts.matchedEventId === "string" &&
-    facts.matchedEventId.length > 0 &&
-    facts.correct === true
-  );
+  if (facts.correct !== true) return false;
+  if (!facts.promptId || facts.promptId.length === 0) return false;
+  if (facts.wokeBy === "event") {
+    return (
+      typeof facts.matchedEventId === "string" &&
+      facts.matchedEventId.length > 0
+    );
+  }
+  if (facts.wokeBy === "ledger") {
+    // Ledger recovery: answer found after timeout; no matched event id.
+    return true;
+  }
+  return false;
 }

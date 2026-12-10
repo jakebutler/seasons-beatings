@@ -17,7 +17,15 @@ export type RoundCtx = {
   campaignId: string;
   runId: string;
   step: GetStepTools<typeof inngest>;
-  meta: (stepName: string, attempt: number) => StepMeta;
+  /**
+   * Build StepMeta. `roundAttempt` is the round replay (1–3).
+   * `executionAttempt` is the step-body attempt (from the execution log or SDK).
+   */
+  meta: (
+    stepName: string,
+    roundAttempt: number,
+    executionAttempt?: number,
+  ) => StepMeta;
 };
 
 export type RoundModule = {
@@ -36,8 +44,24 @@ export function promptIdleChunks(): number {
 }
 
 /**
+ * Test-only: skip round-1 scripted fault so follow-through runs once and
+ * evidence becomes "missing". Documented in DECISIONS.md; leave unset in play.
+ */
+export function round1FaultDisabled(): boolean {
+  return process.env.DISABLE_ROUND1_FAULT === "1";
+}
+
+export type PromptAnswer = {
+  choice: string;
+  inputId: string;
+  eventId: string;
+  at: number;
+  wokeBy: "event" | "ledger";
+};
+
+/**
  * Open a prompt, wait in 10s chunks, read the ledger after every chunk.
- * Returns the answer or null on idle timeout.
+ * Returns the answer (with wokeBy) or null on idle timeout.
  */
 export async function prompt(
   ctx: RoundCtx,
@@ -48,12 +72,7 @@ export async function prompt(
     hint?: string;
     baseState: unknown;
   },
-): Promise<{
-  choice: string;
-  inputId: string;
-  eventId: string;
-  at: number;
-} | null> {
+): Promise<PromptAnswer | null> {
   const { step, campaignId } = ctx;
   const id = promptIdFor(campaignId, args.round, args.attempt);
   const prefix = `r${args.round}-a${args.attempt}`;
@@ -67,13 +86,13 @@ export async function prompt(
       options: args.options,
       hint: args.hint,
       baseState: args.baseState,
-      meta: ctx.meta(`${prefix}-open-prompt`, args.attempt),
+      meta: ctx.meta(`${prefix}-open-prompt`, args.attempt, 1),
     }),
   );
 
   const chunks = promptIdleChunks();
   for (let chunk = 0; chunk < chunks; chunk++) {
-    await step.waitForEvent(`${prefix}-wait-${chunk}`, {
+    const matched = await step.waitForEvent(`${prefix}-wait-${chunk}`, {
       event: promptAnswered,
       if: `async.data.promptId == "${id}"`,
       timeout: "10s",
@@ -82,11 +101,20 @@ export async function prompt(
       store.readAnswer({ campaignId, promptId: id }),
     );
     if (read.answer) {
+      const wokeBy: "event" | "ledger" = matched != null ? "event" : "ledger";
+      const matchedId =
+        matched != null &&
+        typeof matched === "object" &&
+        "id" in matched &&
+        typeof (matched as { id?: unknown }).id === "string"
+          ? (matched as { id: string }).id
+          : read.answer.eventId;
       return {
         choice: read.answer.choice,
         inputId: read.answer.inputId,
-        eventId: read.answer.eventId,
+        eventId: wokeBy === "event" ? matchedId : read.answer.eventId,
         at: read.answer.at,
+        wokeBy,
       };
     }
   }
@@ -95,6 +123,7 @@ export async function prompt(
 
 /**
  * Run a step that may throw RetryAfterError once, decided by tripFault.
+ * Records each body execution in the append-only log before the fault check.
  * The step body after the fault check must be idempotent.
  */
 export async function withFault(
@@ -103,23 +132,35 @@ export async function withFault(
     round: number;
     attempt: number;
     stepId: string;
+    executionKey: string;
     faultKey: string;
     message: string;
-    run: () => Promise<unknown>;
+    run: (exec: { count: number; at: number; attempt: number }) => Promise<unknown>;
   },
 ): Promise<unknown> {
   return ctx.step.run(args.stepId, async () => {
-    const decision = await store.tripFault({
+    const exec = await store.recordExecution({
       campaignId: ctx.campaignId,
-      faultKey: args.faultKey,
-      expectedRound: args.round,
-      expectedAttempt: args.attempt,
-      meta: ctx.meta(args.stepId, args.attempt),
+      key: args.executionKey,
+      meta: ctx.meta(args.stepId, args.attempt, 1),
     });
-    if (decision.trip) {
-      throw new RetryAfterError(args.message, 1000);
+    const meta = ctx.meta(args.stepId, args.attempt, exec.attempt);
+
+    const skipFault =
+      args.round === 1 && round1FaultDisabled();
+    if (!skipFault) {
+      const decision = await store.tripFault({
+        campaignId: ctx.campaignId,
+        faultKey: args.faultKey,
+        expectedRound: args.round,
+        expectedAttempt: args.attempt,
+        meta,
+      });
+      if (decision.trip) {
+        throw new RetryAfterError(args.message, 1000);
+      }
     }
-    return args.run();
+    return args.run(exec);
   });
 }
 
@@ -137,7 +178,7 @@ export async function playRound(
         round: round.n,
         attempt,
         roundState: {},
-        meta: ctx.meta(`r${round.n}-a${attempt}-begin`, attempt),
+        meta: ctx.meta(`r${round.n}-a${attempt}-begin`, attempt, 1),
       }),
     );
 
@@ -154,7 +195,7 @@ export async function playRound(
         store.abandonCampaign({
           campaignId: ctx.campaignId,
           reason: "idle",
-          meta: ctx.meta(`r${round.n}-a${attempt}-abandon`, attempt),
+          meta: ctx.meta(`r${round.n}-a${attempt}-abandon`, attempt, 1),
         }),
       );
       return "abandoned";

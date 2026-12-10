@@ -3,6 +3,10 @@ import {
   round3Observed,
   type Round3Facts,
 } from "../../domain/evidence";
+import {
+  consultPlaybookKey,
+  parentInvokeKey,
+} from "../../domain/executionKeys";
 import type { CoachTip, Round3State } from "../../domain/roundState";
 import { coachTip } from "../../domain/seed";
 import { inngest } from "../client";
@@ -25,20 +29,35 @@ export const coachCorner = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const data = event.data;
+    const execKey = consultPlaybookKey(data.campaignId, data.attempt);
     // Fail twice via tripFault (RetryAfterError retries the step in place;
     // function-level `attempt` does not bump — same pattern as round 1).
     const tip = await step.run("consult-playbook", async () => {
-      const fail1 = await store.tripFault({
+      const exec = await store.recordExecution({
         campaignId: data.campaignId,
-        faultKey: `${data.campaignId}:r3:a${data.attempt}:fail1`,
-        expectedRound: data.round,
-        expectedAttempt: data.attempt,
+        key: execKey,
         meta: {
           fn: "coach-corner",
           runId,
           step: "consult-playbook",
           attempt: 1,
+          roundAttempt: data.attempt,
         },
+      });
+      const meta = {
+        fn: "coach-corner" as const,
+        runId,
+        step: "consult-playbook",
+        attempt: exec.attempt,
+        roundAttempt: data.attempt,
+      };
+
+      const fail1 = await store.tripFault({
+        campaignId: data.campaignId,
+        faultKey: `${data.campaignId}:r3:a${data.attempt}:fail1`,
+        expectedRound: data.round,
+        expectedAttempt: data.attempt,
+        meta,
       });
       if (fail1.trip) {
         throw new RetryAfterError("Coach dropped the playbook", 1000);
@@ -49,20 +68,13 @@ export const coachCorner = inngest.createFunction(
         faultKey: `${data.campaignId}:r3:a${data.attempt}:fail2`,
         expectedRound: data.round,
         expectedAttempt: data.attempt,
-        meta: {
-          fn: "coach-corner",
-          runId,
-          step: "consult-playbook",
-          attempt: 2,
-        },
+        meta,
       });
       if (fail2.trip) {
         throw new RetryAfterError("Coach dropped the playbook again", 1000);
       }
 
       const tipValue: CoachTip = coachTip(data.seed, 3, data.attempt);
-      // Third try of this step: two faults already recorded.
-      const childAttempts = 3;
       await store.patchRoundState({
         campaignId: data.campaignId,
         key: `r3-a${data.attempt}-consult-ok`,
@@ -72,19 +84,14 @@ export const coachCorner = inngest.createFunction(
           kind: "delegato",
           tip: tipValue,
           childRunId: runId,
-          childAttempts,
+          childAttempts: exec.attempt,
         } satisfies Round3State,
         kind: "step.completed",
-        meta: {
-          fn: "coach-corner",
-          runId,
-          step: "consult-playbook",
-          attempt: childAttempts,
-        },
-        data: { tip: tipValue, childAttempts },
+        meta,
+        data: { tip: tipValue, childAttempts: exec.attempt },
         coachTip: tipValue,
       });
-      return { tip: tipValue, childAttempts };
+      return { tip: tipValue, childAttempts: exec.attempt };
     });
 
     return {
@@ -99,6 +106,7 @@ export const round3Delegato: RoundModule = {
   n: 3,
   async play(ctx, { attempt }): Promise<RoundOutcome> {
     const prefix = `r3-a${attempt}`;
+    const invokeKey = parentInvokeKey(ctx.campaignId, 3, attempt);
 
     const campaign = await ctx.step.run(`${prefix}-load`, () =>
       store.getCampaign({ campaignId: ctx.campaignId }),
@@ -118,29 +126,51 @@ export const round3Delegato: RoundModule = {
       timeout: "30s",
     });
 
+    // Record that the parent invoke step completed (once if memoized).
+    await ctx.step.run(`${prefix}-record-invoke`, () =>
+      store.recordExecution({
+        campaignId: ctx.campaignId,
+        key: invokeKey,
+        meta: ctx.meta(`${prefix}-invoke`, attempt, 1),
+      }),
+    );
+
     const typed = result as {
       tip: CoachTip;
       childRunId: string;
       childAttempts: number;
     };
 
-    const facts: Round3Facts = {
-      childAttempts: typed.childAttempts,
-      parentInvokeCount: 1,
-      childRunId: typed.childRunId,
-      tip: typed.tip,
-    };
+    await ctx.step.run(`${prefix}-evidence`, async () => {
+      const childExec = await store.summarizeExecutions({
+        campaignId: ctx.campaignId,
+        key: consultPlaybookKey(ctx.campaignId, attempt),
+      });
+      const parentExec = await store.summarizeExecutions({
+        campaignId: ctx.campaignId,
+        key: invokeKey,
+      });
 
-    await ctx.step.run(`${prefix}-evidence`, () =>
-      store.writeEvidence({
+      const facts: Round3Facts = {
+        childAttempts: childExec.count,
+        parentInvokeCount: parentExec.count,
+        childRunId: typed.childRunId,
+        tip: typed.tip,
+      };
+
+      await store.writeEvidence({
         campaignId: ctx.campaignId,
         primitive: 3,
         status: round3Observed(facts) ? "observed" : "missing",
-        facts,
+        facts: {
+          ...facts,
+          childAts: childExec.ats,
+          parentInvokeAts: parentExec.ats,
+        },
         runIds: [ctx.runId, typed.childRunId],
-        meta: ctx.meta(`${prefix}-evidence`, attempt),
-      }),
-    );
+        meta: ctx.meta(`${prefix}-evidence`, attempt, 1),
+      });
+    });
 
     return "cleared";
   },

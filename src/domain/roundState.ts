@@ -48,6 +48,8 @@ export type Round4State = {
   waitEndedAt?: number;
   matchedEventId?: string;
   timedOut?: boolean;
+  /** How waitForEvent resolved for the answering chunk. */
+  wokeBy?: "event" | "ledger";
 };
 
 /** Placeholders so later rounds can extend without reshaping the union. */

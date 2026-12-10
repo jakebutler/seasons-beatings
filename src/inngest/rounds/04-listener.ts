@@ -43,7 +43,7 @@ export const round4Listener: RoundModule = {
         expectedAttempt: attempt,
         roundState: state,
         kind: "step.completed",
-        meta: ctx.meta(`${prefix}-telegraph`, attempt),
+        meta: ctx.meta(`${prefix}-telegraph`, attempt, 1),
         data: { telegraph, tip, waitStartedAt },
       });
       return { waitStartedAt, state };
@@ -71,13 +71,15 @@ export const round4Listener: RoundModule = {
           status: "missing",
           facts,
           runIds: [ctx.runId],
-          meta: ctx.meta(`${prefix}-evidence-timeout`, attempt),
+          meta: ctx.meta(`${prefix}-evidence-timeout`, attempt, 1),
         }),
       );
       return "abandoned";
     }
 
     const correct = answer.choice === tip;
+    const matchedEventId =
+      answer.wokeBy === "event" ? answer.eventId : undefined;
 
     const resolveResult = await ctx.step.run(`${prefix}-resolve`, async () => {
       const waitEndedAt = Date.now();
@@ -90,15 +92,17 @@ export const round4Listener: RoundModule = {
           ...telegraphResult.state,
           correct,
           waitEndedAt,
-          matchedEventId: answer.eventId,
+          matchedEventId,
           timedOut: false,
+          wokeBy: answer.wokeBy,
         } satisfies Round4State,
         kind: correct ? "step.completed" : "step.failed",
-        meta: ctx.meta(`${prefix}-resolve`, attempt),
+        meta: ctx.meta(`${prefix}-resolve`, attempt, 1),
         data: {
           choice: answer.choice,
           correct,
-          eventId: answer.eventId,
+          wokeBy: answer.wokeBy,
+          ...(matchedEventId ? { eventId: matchedEventId } : {}),
         },
       });
       return { waitEndedAt };
@@ -114,7 +118,7 @@ export const round4Listener: RoundModule = {
           campaignId: ctx.campaignId,
           round: 4,
           attempt,
-          meta: ctx.meta(`${prefix}-mercy`, attempt),
+          meta: ctx.meta(`${prefix}-mercy`, attempt, 1),
         }),
       );
     }
@@ -122,7 +126,8 @@ export const round4Listener: RoundModule = {
     const facts: Round4Facts = {
       promptId: `${ctx.campaignId}:r4:a${attempt}`,
       timedOut: false,
-      matchedEventId: answer.eventId,
+      wokeBy: answer.wokeBy,
+      ...(matchedEventId ? { matchedEventId } : {}),
       waitDurationMs:
         resolveResult.waitEndedAt - telegraphResult.waitStartedAt,
       correct: correct || mercy,
@@ -143,7 +148,7 @@ export const round4Listener: RoundModule = {
           mercy: mercy && !correct,
         },
         runIds: [ctx.runId],
-        meta: ctx.meta(`${prefix}-evidence`, attempt),
+        meta: ctx.meta(`${prefix}-evidence`, attempt, 1),
       }),
     );
 

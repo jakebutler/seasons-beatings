@@ -41,30 +41,31 @@ export const holidayPunch = inngest.createFunction(
             runId,
             step: "mark-outage",
             attempt: 1,
+            roundAttempt: 1,
           },
         }),
       );
     },
   },
-  async ({ event, step, runId, attempt }) => {
+  async ({ event, step, runId }) => {
     const campaignId = event.data.campaignId;
     const ctx: RoundCtx = {
       campaignId,
       runId,
       step,
-      meta: (stepName, roundAttempt) => ({
+      meta: (stepName, roundAttempt, executionAttempt) => ({
         fn: "holiday-punch",
         runId,
         step: stepName,
-        // Prefer the round attempt for feed readability; fall back to run attempt.
-        attempt: roundAttempt || attempt + 1,
+        roundAttempt,
+        attempt: executionAttempt ?? 1,
       }),
     };
 
     await step.run("start", () =>
       store.startCampaign({
         campaignId,
-        meta: ctx.meta("start", 1),
+        meta: ctx.meta("start", 1, 1),
       }),
     );
 
@@ -78,7 +79,7 @@ export const holidayPunch = inngest.createFunction(
     await step.run("complete", () =>
       store.completeCampaign({
         campaignId,
-        meta: ctx.meta("complete", 1),
+        meta: ctx.meta("complete", 1, 1),
       }),
     );
 
