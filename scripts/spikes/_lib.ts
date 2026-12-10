@@ -7,12 +7,6 @@ export const CLOUD_API = "https://api.inngest.com";
 
 export type Mode = "local" | "cloud";
 
-// Must be set before any Inngest client is constructed for local sends.
-if (!process.argv.includes("--cloud")) {
-  process.env.INNGEST_DEV = process.env.INNGEST_DEV || "1";
-  if (!process.env.INNGEST_EVENT_KEY) process.env.INNGEST_EVENT_KEY = "local";
-}
-
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
