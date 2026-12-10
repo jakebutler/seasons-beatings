@@ -1,9 +1,10 @@
 import { RetryAfterError } from "inngest";
 import type { GetStepTools } from "inngest";
+import { BELL_CHUNK_SEC, BELL_CHUNKS, bellIdFor } from "../domain/bell";
 import { promptIdFor, roundKey } from "../domain/rounds";
 import type { PromptOption } from "../domain/roundState";
 import type { inngest } from "./client";
-import { promptAnswered, roundResolved } from "./events";
+import { bellRung, promptAnswered, roundResolved } from "./events";
 import { store, type StepMeta } from "./store";
 
 export type RoundOutcome = "cleared" | "retry" | "abandoned";
@@ -236,6 +237,77 @@ export async function waitForRound(
     }
   }
   return summary;
+}
+
+/** Bell wait chunks. Override with BELL_IDLE_CHUNKS (tests, load checks). */
+export function bellChunks(): number {
+  const raw = process.env.BELL_IDLE_CHUNKS;
+  if (raw) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  return BELL_CHUNKS;
+}
+
+/**
+ * The bell before a round: open it, then wait for the player to ring it.
+ *
+ * A matched event means the ring is already in the ledger (the input route
+ * writes Convex before it sends), so that case skips the ledger read. Only a
+ * chunk that times out reads the ledger, which recovers a ring that was sent
+ * before the wait registered. If nobody rings at all the bell is closed and
+ * the round starts anyway: an empty tab is caught by the next prompt's idle
+ * timeout, and a round that needs no input should not hang the show.
+ */
+export async function bell(
+  ctx: RoundCtx,
+  forRound: number,
+): Promise<"rung" | "timeout" | "gone"> {
+  const { step, campaignId } = ctx;
+  const id = bellIdFor(campaignId, forRound);
+  const prefix = `bell-r${forRound}`;
+
+  const opened = await step.run(`${prefix}-open`, () =>
+    store.openBell({
+      campaignId,
+      bellId: id,
+      forRound,
+      meta: ctx.meta(`${prefix}-open`, 1, 1),
+    }),
+  );
+  if (!opened.waiting) {
+    return "gone";
+  }
+
+  const chunks = bellChunks();
+  for (let chunk = 0; chunk < chunks; chunk++) {
+    const matched = await step.waitForEvent(`${prefix}-wait-${chunk}`, {
+      event: bellRung,
+      if: `async.data.bellId == "${id}"`,
+      timeout: `${BELL_CHUNK_SEC}s`,
+    });
+    if (matched != null) {
+      return "rung";
+    }
+    const read = await step.run(`${prefix}-read-${chunk}`, () =>
+      store.readBell({ campaignId, bellId: id }),
+    );
+    if (read.rung) {
+      return "rung";
+    }
+    if (read.gone) {
+      return "gone";
+    }
+  }
+
+  await step.run(`${prefix}-close`, () =>
+    store.closeBell({
+      campaignId,
+      bellId: id,
+      meta: ctx.meta(`${prefix}-close`, 1, 1),
+    }),
+  );
+  return "timeout";
 }
 
 /**

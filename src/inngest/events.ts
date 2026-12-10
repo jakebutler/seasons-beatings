@@ -31,6 +31,11 @@ export const promptAnswered = eventType("game/prompt.answered", {
   }>(),
 });
 
+/** The player rang the bell that starts a round. */
+export const bellRung = eventType("game/bell.rung", {
+  schema: staticSchema<{ campaignId: string; bellId: string }>(),
+});
+
 export const roundResolved = eventType("game/round.resolved", {
   schema: staticSchema<{ campaignId: string; roundKey: string }>(),
 });

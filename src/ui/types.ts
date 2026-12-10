@@ -1,6 +1,16 @@
 export type CampaignControl =
   | { type: "watch" }
   | {
+      /** The workflow is waiting (step.waitForEvent) for the bell. */
+      type: "bell";
+      /** The round that starts when the bell is rung. */
+      forRound: number;
+      openedAt: number;
+      enabledAt: number;
+      /** When the workflow stops waiting and starts the round anyway. */
+      closesAt: number;
+    }
+  | {
       type: "prompt";
       options: { id: string; label: string }[];
       hint?: string;

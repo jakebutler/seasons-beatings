@@ -27,6 +27,8 @@ const TAGS: Record<string, FeedTag> = {
   "input.accepted": { tone: "info", word: "IN" },
   "round.begun": { tone: "info", word: "ROUND" },
   "prompt.opened": { tone: "info", word: "ASK" },
+  "bell.opened": { tone: "info", word: "WAIT" },
+  "bell.timeout": { tone: "retry", word: "SKIP" },
   "window.opened": { tone: "info", word: "OPEN" },
   "windup.opened": { tone: "info", word: "SLEEP" },
   "pep.talk": { tone: "info", word: "PEP" },

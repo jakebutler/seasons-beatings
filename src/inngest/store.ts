@@ -208,6 +208,42 @@ export const store = {
     });
   },
 
+  async openBell(args: {
+    campaignId: CampaignId;
+    bellId: string;
+    forRound: number;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.bells.openBell, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      bellId: args.bellId,
+      forRound: args.forRound,
+      meta: args.meta,
+    });
+  },
+
+  async readBell(args: { campaignId: CampaignId; bellId: string }) {
+    return client().mutation(api.bells.readBell, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      bellId: args.bellId,
+    });
+  },
+
+  async closeBell(args: {
+    campaignId: CampaignId;
+    bellId: string;
+    meta: StepMeta;
+  }) {
+    return client().mutation(api.bells.closeBell, {
+      secret: secret(),
+      campaignId: args.campaignId as Id<"campaigns">,
+      bellId: args.bellId,
+      meta: args.meta,
+    });
+  },
+
   async readAnswer(args: { campaignId: CampaignId; promptId: string }) {
     return client().mutation(api.prompts.readAnswer, {
       secret: secret(),

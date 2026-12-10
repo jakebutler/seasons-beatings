@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { BELL_WAIT_MS, bellIsOpen, type BellState } from "../src/domain/bell";
 import { ROUND_TABLE } from "../src/domain/rounds";
 import type { InputWindow, RoundState } from "../src/domain/roundState";
 import { mutation, query } from "./_generated/server";
@@ -11,7 +12,7 @@ import {
   type StepMeta,
 } from "./service";
 
-const RULES_VERSION = "m1c";
+const RULES_VERSION = "m3-bell";
 
 export const create = mutation({
   args: {
@@ -529,10 +530,20 @@ function buildControl(
   campaign: {
     status: string;
     reaction?: "loved" | "humbug";
+    bell?: BellState;
   },
   roundState: RoundState,
 ):
   | { type: "watch" }
+  | {
+      type: "bell";
+      /** The round that starts when the bell is rung. */
+      forRound: number;
+      openedAt: number;
+      enabledAt: number;
+      /** When the workflow stops waiting and starts the round anyway. */
+      closesAt: number;
+    }
   | {
       type: "prompt";
       options: { id: string; label: string }[];
@@ -547,6 +558,18 @@ function buildControl(
   }
   if (campaign.status !== "active") {
     return { type: "watch" };
+  }
+
+  if (bellIsOpen(campaign.bell)) {
+    const bell = campaign.bell;
+    return {
+      type: "bell",
+      forRound: bell.forRound,
+      openedAt: bell.openedAt,
+      // Same delay as prompts: it covers the gap before the wait registers.
+      enabledAt: bell.openedAt + PROMPT_ENABLE_DELAY_MS,
+      closesAt: bell.openedAt + BELL_WAIT_MS,
+    };
   }
 
   if (
