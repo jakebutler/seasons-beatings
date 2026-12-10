@@ -1,14 +1,19 @@
 "use client";
 
-import { buildFightCard } from "@/src/ui/fightCard";
-import { PixelSprite } from "./PixelSprite";
+import { useMemo, useState } from "react";
+import { buildDossiers, roundLabel } from "@/src/ui/dossier";
+import { DossierDialog } from "./DossierDialog";
+import { FighterLoop } from "./FighterLoop";
 
 /**
- * "Tonight's card": the twelve opponents in order. A fixed programme from the
+ * "Tonight's card": the twelve opponents in order. Each card is a button
+ * that opens that opponent's tale of the tape. A fixed programme from the
  * round table; it says nothing about any run.
  */
 export function FightCard() {
-  const card = buildFightCard();
+  const dossiers = useMemo(() => buildDossiers(), []);
+  const [open, setOpen] = useState<number | null>(null);
+
   return (
     <section className="fight-card" aria-labelledby="fight-card-title">
       <div className="fight-card__head">
@@ -17,41 +22,52 @@ export function FightCard() {
         </h2>
         <p className="text-dim">
           Twelve rounds, one workflow run. Each opponent is a workflow
-          primitive wearing gloves.
+          primitive wearing gloves. Pick one to read the tale of the tape.
         </p>
       </div>
       <ol
         className="fight-card__list"
-        tabIndex={0}
         aria-label="Tonight's card: twelve opponents in round order"
       >
-        {card.map((c) => (
-          <li key={c.fighterId} className="fight-card__item">
-            <div className="fight-card__art" aria-hidden>
-              {c.sprite ? (
-                <PixelSprite
-                  src={c.sprite.file}
-                  width={c.sprite.cell}
-                  height={c.sprite.cell}
-                  scale="--card-px"
-                  className="fight-card__sprite"
-                />
-              ) : (
-                <span className="fight-card__blank font-display">
-                  {String(c.round).padStart(2, "0")}
-                </span>
-              )}
-            </div>
-            <p className="fight-card__round font-data">
-              <span className="sr-only">Round </span>
-              <span aria-hidden>R</span>
-              {c.round}
-            </p>
-            <p className="fight-card__name">{c.name}</p>
-            <p className="fight-card__primitive font-data">{c.primitive}</p>
+        {dossiers.map((d, i) => (
+          <li key={d.fighterId} className="fight-card__slot">
+            <button
+              type="button"
+              className="fight-card__item"
+              aria-haspopup="dialog"
+              onClick={() => setOpen(i)}
+            >
+              <span className="fight-card__art" aria-hidden>
+                {d.loop.idle ? (
+                  <FighterLoop loop={d.loop} scale="--card-px" />
+                ) : (
+                  <span className="fight-card__blank font-display">
+                    {roundLabel(d.round)}
+                  </span>
+                )}
+              </span>
+              <span className="fight-card__round font-data">
+                <span className="sr-only">Round </span>
+                <span aria-hidden>R</span>
+                {d.round}
+                <span className="sr-only">: </span>
+              </span>
+              <span className="fight-card__name">{d.name}</span>
+              <span className="sr-only">, </span>
+              <span className="fight-card__primitive font-data">
+                {d.primitive}
+              </span>
+              <span className="sr-only">. Open the tale of the tape.</span>
+            </button>
           </li>
         ))}
       </ol>
+      <DossierDialog
+        dossiers={dossiers}
+        index={open}
+        onIndex={setOpen}
+        onClose={() => setOpen(null)}
+      />
     </section>
   );
 }

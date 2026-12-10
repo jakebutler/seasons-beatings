@@ -89,36 +89,20 @@
     0 12px 0 -3px rgba(11, 14, 31, 0.6);
 }
 
-.hero-stage {
-  position: relative;
-  height: calc(var(--stage-h) * var(--px) * 1px);
-  overflow: hidden;
-  background-color: var(--deep);
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: calc(var(--arena-w, 384) * var(--px) * 1px)
-    calc(var(--arena-h, 128) * var(--px) * 1px);
-}
-
-.hero-art {
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.hero-shadow {
-  position: absolute;
-  height: calc(6px * var(--px));
-  transform: translateX(-50%);
-  background: rgba(11, 14, 31, 0.55);
-  border-radius: 50%;
-}
-
 .title-pitch {
   margin-top: 1.4rem;
-  max-width: 30rem;
+  max-width: 34rem;
   color: var(--snow);
   font-size: 1.15rem;
+  text-wrap: balance;
+}
+
+.title-pitch span {
+  display: block;
+}
+
+.title-pitch__hook {
+  color: var(--ivory);
 }
 
 .title-actions {
@@ -233,37 +217,69 @@
   display: flex;
   gap: 0.85rem;
   margin-inline: -1rem;
-  padding: 6px 1rem 14px;
+  padding: 9px 1rem 14px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scroll-padding-inline: 1rem;
 }
 
-.fight-card__item {
+.fight-card__slot {
+  display: flex;
   flex: 0 0 7.5rem;
   min-width: 0;
-  padding: 0.4rem 0.45rem 0.55rem;
   scroll-snap-align: start;
-  background: var(--panel);
-  box-shadow:
-    0 -3px 0 0 var(--panel-border),
-    0 3px 0 0 var(--panel-border),
-    -3px 0 0 0 var(--panel-border),
-    3px 0 0 0 var(--panel-border);
 }
 
-/* A slice of arena behind each fighter: wall above, ring floor below. */
-.fight-card__art {
+/* Each card is a button that opens the opponent's tale of the tape. */
+.fight-card__item {
+  --frame: var(--panel-border);
   display: flex;
-  height: calc(96px * var(--card-px));
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.4rem 0.45rem 0.55rem;
+  border: 0;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 -3px 0 0 var(--frame),
+    0 3px 0 0 var(--frame),
+    -3px 0 0 0 var(--frame),
+    3px 0 0 0 var(--frame);
+  transition: transform 80ms steps(2);
+}
+
+.fight-card__item:hover,
+.fight-card__item:focus-visible {
+  --frame: var(--gold);
+  background: var(--panel-raised);
+  transform: translateY(-3px);
+}
+
+.fight-card__item:active {
+  transform: none;
+}
+
+/* A slice of arena behind each fighter: wall above, ring floor below. The
+   four spare rows at the top are headroom for the bounce. */
+.fight-card__art {
+  position: relative;
+  display: flex;
+  height: calc(100px * var(--card-px));
   align-items: flex-end;
   justify-content: center;
   overflow: hidden;
   background: linear-gradient(180deg, #111930 0 84%, #2a4068 84% 86%, #203152 86% 100%);
 }
 
-.fight-card__sprite {
-  flex: none;
+/* The house lights come up on the fighter you are looking at. */
+.fight-card__item:hover .fight-card__art,
+.fight-card__item:focus-visible .fight-card__art {
+  background: linear-gradient(180deg, #1b2a4f 0 84%, #6b9bc9 84% 86%, #2f4a78 86% 100%);
 }
 
 .fight-card__blank {
@@ -287,6 +303,11 @@
   line-height: 1.15;
 }
 
+.fight-card__item:hover .fight-card__name,
+.fight-card__item:focus-visible .fight-card__name {
+  color: var(--gold);
+}
+
 .fight-card__primitive {
   margin-top: 0.2rem;
   color: var(--text-dim);
@@ -300,7 +321,7 @@
     grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
     gap: 1rem 0.85rem;
     margin-inline: 0;
-    padding: 6px 3px 10px;
+    padding: 9px 3px 10px;
     overflow: visible;
   }
 }
@@ -320,6 +341,17 @@
 
   .fight-card__primitive {
     font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-card__item {
+    transition: none;
+  }
+
+  .fight-card__item:hover,
+  .fight-card__item:focus-visible {
+    transform: none;
   }
 }
 

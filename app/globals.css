@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/fight.css";
 @import "./styles/pages.css";
+@import "./styles/title.css";
 
 :root {
   /* Holiday Industrial Arcade: the ART_DIRECTION palette. */

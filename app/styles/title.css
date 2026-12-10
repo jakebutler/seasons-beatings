@@ -1,0 +1,1282 @@
+/* Title screen: the attract loop, the card loops and the tale of the tape. */
+
+/* ------------------------------------------------------------- attract loop */
+
+/*
+ * The ring in the hero. 128 logical pixels tall, like the fight stage, at the
+ * shared --px scale. Fighters stand a fixed number of logical pixels either
+ * side of the centre line, so the scene is the same at every width and only
+ * the amount of arena either side changes.
+ */
+.hero-ring {
+  --mike-dx: -34;
+  --opp-dx: 30;
+  --mike-floor: 122;
+  --opp-floor: 106;
+  position: relative;
+  height: calc(128px * var(--px));
+  overflow: hidden;
+  background: var(--deep);
+}
+
+@media (min-width: 640px) {
+  .hero-ring {
+    --mike-dx: -40;
+    --opp-dx: 36;
+  }
+}
+
+.hero-ring__world {
+  position: absolute;
+  inset: 0;
+}
+
+/* The arena and the key art are both 384 logical pixels wide, centred and
+   cropped by the frame, and snapped to the sprite grid. */
+.hero-ring__arena,
+.hero-ring__poster {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 192px * var(--px));
+  left: round(down, calc(50% - 192px * var(--px)), calc(var(--px) * 1px));
+  width: calc(384px * var(--px));
+}
+
+.hero-ring__arena {
+  height: calc(128px * var(--px));
+  max-width: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+}
+
+/* The key art covers the ring until the loop is ready, and whenever it must
+   not run. It is the bottom 112 rows of the same arena, so the join with the
+   arena above it cannot be seen. */
+.hero-ring__poster {
+  z-index: 6;
+  display: none;
+}
+
+.hero-ring__poster[data-show] {
+  display: block;
+}
+
+.hero-ring[data-live="false"] .hero-ring__slot {
+  visibility: hidden;
+}
+
+/* A slot is a zero-size point on the floor; sprites hang off their anchors. */
+.hero-ring__slot {
+  position: absolute;
+  top: calc(var(--floor) * var(--px) * 1px);
+  left: calc(50% + var(--dx) * var(--px) * 1px);
+  left: round(
+    down,
+    calc(50% + var(--dx) * var(--px) * 1px),
+    calc(var(--px) * 1px)
+  );
+  width: 0;
+  height: 0;
+}
+
+.hero-ring__slot--mike {
+  --dx: var(--mike-dx);
+  --floor: var(--mike-floor);
+  --shadow-w: 42;
+  z-index: 3;
+}
+
+.hero-ring__slot--opponent {
+  --dx: var(--opp-dx);
+  --floor: var(--opp-floor);
+  --shadow-w: 58;
+  z-index: 2;
+}
+
+.hero-ring__shadow {
+  position: absolute;
+  left: calc(var(--shadow-w) * var(--px) * -0.5px);
+  top: calc(var(--px) * -3px);
+  width: calc(var(--shadow-w) * var(--px) * 1px);
+  height: calc(var(--px) * 6px);
+  border-radius: 50%;
+  background: rgba(11, 14, 31, 0.6);
+}
+
+.hero-ring__actor,
+.hero-ring__bob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Every drawing of the loop is stacked here from the start; a pose change
+   only flips which one is visible, so it can never wait on the network. */
+.hero-ring__frame {
+  position: absolute;
+  left: calc(var(--ax, 48) * var(--px) * -1px);
+  top: calc(var(--ay, 91) * var(--px) * -1px);
+  width: calc(var(--cell, 96) * var(--px) * 1px);
+  height: calc(var(--cell, 96) * var(--px) * 1px);
+  max-width: none;
+  visibility: hidden;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+}
+
+.hero-ring__frame[data-on] {
+  visibility: visible;
+}
+
+/* The impact burst and the block spark sit where the gloves meet, measured
+   from Mike's mark so they hold for either spacing. */
+.hero-ring__burst,
+.hero-ring__spark {
+  position: absolute;
+  z-index: 5;
+  left: calc(50% + (var(--mike-dx) + var(--bx)) * var(--px) * 1px);
+  left: round(
+    down,
+    calc(50% + (var(--mike-dx) + var(--bx)) * var(--px) * 1px),
+    calc(var(--px) * 1px)
+  );
+  top: calc((var(--mike-floor) + var(--by)) * var(--px) * 1px);
+  width: calc(var(--size) * var(--px) * 1px);
+  height: calc(var(--size) * var(--px) * 1px);
+  opacity: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.hero-ring__burst {
+  --size: 21;
+  --bx: 41;
+  --by: -78;
+}
+
+.hero-ring__spark {
+  --size: 15;
+  --bx: 15;
+  --by: -51;
+}
+
+/* "Demo": what a cabinet shows while nobody is playing. It also says, in
+   one word, that this is not a run. */
+.hero-ring__demo {
+  position: absolute;
+  top: calc(var(--px) * 3px);
+  right: calc(var(--px) * 4px);
+  z-index: 7;
+  margin: 0;
+  color: var(--gold);
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow:
+    1px 1px 0 var(--ink),
+    -1px 1px 0 var(--ink),
+    1px -1px 0 var(--ink),
+    -1px -1px 0 var(--ink);
+  animation: hero-demo-blink 1400ms steps(1) infinite;
+}
+
+@media (min-width: 640px) {
+  .hero-ring__demo {
+    font-size: 16px;
+    text-shadow:
+      2px 2px 0 var(--ink),
+      -2px 2px 0 var(--ink),
+      2px -2px 0 var(--ink),
+      -2px -2px 0 var(--ink);
+  }
+}
+
+/* ---- motion per beat (src/ui/attractLoop.ts names the beats) ---- */
+
+/* On their marks: both bounce on their feet, out of step with each other. */
+.hero-ring[data-live="true"] .hero-ring__slot[data-pose="idle"] .hero-ring__bob {
+  animation: hero-bob 560ms steps(1) infinite;
+}
+
+.hero-ring[data-live="true"] .hero-ring__slot--mike[data-pose="idle"] .hero-ring__bob {
+  animation-delay: -280ms;
+}
+
+.hero-ring[data-beat="enter"] .hero-ring__slot--opponent {
+  animation: hero-enter 600ms steps(10) both;
+}
+
+.hero-ring[data-beat="enter"] .hero-ring__slot--opponent .hero-ring__bob {
+  animation: hero-step 200ms steps(1) infinite;
+}
+
+.hero-ring[data-beat="tell"] .hero-ring__slot--opponent .hero-ring__actor {
+  animation: hero-tell 220ms steps(1) both;
+}
+
+.hero-ring[data-beat="swing-dodge"] .hero-ring__slot--opponent .hero-ring__actor,
+.hero-ring[data-beat="swing-block"] .hero-ring__slot--opponent .hero-ring__actor {
+  animation: hero-swing 520ms steps(1) both;
+}
+
+.hero-ring[data-beat="swing-dodge"] .hero-ring__slot--mike .hero-ring__actor {
+  animation: hero-duck 520ms steps(1) both;
+}
+
+.hero-ring[data-beat="swing-block"] .hero-ring__slot--mike .hero-ring__actor {
+  animation: hero-brace 520ms steps(1) both;
+}
+
+.hero-ring[data-beat="swing-block"] .hero-ring__spark {
+  animation: hero-spark 300ms steps(1) 60ms both;
+}
+
+.hero-ring[data-beat="swing-block"] .hero-ring__world {
+  animation: hero-jolt 200ms steps(1) 60ms both;
+}
+
+.hero-ring[data-beat="punch"] .hero-ring__slot--mike .hero-ring__actor,
+.hero-ring[data-beat="knockout"] .hero-ring__slot--mike .hero-ring__actor {
+  animation: hero-lunge 440ms steps(1) both;
+}
+
+.hero-ring[data-beat="punch"] .hero-ring__slot--opponent .hero-ring__actor {
+  animation: hero-took-hit 440ms steps(1) both;
+}
+
+.hero-ring[data-beat="knockout"] .hero-ring__slot--opponent .hero-ring__actor {
+  animation: hero-ko 520ms steps(1) both;
+}
+
+.hero-ring[data-beat="punch"] .hero-ring__burst {
+  animation: hero-burst 360ms steps(1) both;
+}
+
+.hero-ring[data-beat="knockout"] .hero-ring__burst {
+  animation: hero-burst-big 420ms steps(1) both;
+}
+
+.hero-ring[data-beat="punch"] .hero-ring__world {
+  animation: hero-shake 260ms steps(1) both;
+}
+
+.hero-ring[data-beat="knockout"] .hero-ring__world {
+  animation: hero-shake-big 360ms steps(1) both;
+}
+
+/* He won that one: two small hops. */
+.hero-ring[data-beat="down"] .hero-ring__slot--mike .hero-ring__bob {
+  animation: hero-hop 420ms steps(1) 2 both;
+}
+
+/* The fallen opponent blinks out, ending on "off" as the next one walks on. */
+.hero-ring[data-beat="exit"] .hero-ring__slot--opponent {
+  animation: hero-blink 140ms steps(1) 3 both;
+}
+
+/* Off screen or in a hidden tab: every animation holds its frame. */
+.hero-ring[data-paused] *,
+.hero-ring[data-paused] {
+  animation-play-state: paused !important;
+}
+
+@keyframes hero-bob {
+  0%,
+  49% {
+    transform: none;
+  }
+  50%,
+  100% {
+    transform: translateY(calc(var(--px) * -1px));
+  }
+}
+
+@keyframes hero-step {
+  0%,
+  49% {
+    transform: translateY(calc(var(--px) * -2px));
+  }
+  50%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-hop {
+  0% {
+    transform: translateY(calc(var(--px) * -2px));
+  }
+  25% {
+    transform: translateY(calc(var(--px) * -4px));
+  }
+  50% {
+    transform: translateY(calc(var(--px) * -2px));
+  }
+  75%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    transform: translateX(calc(var(--px) * 110px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes hero-tell {
+  0% {
+    transform: translate(calc(var(--px) * 2px), calc(var(--px) * -1px));
+  }
+  45%,
+  100% {
+    transform: translate(calc(var(--px) * 4px), calc(var(--px) * -2px));
+  }
+}
+
+@keyframes hero-swing {
+  0% {
+    transform: translate(calc(var(--px) * -4px), calc(var(--px) * 2px));
+  }
+  12% {
+    transform: translate(calc(var(--px) * -12px), calc(var(--px) * 6px));
+  }
+  55% {
+    transform: translate(calc(var(--px) * -10px), calc(var(--px) * 5px));
+  }
+  78% {
+    transform: translate(calc(var(--px) * -4px), calc(var(--px) * 2px));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-duck {
+  0% {
+    transform: translate(calc(var(--px) * -1px), calc(var(--px) * -2px));
+  }
+  12% {
+    transform: translate(calc(var(--px) * -3px), calc(var(--px) * 1px));
+  }
+  70% {
+    transform: translate(calc(var(--px) * -2px), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-brace {
+  0% {
+    transform: none;
+  }
+  12% {
+    transform: translate(calc(var(--px) * -5px), calc(var(--px) * 1px));
+  }
+  34% {
+    transform: translate(calc(var(--px) * -3px), 0);
+  }
+  60% {
+    transform: translate(calc(var(--px) * -1px), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-lunge {
+  0% {
+    transform: translate(calc(var(--px) * 5px), calc(var(--px) * -3px));
+  }
+  18% {
+    transform: translate(calc(var(--px) * 12px), calc(var(--px) * -7px));
+  }
+  55% {
+    transform: translate(calc(var(--px) * 8px), calc(var(--px) * -5px));
+  }
+  78% {
+    transform: translate(calc(var(--px) * 3px), calc(var(--px) * -2px));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-took-hit {
+  0% {
+    transform: translate(calc(var(--px) * 4px), calc(var(--px) * -2px));
+    filter: brightness(0) invert(1);
+  }
+  16% {
+    transform: translate(calc(var(--px) * 5px), calc(var(--px) * -2px));
+    filter: brightness(0) invert(1);
+  }
+  30% {
+    transform: translate(calc(var(--px) * -3px), 0);
+    filter: none;
+  }
+  50% {
+    transform: translate(calc(var(--px) * 3px), 0);
+  }
+  72% {
+    transform: translate(calc(var(--px) * -1px), 0);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+/* The knockout: a white flash while he is still in the air, then the drop. */
+@keyframes hero-ko {
+  0% {
+    transform: translate(calc(var(--px) * 4px), calc(var(--px) * -8px));
+    filter: brightness(0) invert(1);
+  }
+  14% {
+    transform: translate(calc(var(--px) * 6px), calc(var(--px) * -10px));
+    filter: brightness(0) invert(1);
+  }
+  28% {
+    transform: translate(calc(var(--px) * 5px), calc(var(--px) * -5px));
+    filter: none;
+  }
+  44% {
+    transform: none;
+  }
+  60% {
+    transform: translateY(calc(var(--px) * -2px));
+  }
+  76%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes hero-burst {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.3) rotate(45deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.5) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-burst-big {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.8) rotate(45deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.3) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-spark {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-shake {
+  0% {
+    transform: translate(calc(var(--px) * 1px), calc(var(--px) * -1px));
+  }
+  25% {
+    transform: translate(calc(var(--px) * -1px), calc(var(--px) * 1px));
+  }
+  50% {
+    transform: translate(calc(var(--px) * 1px), 0);
+  }
+  75% {
+    transform: translate(calc(var(--px) * -1px), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-shake-big {
+  0% {
+    transform: translate(calc(var(--px) * 2px), calc(var(--px) * -2px));
+  }
+  18% {
+    transform: translate(calc(var(--px) * -2px), calc(var(--px) * 2px));
+  }
+  36% {
+    transform: translate(calc(var(--px) * 2px), calc(var(--px) * 1px));
+  }
+  54% {
+    transform: translate(calc(var(--px) * -1px), calc(var(--px) * -1px));
+  }
+  72% {
+    transform: translate(calc(var(--px) * 1px), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-jolt {
+  0% {
+    transform: translate(calc(var(--px) * -1px), 0);
+  }
+  50% {
+    transform: translate(calc(var(--px) * 1px), 0);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes hero-blink {
+  0%,
+  49% {
+    visibility: visible;
+  }
+  50%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes hero-demo-blink {
+  0%,
+  64% {
+    visibility: visible;
+  }
+  65%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ring,
+  .hero-ring * {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------ fighter loop */
+
+/*
+ * Two drawings in one cell: the idle stance and a signature frame. --s is
+ * the integer pixel scale, so every move below is a whole sprite pixel.
+ * The loop runs while its card is hovered or focused, and always inside the
+ * open dossier (a touch screen has no hover).
+ */
+.fighter-loop {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--cell, 96) * var(--s, 1) * 1px);
+  height: calc(var(--cell, 96) * var(--s, 1) * 1px);
+}
+
+.fighter-loop__bob {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.fighter-loop__frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+}
+
+.fighter-loop__frame--move {
+  visibility: hidden;
+}
+
+/* Bounce, bounce, move. */
+:is(.fight-card__item:hover, .fight-card__item:focus-visible, .fighter-loop[data-playing])
+  .fighter-loop__bob {
+  animation: loop-bounce 1800ms steps(1) infinite;
+}
+
+:is(.fight-card__item:hover, .fight-card__item:focus-visible)
+  .fighter-loop[data-move="drawn"]
+  .fighter-loop__frame--idle,
+.fighter-loop[data-playing][data-move="drawn"] .fighter-loop__frame--idle {
+  animation: loop-idle 1800ms steps(1) infinite;
+}
+
+:is(.fight-card__item:hover, .fight-card__item:focus-visible)
+  .fighter-loop[data-move="drawn"]
+  .fighter-loop__frame--move,
+.fighter-loop[data-playing][data-move="drawn"] .fighter-loop__frame--move {
+  animation: loop-move 1800ms steps(1) infinite;
+}
+
+/* A sleeper breathes instead: a long hold on the second frame. */
+:is(.fight-card__item:hover, .fight-card__item:focus-visible, .fighter-loop[data-playing])
+  [data-tempo="slow"]
+  .fighter-loop__bob,
+.fighter-loop[data-playing][data-tempo="slow"] .fighter-loop__bob {
+  animation: loop-breathe 3600ms steps(1) infinite;
+}
+
+:is(.fight-card__item:hover, .fight-card__item:focus-visible)
+  .fighter-loop[data-tempo="slow"][data-move="drawn"]
+  .fighter-loop__frame--idle,
+.fighter-loop[data-playing][data-tempo="slow"][data-move="drawn"]
+  .fighter-loop__frame--idle {
+  animation: loop-idle-slow 3600ms steps(1) infinite;
+}
+
+:is(.fight-card__item:hover, .fight-card__item:focus-visible)
+  .fighter-loop[data-tempo="slow"][data-move="drawn"]
+  .fighter-loop__frame--move,
+.fighter-loop[data-playing][data-tempo="slow"][data-move="drawn"]
+  .fighter-loop__frame--move {
+  animation: loop-move-slow 3600ms steps(1) infinite;
+}
+
+@keyframes loop-bounce {
+  0%,
+  16%,
+  32% {
+    transform: none;
+  }
+  8%,
+  24% {
+    transform: translateY(calc(var(--s) * -2px));
+  }
+  /* A dip before the move, and a pop as it lands. */
+  46% {
+    transform: translateY(calc(var(--s) * 1px));
+  }
+  54% {
+    transform: translateY(calc(var(--s) * -2px));
+  }
+  60%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes loop-idle {
+  0% {
+    visibility: visible;
+  }
+  54% {
+    visibility: hidden;
+  }
+  88%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes loop-move {
+  0% {
+    visibility: hidden;
+  }
+  54% {
+    visibility: visible;
+  }
+  88%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes loop-breathe {
+  0%,
+  12% {
+    transform: none;
+  }
+  6% {
+    transform: translateY(calc(var(--s) * -1px));
+  }
+  22%,
+  52%,
+  82% {
+    transform: none;
+  }
+  37%,
+  67% {
+    transform: translateY(calc(var(--s) * 1px));
+  }
+  92% {
+    transform: translateY(calc(var(--s) * -2px));
+  }
+  96%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes loop-idle-slow {
+  0% {
+    visibility: visible;
+  }
+  22% {
+    visibility: hidden;
+  }
+  92%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes loop-move-slow {
+  0% {
+    visibility: hidden;
+  }
+  22% {
+    visibility: visible;
+  }
+  92%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fighter-loop__bob,
+  .fighter-loop__frame {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- dossier */
+
+/* The page behind an open dossier does not scroll. */
+html:has(dialog.dossier[open]) {
+  overflow: hidden;
+}
+
+.dossier {
+  --dossier-px: 2;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--snow);
+  text-align: left;
+}
+
+.dossier:not([open]) {
+  display: none;
+}
+
+.dossier::backdrop {
+  background: rgba(6, 9, 18, 0.86);
+}
+
+.dossier__sheet {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+}
+
+.dossier__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.9rem;
+  background: #141d2e;
+  box-shadow: 0 3px 0 0 var(--panel-border);
+}
+
+.dossier__kicker {
+  color: var(--gold);
+  font-size: 0.625rem;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.dossier__count {
+  color: var(--cyan);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dossier .dossier__close {
+  min-height: 2.75rem;
+  margin-left: auto;
+  padding-inline: 0.8rem;
+  font-weight: 400;
+}
+
+.dossier__close svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/*
+ * One column on a phone, in reading order: the fighter, their name, the
+ * taunt, the bio, the tape, then the lesson. The two wrappers dissolve so
+ * their children can be ordered one by one.
+ */
+.dossier__body {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+  padding: 1.1rem 0.9rem 1.4rem;
+}
+
+.dossier__corner,
+.dossier__main {
+  display: contents;
+}
+
+.dossier__stage {
+  order: 1;
+}
+
+.dossier__title {
+  order: 2;
+}
+
+.dossier__taunt {
+  order: 3;
+}
+
+.dossier__bio {
+  order: 4;
+}
+
+.dossier__tape {
+  order: 5;
+}
+
+.dossier__lesson {
+  order: 6;
+}
+
+/*
+ * The fighter stands in the ring itself: the middle of the arena, at the
+ * dossier's pixel scale, placed so the opponents' floor line (arena row 106)
+ * is under the sprite's feet.
+ */
+.dossier__stage {
+  position: relative;
+  display: flex;
+  height: calc(102px * var(--dossier-px));
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background-color: #111930;
+  background-image: var(--arena, none);
+  background-repeat: no-repeat;
+  background-position: 50% calc(100% + 17px * var(--dossier-px));
+  background-size: calc(384px * var(--dossier-px)) calc(128px * var(--dossier-px));
+  image-rendering: pixelated;
+  box-shadow:
+    0 -3px 0 0 var(--ink),
+    0 3px 0 0 var(--ink),
+    -3px 0 0 0 var(--ink),
+    3px 0 0 0 var(--ink);
+  margin: 3px;
+}
+
+.dossier__blank {
+  align-self: center;
+  color: var(--steel);
+  font-size: 2rem;
+}
+
+/* The taunt, in the ring's own speech bubble, tail up at the speaker. */
+.dossier__taunt {
+  position: relative;
+  margin: 0.55rem 3px 3px;
+  padding: 0.5rem 0.7rem;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow:
+    0 -3px 0 0 var(--ink),
+    0 3px 0 0 var(--ink),
+    -3px 0 0 0 var(--ink),
+    3px 0 0 0 var(--ink);
+}
+
+.dossier__taunt::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 6px);
+  top: -9px;
+  width: 12px;
+  height: 6px;
+  background: var(--ivory);
+  box-shadow:
+    -3px 0 0 0 var(--ink),
+    3px 0 0 0 var(--ink),
+    0 -3px 0 0 var(--ink);
+}
+
+.dossier__main {
+  min-width: 0;
+}
+
+.dossier__name {
+  color: var(--gold);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.dossier__primitive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.45rem;
+}
+
+.dossier__primitive-label {
+  color: var(--cyan);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.dossier__primitive code {
+  padding: 0.12rem 0.45rem;
+  background: var(--ink);
+  color: var(--snow);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 -2px 0 0 #26405a,
+    0 2px 0 0 #26405a,
+    -2px 0 0 0 #26405a,
+    2px 0 0 0 #26405a;
+}
+
+.dossier__bio {
+  color: var(--snow);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+/* Stance, signature, weakness: three rows on a strip of tape. */
+.dossier__tape {
+  margin: 3px;
+  background: var(--deep);
+  box-shadow:
+    0 -3px 0 0 var(--panel-border),
+    0 3px 0 0 var(--panel-border),
+    -3px 0 0 0 var(--panel-border),
+    3px 0 0 0 var(--panel-border);
+}
+
+.dossier__tape > div {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.4rem 0.7rem;
+}
+
+.dossier__tape > div + div {
+  border-top: 2px dashed var(--panel-border);
+}
+
+.dossier__tape dt,
+.dossier__section h3 {
+  color: var(--text-dim);
+  font-family: var(--font-press-start), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.dossier__tape dd {
+  margin: 0;
+  color: var(--ivory);
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.dossier__section + .dossier__section {
+  margin-top: 1.15rem;
+}
+
+.dossier__section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+/* A short rule after each section label, like the runtime panel's. */
+.dossier__section h3::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 2px;
+  background: var(--panel-border);
+}
+
+.dossier__section p,
+.dossier__uses li {
+  color: var(--snow);
+  font-size: 1.08rem;
+  line-height: 1.38;
+}
+
+.dossier__uses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dossier__uses li {
+  position: relative;
+  padding-left: 1.05rem;
+}
+
+.dossier__uses li + li {
+  margin-top: 0.3rem;
+}
+
+.dossier__uses li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.5em;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+}
+
+.dossier__fn {
+  margin: 2px;
+  padding: 0.6rem 0.7rem;
+  background: var(--ink);
+  box-shadow:
+    0 -2px 0 0 #26405a,
+    0 2px 0 0 #26405a,
+    -2px 0 0 0 #26405a,
+    2px 0 0 0 #26405a;
+}
+
+.dossier__fn .dossier__fn-name {
+  margin: 0 0 0.35rem;
+  color: var(--cyan);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dossier__fn pre {
+  margin: 0;
+  color: var(--snow);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dossier__section .dossier__note {
+  margin: 0.45rem 2px 0;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+.dossier__nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.2rem;
+  padding: 0.5rem 0.5rem 0.3rem;
+  background: #141d2e;
+  box-shadow: 0 -3px 0 0 var(--panel-border);
+}
+
+.dossier .dossier__step {
+  min-width: 0;
+  min-height: 2.75rem;
+  justify-content: flex-start;
+  padding-inline: 0.7rem;
+  font-weight: 400;
+}
+
+.dossier .dossier__step--next {
+  justify-content: flex-end;
+}
+
+.dossier__arrow {
+  width: 14px;
+  height: 18px;
+  flex: none;
+  color: var(--gold);
+}
+
+.dossier__step-round {
+  flex: none;
+  color: var(--cyan);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.dossier__step-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 480px) {
+  .dossier__kicker {
+    font-size: 0.75rem;
+  }
+}
+
+/* From tablet up: a framed sheet in the middle of the screen, the fighter
+   in a column of their own that stays put while the copy scrolls. */
+@media (min-width: 800px) {
+  .dossier {
+    --dossier-px: 3;
+    width: min(100vw - 3rem, 58rem);
+    height: fit-content;
+    margin: auto;
+  }
+
+  .dossier__sheet {
+    height: auto;
+    max-height: calc(100dvh - 3rem);
+    box-shadow:
+      0 -3px 0 0 var(--panel-border),
+      0 3px 0 0 var(--panel-border),
+      -3px 0 0 0 var(--panel-border),
+      3px 0 0 0 var(--panel-border),
+      0 -6px 0 0 var(--ink),
+      0 6px 0 0 var(--ink),
+      -6px 0 0 0 var(--ink),
+      6px 0 0 0 var(--ink);
+  }
+
+  .dossier__bar {
+    padding: 0.55rem 0.7rem 0.55rem 1.25rem;
+  }
+
+  /* Two columns: the fighter's corner on the left, held in place while
+     the lesson on the right scrolls. */
+  .dossier__body {
+    grid-template-columns: calc(96px * var(--dossier-px) + 6px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0.9rem 1.6rem;
+    padding: 1.4rem 1.5rem 1.6rem 1.25rem;
+  }
+
+  .dossier__corner {
+    position: sticky;
+    top: 4.9rem;
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    gap: 0.9rem;
+  }
+
+  .dossier__title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .dossier__main {
+    display: grid;
+    grid-column: 2;
+    grid-row: 2;
+    gap: 1.15rem;
+  }
+
+  .dossier__tape > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+
+  .dossier__name {
+    font-size: 1.25rem;
+  }
+
+  .dossier__nav {
+    padding: 0.55rem 0.9rem 0.35rem;
+  }
+}
