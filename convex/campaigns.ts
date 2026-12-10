@@ -375,6 +375,32 @@ export const getCampaign = mutation({
   },
 });
 
+/**
+ * Public aggregate of experiment variant vs reaction for the receipt tally.
+ * Returns counts only — never tokens, seeds, or run ids.
+ */
+export const reactionTally = query({
+  args: {},
+  handler: async (ctx) => {
+    const empty = { loved: 0, humbug: 0, total: 0 };
+    const tallies = {
+      warm: { ...empty },
+      classic: { ...empty },
+    };
+
+    const campaigns = await ctx.db.query("campaigns").collect();
+    for (const c of campaigns) {
+      if (c.variant !== "warm" && c.variant !== "classic") continue;
+      if (c.reaction !== "loved" && c.reaction !== "humbug") continue;
+      const bucket = tallies[c.variant];
+      bucket[c.reaction] += 1;
+      bucket.total += 1;
+    }
+
+    return tallies;
+  },
+});
+
 export const view = query({
   args: { token: v.string() },
   handler: async (ctx, args) => {
