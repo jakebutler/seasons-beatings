@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M1a (rounds 1–4) implementer choices
+
+| Decision | Why |
+|---|---|
+| `PROMPT_IDLE_CHUNKS` env var (default 9 × 10s = 90s) shortens idle abandonment for local verification | Task allows shortening the 90s idle limit for the idle test only; production leaves it unset |
+| `campaigns.coachTip` optional field carries round 3 → round 4 tip | `roundState` is replaced per attempt; tip must survive into round 4 |
+| `campaigns.view` adds `opponent.name`, `seed`, `coachTip`, `runId` | Placeholder UI and headless autoplay need them; still no token/secret leakage |
+| Child functions use `invoke(staticSchema<…>())` triggers (course Day 3) | Empty `triggers: []` is not the typed invoke-only pattern |
+| Job / window mutations deferred to M1b | Rounds 1–4 only need prompts, faults, evidence, and campaign lifecycle |
+| `rulesVersion` bumped to `m1a` | Distinguishes M1a campaigns from M0 hello-workflow rows |
+
 ## 2026-12-10: M0 review of the spikes
 
 | Decision | Why |
