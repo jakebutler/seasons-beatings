@@ -3,7 +3,18 @@
 export type SidecarMeta = {
   model?: string;
   date?: string;
+  /** How the image was made: a generation prompt, or a drawing method. */
   prompt?: string;
+  /** Alias for `prompt` when the art was drawn, not prompted. */
+  method?: string;
+  /**
+   * The source is finished pixel art at its final size with hard alpha.
+   * The pipeline copies it byte-for-byte in colour and position: no
+   * background removal, no rescale, no quantize.
+   */
+  pixelPerfect?: boolean;
+  /** Feet position inside the cell, in source pixels. */
+  anchor?: { x: number; y: number };
 };
 
 export type PoseEntry = {
@@ -23,6 +34,12 @@ export type ArenaManifestEntry = {
   height: number;
 };
 
+export type TitleManifestEntry = {
+  file: string;
+  width: number;
+  height: number;
+};
+
 export type HugFrameEntry = {
   id: string;
   file: string;
@@ -36,6 +53,8 @@ export type FightersManifest = {
   fighters: Record<string, FighterManifestEntry>;
   arena: ArenaManifestEntry | null;
   hug: HugFrameEntry[];
+  /** Title key art for the landing page, when present. */
+  title: TitleManifestEntry | null;
 };
 
 export type ProcessRow = {

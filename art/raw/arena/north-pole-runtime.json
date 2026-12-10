@@ -1,0 +1,6 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: flat tones with ordered dithering for the light pools, hashed LEDs so the racks never change between builds. Source: art/src/arena.ts.",
+  "pixelPerfect": true
+}

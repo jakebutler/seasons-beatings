@@ -144,6 +144,8 @@ export class Sprite {
   readonly t: Uint8Array;
   private partMask: Uint8Array | null = null;
   private partDepth = 0;
+  /** Colour merges applied on output by budget(). */
+  private remap = new Map<string, string>();
 
   constructor(w: number, h: number = w) {
     this.w = w;
@@ -707,6 +709,7 @@ export class Sprite {
     const s = new Sprite(this.w, this.h);
     s.m.set(this.m);
     s.t.set(this.t);
+    for (const [from, to] of this.remap) s.remap.set(from, to);
     return s;
   }
 
@@ -715,7 +718,45 @@ export class Sprite {
   colourAt(x: number, y: number): string | null {
     const id = this.m[y * this.w + x]!;
     if (id < 0) return null;
-    return MATERIALS[id]!.ramp[this.t[y * this.w + x]!]!;
+    const c = MATERIALS[id]!.ramp[this.t[y * this.w + x]!]!;
+    return this.remap.get(c) ?? c;
+  }
+
+  /**
+   * Keep the sprite within a colour budget by folding the rarest colour into
+   * its nearest neighbour until it fits. Designs should already be close; this
+   * only ever touches a handful of stray pixels.
+   */
+  budget(max: number): this {
+    for (;;) {
+      const counts = new Map<string, number>();
+      for (let y = 0; y < this.h; y++) {
+        for (let x = 0; x < this.w; x++) {
+          const c = this.colourAt(x, y);
+          if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+        }
+      }
+      if (counts.size <= max) return this;
+      const sorted = [...counts.entries()].sort(
+        (a, b) => a[1] - b[1] || a[0].localeCompare(b[0]),
+      );
+      const [rare] = sorted[0]!;
+      const [rr, rg, rb] = hexToRgb(rare);
+      let best = "";
+      let bestD = Infinity;
+      for (const [c] of sorted.slice(1)) {
+        const [r, g, b] = hexToRgb(c);
+        const d = (r - rr) ** 2 + (g - rg) ** 2 + (b - rb) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = c;
+        }
+      }
+      for (const [from, to] of this.remap) {
+        if (to === rare) this.remap.set(from, best);
+      }
+      this.remap.set(rare, best);
+    }
   }
 
   /** Distinct opaque colours in the finished sprite. */

@@ -1,11 +1,88 @@
 {
   "version": 1,
-  "cellSize": 128,
+  "cellSize": 96,
   "arenaSize": {
-    "width": 512,
-    "height": 288
+    "width": 384,
+    "height": 128
   },
-  "fighters": {},
-  "arena": null,
-  "hug": []
+  "fighters": {
+    "frank-n-checkpoint": {
+      "poses": {
+        "hit": {
+          "file": "/fighters/frank-n-checkpoint/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/frank-n-checkpoint/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "mike-retry": {
+      "poses": {
+        "hug": {
+          "file": "/fighters/mike-retry/hug.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/mike-retry/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "punch": {
+          "file": "/fighters/mike-retry/punch.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "santa": {
+      "poses": {
+        "hit": {
+          "file": "/fighters/santa/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/santa/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    }
+  },
+  "arena": {
+    "file": "/fighters/arena/north-pole-runtime.png",
+    "width": 384,
+    "height": 128
+  },
+  "hug": [],
+  "title": null
 }

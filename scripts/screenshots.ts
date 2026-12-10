@@ -59,6 +59,14 @@ async function capture(browser: Browser, vp: Viewport) {
     viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: vp.dpr,
   });
+  // Hide the Next.js dev badge; it is not part of the app.
+  await context.addInitScript(() => {
+    const style = document.createElement("style");
+    style.textContent = "nextjs-portal{display:none!important}";
+    document.addEventListener("DOMContentLoaded", () =>
+      document.head.appendChild(style),
+    );
+  });
   const page = await context.newPage();
 
   await page.goto(`${BASE}/`);
@@ -86,9 +94,9 @@ async function capture(browser: Browser, vp: Viewport) {
       const age = now - (firstSeen.get(round) ?? now);
       const nn = String(round).padStart(2, "0");
       const marks: Array<[string, number]> = [
-        ["a", 1200],
-        ["b", 3200],
-        ["c", 6000],
+        ["a", 500],
+        ["b", 2400],
+        ["c", 5000],
       ];
       for (const [suffix, at] of marks) {
         const key = `${nn}${suffix}`;

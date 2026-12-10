@@ -23,6 +23,7 @@ export type FightersManifest = {
     height: number;
   } | null;
   hug: Array<{ id: string; file: string; cell: number }>;
+  title?: { file: string; width: number; height: number } | null;
 };
 
 export const fightersManifest = manifestJson as FightersManifest;
@@ -70,4 +71,16 @@ export function hugFrames() {
 
 export function arenaBackground(): FightersManifest["arena"] {
   return fightersManifest.arena;
+}
+
+export function titleArt(): NonNullable<FightersManifest["title"]> | null {
+  return fightersManifest.title ?? null;
+}
+
+export const COACH_ID = "coach-orch";
+export const REF_ID = "ref-scheduler";
+
+/** Portrait for a support character, or null when the art is missing. */
+export function portrait(id: string): PoseEntry | null {
+  return fightersManifest.fighters[id]?.poses.portrait ?? null;
 }

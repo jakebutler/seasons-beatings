@@ -9,6 +9,11 @@ export const FLOOR = 90;
 /** Horizontal centre of the cell. */
 export const MID = 48;
 
+/** Colour budget per fighter sprite (ART_DIRECTION: 16 to 32). */
+export const MAX_COLOURS = 32;
+export const ART_MODEL = "claude-fable-5-2";
+export const ART_DATE = "2026-12-10";
+
 export type Draw = () => Sprite;
 export type FighterArt = {
   id: string;
