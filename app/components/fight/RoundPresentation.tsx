@@ -600,8 +600,9 @@ function Round12Presentation({
       {pep ? (
         <p className="italic text-ivory/90">“{pep}”</p>
       ) : null}
-      {view.control.type === "prompt" ||
-      view.feed.some((e) => e.round === 12 && e.kind === "prompt.opened") ? (
+      {!hugged &&
+      (view.control.type === "prompt" ||
+        view.feed.some((e) => e.round === 12 && e.kind === "prompt.opened")) ? (
         <p className="text-xs text-cyan">Approval pending for the mystery move…</p>
       ) : null}
       {hugged ? (
@@ -612,7 +613,7 @@ function Round12Presentation({
           <div className="snow-layer" aria-hidden />
           <p className="font-display text-sm text-gold">Hug</p>
           <p className="mt-1 text-xs text-ivory/90">
-            Ultimate move delivered. Damage: 0.
+            Ultimate move delivered.
           </p>
         </div>
       ) : null}

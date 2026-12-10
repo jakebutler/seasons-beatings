@@ -84,7 +84,7 @@ export function Receipt({
         {view.evidence.map((e) => (
           <li
             key={e.primitive}
-            className="grid gap-1 border-b border-steel/30 pb-2 sm:grid-cols-[7rem_1fr_auto]"
+            className="grid gap-1 border-b border-steel/30 pb-2 sm:grid-cols-[9rem_1fr]"
           >
             <span className="text-cyan">
               {e.primitive}. {primitiveLabel(e.primitive)}
@@ -103,7 +103,7 @@ export function Receipt({
                 {evidenceFactSummary(e.facts)}
               </p>
             </details>
-            <span className="font-mono text-xs text-gold">
+            <span className="font-mono text-xs text-gold sm:col-start-2">
               {e.runIds.length === 0
                 ? "—"
                 : e.runIds.map((id) => (
