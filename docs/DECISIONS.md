@@ -9,15 +9,28 @@ Newest first. Each entry says what was decided, why, and what it replaced. Add s
 | Pin `typescript` 5.9.3 instead of the design's 7.0.2 | `typescript-eslint` (via `eslint-config-next`) hard-fails on TS 7.0; peer range is `<6.1.0`. `noEmit` stays on, which is what the course needed for scoring middleware types. | typescript 7.0.2 |
 | Pin `eslint` 9.39.2 instead of the scaffold's 10.x | `eslint-config-next` plugins still peer on eslint 9 | eslint 10 from create-next-app |
 | Add `@edge-runtime/vm` 5.0.0 | Required peer for Vitest `environment: "edge-runtime"` with `convex-test` | — |
-| Skip `@playwright/test` in M0 | Disk nearly full; owner brief excluded Playwright for this milestone | IMPLEMENTATION_PLAN task 2 listing |
-| Idempotency keys live in `campaigns.roundState.recordedKeys` | Keeps the documented schema shape; avoids a new column for M0 | A dedicated `appliedKeys` field |
+| Skip `@playwright/test` in M0 | Disk was nearly full at the time; add it in M2 | IMPLEMENTATION_PLAN task 2 listing |
+| Idempotency keys live on `runtimeEvents.key` with index `by_campaign_key` (changed in review) | `roundState` is replaced as rounds advance, which would have erased the keys | The implementer's first version, keys in `campaigns.roundState.recordedKeys` |
+| `campaigns.create` requires the service secret (review) | Otherwise anyone can create campaigns through the public Convex endpoint and bypass the route's limits | An open mutation |
 | `store.ts` is documented server-only without the `server-only` package | Avoid an extra install on a nearly-full disk; only Inngest/API import it | `import "server-only"` |
+
+## 2026-12-09: first production deploy (M0 task 5)
+
+| Fact or decision | Detail |
+|---|---|
+| Production URL | https://seasons-beatings-eta.vercel.app |
+| Convex | Project `jake-butler/seasons-beatings`: dev `posh-penguin-67`, production `dynamic-dove-684` |
+| Vercel build command | `pnpm exec convex deploy --cmd 'pnpm build'`, which deploys Convex functions and sets `NEXT_PUBLIC_CONVEX_URL` for the build. Node 24.x. |
+| Vercel env (production) | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `SERVICE_SECRET`, `CONVEX_DEPLOY_KEY`, `DAILY_CAMPAIGN_CAP=40` |
+| Separate service secrets | Production `SERVICE_SECRET` differs from the dev one. Local copies of production values live in the gitignored `.env.cloud`. |
+| Preview deployments | Not configured: they have no Convex deploy key, so preview builds will fail. Accepted; only production is used. |
+| Inngest Cloud sync | `PUT /api/inngest` registers the app. `GET /api/inngest` returns Unauthorized in cloud mode, which is expected. |
+| Evidence | A punch on production produced run `01M9FCAZGEBS3DZSNQHX4KNWGZ` with `start` and `hello` read back from production Convex. |
 
 ## Open, to be settled in M0
 
 The spikes S1 to S10 in [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), plus:
 
-- When the GitHub repo becomes public. Default: private until Dec 21.
 - Whether the agent or the owner runs art generation. Default: the owner.
 - The submission cutoff timezone. Unstated by Inngest; we submit on Dec 22 regardless.
 

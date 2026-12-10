@@ -20,13 +20,13 @@ One agent builds M0 and M1 in sequence. The rounds share four patterns and one s
 | Inngest Cloud account with an event key and signing key | M0 task 5 | Set them in Vercel yourself, or supply them through a secret prompt. Not in chat. |
 | Convex project (dev and production deployments) | M0 task 3 | `convex dev` opens a browser login the first time |
 | Vercel project linked to the GitHub repo | M0 task 5 | The Vercel CLI is not installed locally; linking through the dashboard is enough |
-| A decision on when the GitHub repo goes public | M0 task 1 | Default: private now, public on Dec 21. Public source reveals the ending early. |
-| Free disk space | M0 task 2 | The local disk has about 6.7 GB free. Dependencies need about 1 GB. |
+| A decision on when the GitHub repo goes public | M0 task 1 | Decided: public from the start, for free Actions minutes, and not publicised |
+
 | Art generation | M3 | See [ART_DIRECTION](ART_DIRECTION.md) |
 
 ## Local setup notes
 
-- npm's cache on this machine points at an external drive that is not mounted, so `npm` and `npx` fail. Use pnpm for everything; its store is on the local disk. Where npm is unavoidable, pass `--cache ./.cache/npm`.
+- npm's cache on this machine points at an external drive that is no longer mounted, so `npm` and `npx` fail. Use pnpm for everything; its store is on the local disk. Where npm is unavoidable, pass `--cache ./.cache/npm`.
 - Install `inngest-cli` as a dev dependency and run it with `pnpm exec`, which also pins its version.
 - Three processes run during development: `pnpm exec convex dev`, `pnpm dev`, and `pnpm exec inngest-cli dev -u http://localhost:3000/api/inngest`. The course notes that a leftover Dev Server from an earlier session silently moves the next one to another port; check what is listening on 8288 if nothing seems to happen.
 
