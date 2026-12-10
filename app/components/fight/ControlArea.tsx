@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { CampaignControl } from "@/src/ui/types";
+import { WatchLine } from "./WatchLine";
 
 type Props = {
   control: CampaignControl;
+  /** The round on screen, for the "watch for" line when nothing can be pressed. */
+  round: number;
   pending: boolean;
   onAnswer: (choice: string) => void;
   onCancel: () => void;
@@ -15,6 +18,7 @@ type Props = {
 
 export function ControlArea({
   control,
+  round,
   pending,
   onAnswer,
   onCancel,
@@ -65,11 +69,11 @@ export function ControlArea({
   // The bell has its own panel (Corner); this is only what shows around it.
   if (control.type === "watch" || control.type === "bell") {
     return (
-      <p className="flex items-center gap-2 text-dim" aria-live="polite">
-        <span className="led led-live" aria-hidden />
-        Watching the workflow…
-        {anticipation ? " (wind-up)" : ""}
-      </p>
+      <WatchLine
+        round={round}
+        source="live"
+        note={anticipation ? "(wind-up)" : undefined}
+      />
     );
   }
 

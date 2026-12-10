@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
 import { Corner } from "@/app/components/fight/Corner";
+import { WatchLine } from "@/app/components/fight/WatchLine";
 import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
@@ -16,6 +17,7 @@ import { REPLAY_MAX_GAP_MS, replayTimeline } from "@/src/ui/replayTimeline";
 import { sliceView } from "@/src/ui/sliceView";
 import type { CampaignView } from "@/src/ui/types";
 import { usePacedView } from "@/src/ui/usePacedView";
+import { useRingInView } from "@/src/ui/useRingInView";
 
 type Props = {
   featuredToken?: string | null;
@@ -98,6 +100,7 @@ function ReplayPlayer({
     sliced.status === "completed" ||
     sliced.feed.some((e) => e.kind === "hug.committed");
   const corner = cornerFor(sliced);
+  useRingInView(corner?.forRound ?? null);
   const progress = Math.min(1, elapsedMs / duration);
 
   return (
@@ -189,16 +192,23 @@ function ReplayPlayer({
             view={sliced}
             anticipation={false}
             meters={sliced.feed.length === view.feed.length}
-          />
-          {corner ? (
-            <Corner
-              key={corner.forRound}
-              view={sliced}
-              corner={corner}
-              mode="replay"
-              waitedMs={waits.get(corner.forRound)}
-            />
-          ) : (
+            commentary={!corner}
+          >
+            {corner ? (
+              <Corner
+                key={corner.forRound}
+                view={sliced}
+                corner={corner}
+                mode="replay"
+                waitedMs={waits.get(corner.forRound)}
+              />
+            ) : hugDone ? null : (
+              <div className="panel controls">
+                <WatchLine round={sliced.round} source="stored" />
+              </div>
+            )}
+          </Arena>
+          {corner ? null : (
             <RoundPresentation view={sliced} hugMoment={hugDone} />
           )}
           {hugDone ? (
@@ -210,14 +220,7 @@ function ReplayPlayer({
               onThrowAnother={() => router.push("/")}
               sharePathPrefix="replay"
             />
-          ) : corner ? null : (
-            <div className="panel controls" aria-live="polite">
-              <p className="flex items-center gap-2 text-dim">
-                <span className="led led-on" aria-hidden />
-                Watching stored events…
-              </p>
-            </div>
-          )}
+          ) : null}
         </div>
         <div className="fight-side">
           <RuntimePanel view={sliced} quietFeedLiveRegion />

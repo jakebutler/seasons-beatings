@@ -135,6 +135,21 @@ export function Corner({
   // Autoplay counts from the moment this corner reached the screen.
   const [shownAt] = useState(() => Date.now());
   const lastTry = useRef(0);
+  const rootRef = useRef<HTMLElement>(null);
+
+  // Bring the corner on screen when it opens: on a laptop or a phone it
+  // starts below the fold, and it is the only thing to read or press.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({
+      block: rect.height > window.innerHeight ? "start" : "end",
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -204,6 +219,7 @@ export function Corner({
 
   return (
     <section
+      ref={rootRef}
       className="panel corner"
       aria-label={`Corner before round ${corner.forRound}`}
       data-testid="corner"

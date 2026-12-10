@@ -1199,15 +1199,28 @@
   color: var(--ivory);
 }
 
-.lesson__watch {
-  margin: 0.45rem 0 0;
-  max-width: 68ch;
-  font-size: 1rem;
-  line-height: 1.3;
-  color: var(--text-dim);
+/* Under the ring while there is nothing to press. */
+.watch-line__status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
 }
 
-.lesson__watch b,
+.watch-line__text {
+  margin: 0.35rem 0 0;
+  max-width: 72ch;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  color: var(--ivory);
+}
+
+.watch-line__text b,
 .corner__label {
   font-family: var(--font-data), ui-monospace, monospace;
   font-size: 0.7rem;
@@ -1217,7 +1230,7 @@
   color: var(--cyan);
 }
 
-.lesson__watch b {
+.watch-line__text b {
   margin-right: 0.35rem;
 }
 

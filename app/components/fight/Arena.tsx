@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { tauntFor } from "@/src/ui/commentary";
 import { stageScene } from "@/src/ui/stageScene";
 import type { CampaignView } from "@/src/ui/types";
@@ -14,6 +15,13 @@ type Props = {
   anticipation: boolean;
   /** false for a replay slice of a past moment (no stored meter readings). */
   meters?: boolean;
+  /**
+   * What the player acts on (the controls, or the corner between rounds).
+   * It sits directly under the ring so it is on screen without scrolling.
+   */
+  children?: ReactNode;
+  /** false while the corner is up: its recap says what the coach would. */
+  commentary?: boolean;
 };
 
 /**
@@ -21,7 +29,13 @@ type Props = {
  * events that arrived while the page was open (useStageCues); the browser
  * never decides that anything landed.
  */
-export function Arena({ view, anticipation, meters = true }: Props) {
+export function Arena({
+  view,
+  anticipation,
+  meters = true,
+  children,
+  commentary = true,
+}: Props) {
   const cues = useStageCues(view);
   const scene = stageScene(view, cues, anticipation);
 
@@ -38,7 +52,9 @@ export function Arena({ view, anticipation, meters = true }: Props) {
 
       <Stage scene={scene} cues={cues} taunt={tauntFor(view)} />
 
-      <Commentary view={view} />
+      {children}
+
+      {commentary ? <Commentary view={view} /> : null}
     </section>
   );
 }

@@ -29,6 +29,7 @@ import type { CampaignView } from "@/src/ui/types";
 import { useAutoplay } from "@/src/ui/useAutoplay";
 import { useCampaignInput } from "@/src/ui/useCampaignInput";
 import { usePacedView } from "@/src/ui/usePacedView";
+import { useRingInView } from "@/src/ui/useRingInView";
 
 type Props = {
   featuredToken?: string | null;
@@ -176,6 +177,7 @@ export function PunchView({ featuredToken }: Props) {
 
   const corner = useMemo(() => (view ? cornerFor(view) : null), [view]);
   const cornerRound = corner?.forRound ?? null;
+  useRingInView(cornerRound);
 
   // The corner is announced once, when it opens.
   useEffect(() => {
@@ -261,10 +263,40 @@ export function PunchView({ featuredToken }: Props) {
 
       <div className="fight-grid">
         <div className="fight-main">
-          <Arena view={view} anticipation={anticipation} />
-          {!hugDone && !corner ? (
-            <RoundPresentation view={view} hugMoment={false} />
-          ) : null}
+          <Arena
+            view={view}
+            anticipation={anticipation}
+            commentary={!corner || hugDone}
+          >
+            {hugDone ? null : corner ? (
+              <Corner
+                key={corner.forRound}
+                view={view}
+                corner={corner}
+                mode={view.mode === "autoplay" ? "autoplay" : "play"}
+                pending={pending}
+                onRing={onRing}
+              />
+            ) : (
+              <div
+                className="panel controls"
+                ref={controlRef}
+                tabIndex={-1}
+                aria-label="Controls"
+              >
+                <ControlArea
+                  control={view.control}
+                  round={view.round}
+                  pending={pending}
+                  onAnswer={onAnswer}
+                  onCancel={onCancel}
+                  onMash={onMash}
+                  onReact={onReact}
+                  anticipation={anticipation}
+                />
+              </div>
+            )}
+          </Arena>
 
           {hugDone ? (
             <>
@@ -277,32 +309,8 @@ export function PunchView({ featuredToken }: Props) {
                 onThrowAnother={() => void throwAnother()}
               />
             </>
-          ) : corner ? (
-            <Corner
-              key={corner.forRound}
-              view={view}
-              corner={corner}
-              mode={view.mode === "autoplay" ? "autoplay" : "play"}
-              pending={pending}
-              onRing={onRing}
-            />
-          ) : (
-            <div
-              className="panel controls"
-              ref={controlRef}
-              tabIndex={-1}
-              aria-label="Controls"
-            >
-              <ControlArea
-                control={view.control}
-                pending={pending}
-                onAnswer={onAnswer}
-                onCancel={onCancel}
-                onMash={onMash}
-                onReact={onReact}
-                anticipation={anticipation}
-              />
-            </div>
+          ) : corner ? null : (
+            <RoundPresentation view={view} hugMoment={false} />
           )}
         </div>
 

@@ -703,9 +703,6 @@ export function RoundPresentation({ view, hugMoment = false }: Props) {
       {lesson && !hugMoment ? (
         <div className="lesson" data-testid="lesson">
           <p className="lesson__definition">{lesson.definition}</p>
-          <p className="lesson__watch">
-            <b>Watch for</b> {lesson.watchFor}
-          </p>
         </div>
       ) : null}
       {body}
