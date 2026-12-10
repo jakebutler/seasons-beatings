@@ -380,6 +380,11 @@
   animation: opp-enter 380ms steps(6) both;
 }
 
+/* A punch has landed: the walk-on is over for this opponent (see Stage.tsx). */
+.stage__slot--opponent[data-entrance="skip"] {
+  animation: none;
+}
+
 .stage[data-mode="hug"] .stage__slot--mike {
   --x: calc(var(--opp-x) - 26%);
 }

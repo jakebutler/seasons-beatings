@@ -76,6 +76,17 @@ export function hasPose(fighterId: string, pose: FighterPose): boolean {
   return Boolean(entry?.poses[poseFileKey(fighterId, pose)]);
 }
 
+/**
+ * Every drawing the stage may swap to while this fighter is in the ring.
+ * A pose is on screen for well under a second, so each file has to be in
+ * the cache before its cue arrives or the frame is simply missed.
+ */
+export function spriteFiles(fighterId: string): string[] {
+  const entry = fightersManifest.fighters[fighterId];
+  if (!entry) return [];
+  return [...new Set(Object.values(entry.poses).map((p) => p.file))].sort();
+}
+
 export function hasHugFrames(): boolean {
   return fightersManifest.hug.length >= 3;
 }

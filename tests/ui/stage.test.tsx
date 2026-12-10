@@ -15,8 +15,18 @@ vi.mock("@/src/ui/fightersManifest", () => ({
       : null,
   hasPose: () => false,
   hasHugFrames: () => false,
-  hugFrames: () => [],
+  hugFrames: () => [{ id: "open", file: "/fighters/hug/open.png", cell: 128 }],
+  spriteFiles: (id: string) =>
+    id === "mike-retry"
+      ? ["/fighters/mike-retry/idle.png", "/fighters/mike-retry/punch.png"]
+      : [`/fighters/${id}/defeated.png`, `/fighters/${id}/hit.png`],
   arenaBackground: () => null,
+}));
+
+const preloadSpy = vi.hoisted(() => vi.fn());
+vi.mock("react-dom", async (original) => ({
+  ...(await original<typeof import("react-dom")>()),
+  preload: preloadSpy,
 }));
 
 import { Stage } from "@/app/components/fight/Stage";
@@ -148,5 +158,45 @@ describe("Stage", () => {
     expect(html).toContain("/fighters/mike-retry/hug.png");
     expect(html).toContain("stage__gold");
     expect(html).toContain("Ultimate move delivered.");
+  });
+
+  it("preloads both fighters, the next opponent, and the hug frames from round 11", () => {
+    const preloaded = (over: Partial<StageScene> = {}) => {
+      preloadSpy.mockClear();
+      renderToStaticMarkup(
+        <Stage scene={scene(over)} cues={NO_CUES} taunt={null} />,
+      );
+      expect(
+        preloadSpy.mock.calls.every(([, opts]) => opts?.as === "image"),
+      ).toBe(true);
+      return preloadSpy.mock.calls.map(([href]) => href);
+    };
+    expect(preloaded()).toEqual([
+      "/fighters/mike-retry/idle.png",
+      "/fighters/mike-retry/punch.png",
+      "/fighters/frank-n-checkpoint/defeated.png",
+      "/fighters/frank-n-checkpoint/hit.png",
+      "/fighters/cole-hardstop/defeated.png",
+      "/fighters/cole-hardstop/hit.png",
+    ]);
+    expect(preloaded({ round: 11 })).toContain("/fighters/hug/open.png");
+  });
+
+  it("skips the walk-on only for an opponent whose first frame is a hit", () => {
+    const walk = renderToStaticMarkup(
+      <Stage scene={scene()} cues={NO_CUES} taunt={null} />,
+    );
+    expect(walk).toContain('data-entrance="walk"');
+    const hit = renderToStaticMarkup(
+      <Stage
+        scene={scene({
+          mike: "attack",
+          opponent: { id: "copycat-carl", name: "Copycat Carl", pose: "hit" },
+        })}
+        cues={{ ...NO_CUES, impact: { seq: 3 } }}
+        taunt={null}
+      />,
+    );
+    expect(hit).toContain('data-entrance="skip"');
   });
 });

@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
+import { ROUND_TABLE } from "@/src/domain/rounds";
 import {
   MIKE_ID,
   arenaBackground,
   hasHugFrames,
   hasPose,
+  hugFrames,
   resolveSprite,
+  spriteFiles,
   variantSprite,
 } from "@/src/ui/fightersManifest";
 import type { StageCues } from "@/src/ui/stageDirector";
@@ -82,6 +86,37 @@ export function Stage({ scene, cues, taunt }: Props) {
   const impactSeq = cues.impact?.seq;
   const worldRef = useRef<HTMLDivElement>(null);
 
+  // Poses swap in for a few hundred milliseconds, so fetch this round's
+  // drawings, the next opponent's, and the hug frames ahead of round 12,
+  // before they are needed.
+  const nextOpponent = ROUND_TABLE.find((r) => r.n === scene.round + 1);
+  for (const file of [
+    ...spriteFiles(MIKE_ID),
+    ...spriteFiles(scene.opponent.id),
+    ...(nextOpponent ? spriteFiles(nextOpponent.opponentId) : []),
+    ...(scene.round >= 11 ? hugFrames().map((f) => f.file) : []),
+  ]) {
+    preload(file, { as: "image" });
+  }
+
+  // The walk-on ends the moment a punch lands: when the round's first punch
+  // arrives with (or just after) the round change, the opponent is put on
+  // its mark at once, so Mike is never seen punching at an empty corner.
+  // Once ended for an opponent it stays ended, so it cannot replay.
+  const opponentHit = scene.opponent.pose === "hit";
+  const [entrance, setEntrance] = useState({
+    id: scene.opponent.id,
+    walk: !opponentHit,
+  });
+  let walkOn = entrance.walk;
+  if (entrance.id !== scene.opponent.id) {
+    walkOn = !opponentHit;
+    setEntrance({ id: scene.opponent.id, walk: walkOn });
+  } else if (entrance.walk && opponentHit) {
+    walkOn = false;
+    setEntrance({ id: entrance.id, walk: false });
+  }
+
   // Restart the stage shake for every impact without remounting the fighters.
   useEffect(() => {
     const el = worldRef.current;
@@ -130,6 +165,7 @@ export function Stage({ scene, cues, taunt }: Props) {
               className="stage__slot stage__slot--opponent"
               key={scene.opponent.id}
               data-pose={scene.opponent.pose}
+              data-entrance={walkOn ? "walk" : "skip"}
               style={{ "--shadow-w": 58 } as CSSProperties}
             >
               <span className="stage__shadow" aria-hidden />
