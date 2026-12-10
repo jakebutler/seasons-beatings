@@ -136,7 +136,7 @@ describe("inputs.accept", () => {
     expect(result.status).toBe("not-open");
   });
 
-  it("rejects cancel/jab/charge/combo while those rounds are absent", async () => {
+  it("rejects cancel/jab/charge/combo when those controls are not open", async () => {
     const t = convexTest(schema, modules);
     await seedCampaign(t, {}, 1, 1);
     for (const kind of ["cancel", "jab", "charge", "combo"] as const) {

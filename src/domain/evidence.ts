@@ -158,3 +158,67 @@ export function round4Observed(facts: Round4Facts): boolean {
   }
   return false;
 }
+
+export type Round5Facts = {
+  cancelledRunId?: string;
+  damageFromCancelled: number;
+  /** Haymaker damage across attempts (should be 0 or 1). */
+  damageApplied: number;
+  clearedByCancel: boolean;
+};
+
+export function round5Observed(facts: Round5Facts): boolean {
+  return (
+    typeof facts.cancelledRunId === "string" &&
+    facts.cancelledRunId.length > 0 &&
+    facts.damageFromCancelled === 0 &&
+    facts.clearedByCancel === true &&
+    facts.damageApplied <= 1
+  );
+}
+
+export type Round6Facts = {
+  jobCount: number;
+  noOverlapWithinLane: boolean;
+  someCrossLaneOverlap: boolean;
+};
+
+export function round6Observed(facts: Round6Facts): boolean {
+  return (
+    facts.jobCount === 6 &&
+    facts.noOverlapWithinLane === true &&
+    facts.someCrossLaneOverlap === true
+  );
+}
+
+export type Round9Facts = {
+  runIds: string[];
+  jobsWithSecondAttempt: number;
+  uniqueResults: number;
+};
+
+export function round9Observed(facts: Round9Facts): boolean {
+  const distinctRuns = new Set(facts.runIds.filter((id) => id.length > 0));
+  return (
+    distinctRuns.size === 4 &&
+    facts.jobsWithSecondAttempt === 1 &&
+    facts.uniqueResults === 4
+  );
+}
+
+export type Round10Facts = {
+  startOrder: string[];
+  expressChosen: boolean;
+  expressJumped: boolean;
+  jobCount: number;
+};
+
+export function round10Observed(facts: Round10Facts): boolean {
+  // Round clears either way; observed means we recorded a real start order
+  // for blocker + three courtiers + Mike (5 jobs).
+  return (
+    facts.jobCount === 5 &&
+    facts.startOrder.length === 5 &&
+    new Set(facts.startOrder).size === 5
+  );
+}

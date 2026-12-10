@@ -9,17 +9,24 @@ import { round1Checkpoint } from "./rounds/01-checkpoint";
 import { round2Hardstop } from "./rounds/02-hardstop";
 import { round3Delegato } from "./rounds/03-delegato";
 import { round4Listener } from "./rounds/04-listener";
+import { round5Snooze } from "./rounds/05-snooze";
+import { round6Twins } from "./rounds/06-twins";
+import { round9Carl } from "./rounds/09-carl";
+import { round10Queue } from "./rounds/10-queue";
 import { store } from "./store";
 
 /**
- * Rounds present in this build. M1b appends 5–12 here; holiday-punch
- * completes when the list is done.
+ * Rounds present in this build. Order is 1–6, 9, 10 so 7, 8, 11, 12 slot in later.
  */
 export const ROUNDS: RoundModule[] = [
   round1Checkpoint,
   round2Hardstop,
   round3Delegato,
   round4Listener,
+  round5Snooze,
+  round6Twins,
+  round9Carl,
+  round10Queue,
 ];
 
 export const holidayPunch = inngest.createFunction(

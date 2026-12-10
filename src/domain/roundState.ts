@@ -1,4 +1,4 @@
-/** Typed roundState unions. Rounds 5–12 are stubs until M1b. */
+/** Typed roundState unions. Rounds 7, 8, 11, 12 remain stubs until later M1. */
 
 export type PromptOption = { id: string; label: string };
 
@@ -52,17 +52,51 @@ export type Round4State = {
   wokeBy?: "event" | "ledger";
 };
 
+export type WindupStatus =
+  | "pending"
+  | "cancelled"
+  | "landed"
+  | "cancel-confirmed";
+
+export type Round5State = {
+  kind: "snooze";
+  windupId: string;
+  jobId: string;
+  windupStatus: WindupStatus;
+  openedAt: number;
+  landsAt: number;
+  cancelledAt?: number;
+  confirmedAt?: number;
+  landedAt?: number;
+  damage?: number;
+  cancelledRunId?: string;
+  landedRunId?: string;
+};
+
+export type Round6State = {
+  kind: "twins";
+  roundKey: string;
+  jobIds: string[];
+};
+
+export type Round9State = {
+  kind: "carl";
+  roundKey: string;
+  jobIds: string[];
+  failingClone: number;
+};
+
+export type Round10State = {
+  kind: "queue";
+  roundKey: string;
+  prompt?: PromptState;
+  express?: boolean;
+  jobIds?: string[];
+};
+
 /** Placeholders so later rounds can extend without reshaping the union. */
 export type RoundLaterState = {
-  kind:
-    | "snooze"
-    | "twins"
-    | "dasher"
-    | "kraken"
-    | "carl"
-    | "queue"
-    | "cassidy"
-    | "santa";
+  kind: "dasher" | "kraken" | "cassidy" | "santa";
 };
 
 export type RoundState =
@@ -70,6 +104,10 @@ export type RoundState =
   | Round2State
   | Round3State
   | Round4State
+  | Round5State
+  | Round6State
+  | Round9State
+  | Round10State
   | RoundLaterState
   | Record<string, never>;
 
@@ -81,4 +119,9 @@ export const ILLEGAL_MOVES: PromptOption[] = [
 export const BLOCK_DODGE: PromptOption[] = [
   { id: "block", label: "Block" },
   { id: "dodge", label: "Dodge" },
+];
+
+export const QUEUE_LANE: PromptOption[] = [
+  { id: "standard", label: "Standard entrance" },
+  { id: "express", label: "Express lane" },
 ];

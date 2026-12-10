@@ -48,3 +48,19 @@ export const summarize = mutation({
     });
   },
 });
+
+/** Total append-only execution-log rows for a campaign (verification). */
+export const countForCampaign = mutation({
+  args: {
+    secret: v.string(),
+    campaignId: v.id("campaigns"),
+  },
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    const rows = await ctx.db
+      .query("executions")
+      .withIndex("by_campaign_key", (q) => q.eq("campaignId", args.campaignId))
+      .collect();
+    return { count: rows.length };
+  },
+});

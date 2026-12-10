@@ -11,7 +11,7 @@ import {
   type StepMeta,
 } from "./service";
 
-const RULES_VERSION = "m1a";
+const RULES_VERSION = "m1b";
 
 export const create = mutation({
   args: {
@@ -486,20 +486,29 @@ function buildControl(
   if (
     roundState &&
     typeof roundState === "object" &&
-    "kind" in roundState &&
-    (roundState.kind === "hardstop" || roundState.kind === "listener")
+    "kind" in roundState
   ) {
-    const prompt =
-      roundState.kind === "hardstop"
-        ? roundState.prompt
-        : roundState.prompt;
-    if (prompt && !prompt.answer) {
-      return {
-        type: "prompt",
-        options: prompt.options,
-        hint: prompt.hint,
-        enabledAt: prompt.openedAt + PROMPT_ENABLE_DELAY_MS,
-      };
+    if (
+      roundState.kind === "hardstop" ||
+      roundState.kind === "listener" ||
+      roundState.kind === "queue"
+    ) {
+      const prompt = roundState.prompt;
+      if (prompt && !prompt.answer) {
+        return {
+          type: "prompt",
+          options: prompt.options,
+          hint: prompt.hint,
+          enabledAt: prompt.openedAt + PROMPT_ENABLE_DELAY_MS,
+        };
+      }
+    }
+
+    if (
+      roundState.kind === "snooze" &&
+      roundState.windupStatus === "pending"
+    ) {
+      return { type: "cancel", landsAt: roundState.landsAt };
     }
   }
 

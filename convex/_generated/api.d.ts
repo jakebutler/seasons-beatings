@@ -12,8 +12,10 @@ import type * as campaigns from "../campaigns.js";
 import type * as evidence from "../evidence.js";
 import type * as executions from "../executions.js";
 import type * as inputs from "../inputs.js";
+import type * as jobs from "../jobs.js";
 import type * as limits from "../limits.js";
 import type * as prompts from "../prompts.js";
+import type * as rounds_snooze from "../rounds/snooze.js";
 import type * as service from "../service.js";
 
 import type {
@@ -27,8 +29,10 @@ declare const fullApi: ApiFromModules<{
   evidence: typeof evidence;
   executions: typeof executions;
   inputs: typeof inputs;
+  jobs: typeof jobs;
   limits: typeof limits;
   prompts: typeof prompts;
+  "rounds/snooze": typeof rounds_snooze;
   service: typeof service;
 }>;
 

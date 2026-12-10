@@ -20,7 +20,7 @@ export default function PunchPage() {
     return () => clearInterval(t);
   }, []);
 
-  async function submitAnswer(choice: string) {
+  async function submitInput(kind: "answer" | "cancel", choice?: string) {
     if (!token) return;
     if (!inputIdRef.current) {
       inputIdRef.current = crypto.randomUUID();
@@ -35,8 +35,8 @@ export default function PunchPage() {
         body: JSON.stringify({
           token,
           inputId,
-          kind: "answer",
-          choice,
+          kind,
+          ...(choice != null ? { choice } : {}),
         }),
       });
       if (!res.ok) {
@@ -51,6 +51,14 @@ export default function PunchPage() {
     } finally {
       setPending(false);
     }
+  }
+
+  async function submitAnswer(choice: string) {
+    return submitInput("answer", choice);
+  }
+
+  async function submitCancel() {
+    return submitInput("cancel");
   }
 
   if (view === undefined) {
@@ -107,7 +115,23 @@ export default function PunchPage() {
             </div>
           </div>
         ) : null}
-        {control.type === "react" ? <p>Rate the ending (M1b).</p> : null}
+        {control.type === "cancel" ? (
+          <div>
+            <p>
+              Haymaker lands at{" "}
+              {new Date(control.landsAt).toLocaleTimeString()} (
+              {Math.max(0, Math.ceil((control.landsAt - now) / 1000))}s)
+            </p>
+            <button
+              type="button"
+              disabled={pending || now >= control.landsAt}
+              onClick={() => submitCancel()}
+            >
+              Ring the alarm
+            </button>
+          </div>
+        ) : null}
+        {control.type === "react" ? <p>Rate the ending (later).</p> : null}
         {error ? <p role="alert">{error}</p> : null}
       </section>
 
