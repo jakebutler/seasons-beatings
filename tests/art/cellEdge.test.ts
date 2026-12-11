@@ -105,7 +105,22 @@ describe("art pipeline: a fighter never touches its cell edge", () => {
     );
     expect(result.skipped).toBe(2);
     expect(fs.existsSync(path.join(outRoot, "king-queue", "decree.png"))).toBe(false);
-    expect(result.manifest?.fighters["king-queue"]?.poses.decree).toBeUndefined();
+    // A build with a rejected sprite writes no manifest: the one on disk
+    // would otherwise be rewritten around art that did not ship.
+    expect(result.manifest).toBeNull();
+    expect(fs.existsSync(path.join(outRoot, "manifest.json"))).toBe(false);
+  });
+
+  it("leaves the last good manifest alone when a later build rejects a sprite", async () => {
+    await writeRgba(path.join(rawRoot, "king-queue", "idle.png"), 24, block(8, 1, 14, 20));
+    await runPipeline({ rawRoot, outRoot });
+    const manifestPath = path.join(outRoot, "manifest.json");
+    const good = fs.readFileSync(manifestPath, "utf8");
+
+    await writeRgba(path.join(rawRoot, "king-queue", "idle.png"), 24, block(0, 1, 14, 20));
+    const result = await runPipeline({ rawRoot, outRoot });
+    expect(result.skipped).toBe(1);
+    expect(fs.readFileSync(manifestPath, "utf8")).toBe(good);
   });
 
   it("lets a portrait run off the bottom of its frame, and nowhere else", async () => {
@@ -121,14 +136,20 @@ describe("art pipeline: a fighter never touches its cell edge", () => {
     );
   });
 
-  it("does not apply to the arena, the title art or hug frames, which fill their frame", async () => {
+  it("does not apply to the arena or the title art, which fill their frame", async () => {
     await writeRgba(path.join(rawRoot, "arena", "north-pole-runtime.png"), 16, block(0, 0, 15, 15));
     await writeRgba(path.join(rawRoot, "title", "key-art.png"), 16, block(0, 0, 15, 15));
-    await writeRgba(path.join(rawRoot, "hug", "open.png"), 16, block(0, 0, 15, 15));
+    await writeRgba(path.join(rawRoot, "hug", "open.png"), 16, block(1, 1, 14, 14));
 
     const result = await runPipeline({ rawRoot, outRoot });
     expect(result.processed).toBe(3);
     expect(result.skipped).toBe(0);
+  });
+
+  it("applies to hug frames, which stand on the fight stage like a fighter", async () => {
+    await writeRgba(path.join(rawRoot, "hug", "open.png"), 16, block(0, 1, 14, 14));
+    const result = await runPipeline({ rawRoot, outRoot });
+    expect(result.rows[0]?.reason).toMatch(/^hug\/open touches the left edge of its cell/);
   });
 });
 

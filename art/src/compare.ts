@@ -128,6 +128,17 @@ async function main() {
   if (!rev || !name || sprites.length === 0) {
     throw new Error("usage: compare.ts <git-rev> <name> [--ring] [--scale=3] <sprite>...");
   }
+  // The name becomes a file name in the output folder and the revision an
+  // argument to git: neither may be a path or an option.
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes("..")) {
+    throw new Error(`name must be a plain file name, got "${name}"`);
+  }
+  if (rev.startsWith("-")) throw new Error(`not a git revision: "${rev}"`);
+  for (const rel of sprites) {
+    if (rel.startsWith("-") || rel.startsWith("/") || rel.split("/").includes("..")) {
+      throw new Error(`not a sprite path: "${rel}"`);
+    }
+  }
   const ring = flags.includes("--ring");
   const scale = Number(flags.find((f) => f.startsWith("--scale="))?.split("=")[1] ?? 3);
 

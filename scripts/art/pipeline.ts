@@ -426,6 +426,9 @@ export async function runPipeline(
           const copied = await copyPixelPerfect(source, dest, {
             maxColors: options.hugMaxColors,
             square: true,
+            // Hug frames are drawn on the fight stage like any fighter.
+            clearEdges: FIGHTER_CLEAR_EDGES,
+            label: `hug/${frame}`,
           });
           cell = copied.width;
         } else {
@@ -487,6 +490,23 @@ export async function runPipeline(
         });
       }
     }
+  }
+
+  // A rejected source leaves its previous output in place and records no
+  // anchor, so a manifest built now would describe art that did not ship.
+  // Leave the manifest and the provenance as they were; the caller fails.
+  const rejected = rows.filter(
+    (r) => r.status === "skipped" && r.reason !== "not an image",
+  );
+  if (rejected.length > 0) {
+    return {
+      rows,
+      processed: rows.filter((r) => r.status === "processed").length,
+      skipped: rows.filter((r) => r.status === "skipped").length,
+      nothingToProcess: false,
+      manifest: null,
+      table: formatTable(rows),
+    };
   }
 
   const manifest = await buildManifestFromOutputs(
