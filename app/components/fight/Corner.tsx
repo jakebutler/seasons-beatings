@@ -17,8 +17,8 @@ function Intro() {
       <p className="corner__kicker">Before the first bell</p>
       <h4 className="corner__title">How this works</h4>
       <p className="corner__text">
-        Twelve opponents, one workflow. Each opponent stands for one thing a
-        durable workflow can do, and each round runs it for real on Inngest.
+        Twelve opponents, one workflow. Each opponent is a hazard. Mike answers
+        each one with a real Inngest workflow technique.
       </p>
       <p className="corner__text">
         Between rounds the workflow stops and waits for you, so read at your own

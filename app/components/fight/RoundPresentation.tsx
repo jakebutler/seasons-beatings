@@ -102,7 +102,7 @@ function Round2Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
     <div className="space-y-2 text-sm" aria-live="polite">
       {failed ? (
         <p className="text-failure">
-          Referee: illegal move — disqualified.
+          Referee: punch on the Permanent Record. Thrown out.
           {typeof attempt === "number" ? (
             <>
               {" "}
