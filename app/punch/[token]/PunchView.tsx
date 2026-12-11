@@ -100,9 +100,7 @@ function useFightData() {
     },
     [submit, markAnticipate],
   );
-  const onRing = useCallback(async () => {
-    await submit("bell");
-  }, [submit]);
+  const onRing = useCallback(() => submit("bell"), [submit]);
   const onReact = useCallback(
     async (choice: "loved" | "humbug") => {
       await submit("react", choice, { freshId: true });

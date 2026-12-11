@@ -7,7 +7,7 @@ import {
   SNOOZE_SLEEP_MS,
 } from "@/src/inngest/config";
 import { MASH_TAP_MS, cancelAtMs, cornerReadMs, cornerRingAt, promptReadMs } from "@/src/ui/useAutoplay";
-import { resolvePace } from "@/src/ui/pace";
+import { resolvePace, paceQuery } from "@/src/ui/pace";
 
 describe("autoplay timing", () => {
   it("sets the corner reading time within its bounds", () => {
@@ -47,5 +47,14 @@ describe("autoplay timing", () => {
     expect(400 + COMBO_CAP * (MASH_TAP_MS.combo + perTapNetwork)).toBeLessThan(COMBO_WINDOW_MS);
     // Charge taps must stay inside the two-second debounce.
     expect(MASH_TAP_MS.charge + perTapNetwork).toBeLessThan(2000);
+  });
+});
+
+describe("a shared link's pace", () => {
+  it("is carried to the fight in the URL, and only when it is a real pace", () => {
+    expect(paceQuery("?pace=brisk")).toBe("?pace=brisk");
+    expect(paceQuery("?utm=x&pace=relaxed")).toBe("?pace=relaxed");
+    expect(paceQuery("?pace=ludicrous")).toBe("");
+    expect(paceQuery("")).toBe("");
   });
 });

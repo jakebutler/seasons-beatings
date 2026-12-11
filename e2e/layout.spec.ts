@@ -287,7 +287,10 @@ test("a shared title pace survives starting autoplay", async ({ page }) => {
   await page.route("**/api/punch", (route) => route.fulfill({ json: { token: "fixture-token" } }));
   await page.goto("/?pace=brisk");
   await page.getByRole("button", { name: "Watch it throw itself (autoplay)" }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("seasons-beatings:pace"))).toBe("brisk");
+  // The link sets the pace for the fight it starts, in the URL. It does not
+  // overwrite what this visitor chose before.
+  await page.waitForURL("**/punch/fixture-token?pace=brisk");
+  expect(await page.evaluate(() => localStorage.getItem("seasons-beatings:pace"))).toBeNull();
 });
 
 test("a bar crossing the bottom edge docks until its whole slot fits", async ({

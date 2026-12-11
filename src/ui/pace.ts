@@ -9,6 +9,16 @@ function valid(value: string | null): value is Pace {
   return value === "relaxed" || value === "brisk";
 }
 
+/**
+ * The query string that carries a shared link's pace from the title page
+ * into the fight it starts. The link sets the pace for that fight only: it is
+ * not written to storage, so it does not change what the visitor chose before.
+ */
+export function paceQuery(search: string): string {
+  const pace = new URLSearchParams(search).get("pace");
+  return valid(pace) ? `?pace=${pace}` : "";
+}
+
 export function resolvePace(query: string | null, stored: string | null): Pace {
   return valid(query) ? query : valid(stored) ? stored : "relaxed";
 }

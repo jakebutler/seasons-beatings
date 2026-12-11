@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ROUND_TABLE } from "@/src/domain/rounds";
 import { BELL_WAIT_MS } from "@/src/domain/bell";
 import type { CornerState } from "@/src/ui/corner";
@@ -14,7 +14,8 @@ type Props = {
   corner: CornerState;
   mode: "play" | "autoplay" | "replay";
   pending?: boolean;
-  onRing?: () => void;
+  /** Sends the bell. Resolves with `ok: false` when the request failed. */
+  onRing?: () => void | Promise<{ ok: boolean } | void>;
   waitedMs?: number;
   holdRequest?: number;
 };
@@ -36,13 +37,32 @@ export function BellControl({
   const [held, setHeld] = useState(false);
   // Autoplay counts from the moment this corner reached the screen.
   const [shownAt] = useState(() => Date.now());
+  // One send per corner. A request that fails releases the guard after a
+  // short pause, so autoplay tries again instead of stalling until the
+  // workflow's own bell timeout. The route reuses the input id until a send
+  // succeeds, so a repeat cannot ring twice.
   const sent = useRef(false);
+  const [bellSent, setBellSent] = useState(false);
+  const ring = useCallback(() => {
+    if (sent.current || !onRing) return;
+    sent.current = true;
+    setBellSent(true);
+    void Promise.resolve(onRing()).then((result) => {
+      if (result && result.ok === false) {
+        setTimeout(() => {
+          sent.current = false;
+          setBellSent(false);
+        }, 2000);
+      }
+    });
+  }, [onRing]);
   const lastHoldRequest = useRef(holdRequest);
   const pace = usePace();
   useEffect(() => {
     if (holdRequest !== lastHoldRequest.current) {
       lastHoldRequest.current = holdRequest;
-      setHeld(true);
+      // Nothing to hold once the bell has gone.
+      if (!sent.current) setHeld(true);
     }
   }, [holdRequest]);
   useEffect(() => {
@@ -70,9 +90,8 @@ export function BellControl({
   useEffect(() => {
     if (!auto || !canRing || autoRingAt == null || !onRing) return;
     if (now < autoRingAt || sent.current) return;
-    sent.current = true;
-    onRing();
-  }, [auto, canRing, autoRingAt, now, onRing]);
+    ring();
+  }, [auto, canRing, autoRingAt, now, onRing, ring]);
 
   useEffect(() => {
     if (mode !== "play" || !onRing) return;
@@ -160,7 +179,7 @@ export function BellControl({
               type="button"
               className="btn btn-gold"
               disabled={!canRing}
-              onClick={() => { if (!sent.current) { sent.current = true; onRing?.(); } }}
+              onClick={ring}
               data-testid="ring-bell"
             >
               {rung ? "Bell rung" : "Ring now"}
@@ -176,7 +195,7 @@ export function BellControl({
               type="button"
               className="btn btn-secondary"
               aria-pressed={held}
-              disabled={rung || bell == null}
+              disabled={rung || bellSent || bell == null}
               onClick={() => setHeld((h) => !h)}
             >
               {held ? "Resume autoplay" : "Hold here"}
@@ -184,12 +203,14 @@ export function BellControl({
             <p className="corner__auto-note" role="status">
               {rung
                 ? "Round starting…"
-                : held
-                  ? "Holding. Ring when you have read it."
+                : bellSent
+                  ? "Bell sent…"
+                  : held
+                    ? "Holding. Ring when you have read it."
                   : `Autoplay rings in ${autoLeft}s`}
             </p>
           </div>
-          {!rung && !held ? (
+          {!rung && !held && !bellSent ? (
             <div className="corner__auto-bar" aria-hidden data-duration-ms={duration}>
               <div style={{ width: `${autoProgress * 100}%` }} />
             </div>

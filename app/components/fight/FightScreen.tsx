@@ -29,7 +29,7 @@ type Props = {
   onCancel: () => void;
   onMash: (kind: "jab" | "charge" | "combo") => void;
   onReact: (choice: "loved" | "humbug") => void;
-  onRing: () => void;
+  onRing: () => void | Promise<{ ok: boolean } | void>;
   clearError: () => void;
   throwAnother: () => void;
 };

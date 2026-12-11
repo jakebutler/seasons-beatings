@@ -1,5 +1,6 @@
 "use client";
 
+import { paceQuery } from "@/src/ui/pace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -56,7 +57,8 @@ export function TitleScreen({ featuredToken }: Props) {
     }
     writeContinueToken(result.token);
     setStorageEpoch((n) => n + 1);
-    router.push(`/punch/${result.token}`);
+    const pace = mode === "autoplay" ? paceQuery(window.location.search) : "";
+    router.push(`/punch/${result.token}${pace}`);
   }
 
   if (gate?.kind === "capacity" || gate?.kind === "rate") {
