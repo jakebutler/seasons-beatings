@@ -17,6 +17,19 @@ The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decision
 | Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
 | One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
 
+### Post-deploy check (WEAK_SPOTS item 5)
+
+Built by Codex Terra 6.1 (`d821c13`), reviewed by Opus 5.5, corrected in `453b3df`. Not yet run: it can only fire after a deploy from `main`.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| The workflow runs on Vercel's commit status (context `Vercel`, state `success`, commit on `main`) | Checked with the GitHub API: Vercel creates no GitHub Deployment on this repository, only commit statuses, so a `deployment_status` trigger never fires. The `deployment_status` trigger is kept as a second path in case the Vercel project is later set to send it | `deployment_status` only |
+| It waits for the production alias to serve the commit before syncing | The status can arrive before the alias moves; syncing then would register the previous build. `GET /api/version` returns the build's commit | Syncing as soon as the event arrives |
+| Cloud mode is checked by expecting 401 on an unsigned `GET /api/inngest` | The SDK refuses unsigned introspection in cloud mode, so the function count cannot be read from production without the signing key. The count (12 functions, 14 configurations) is pinned by `tests/inngest/functions.test.ts` instead | Asserting `function_count` from production |
+| Sync stays `PUT /api/inngest` | It has worked on every deploy so far. Inngest does not document it as a sync method; the documented call is `POST /v2/apps/{id}/syncs` with an API key. If the bare `PUT` stops working, the workflow fails loudly and that is the replacement | |
+| A failure opens an issue assigned to the owner | The run is triggered by Vercel's bot, so GitHub's failure email may not reach a person | Relying on the failure email |
+| The production campaign workflow runs only from `main`, one at a time | It spends executions | |
+
 ## 2026-12-10: M3 shipped to production
 
 | Fact or decision | Detail |
