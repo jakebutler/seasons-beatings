@@ -14,7 +14,7 @@ describe("punch route daily environment cap", () => {
     mutation.mockResolvedValue({ ok: false, reason: "capacity" });
   });
   afterEach(() => { vi.unstubAllEnvs(); });
-  it.each([["0", 0], [undefined, 40], ["nonsense", 40], ["", 40], ["-1", 40], ["2.5", 40], ["120", 120]])("passes %s as %s and returns capacity without starting a campaign", async (raw, expected) => {
+  it.each([["0", 0], [undefined, 40], ["nonsense", 40], ["", 40], ["-1", 40], ["2.5", 40], ["0x10", 40], ["1e2", 40], ["120", 120]])("passes %s as %s and returns capacity without starting a campaign", async (raw, expected) => {
     vi.stubEnv("DAILY_CAMPAIGN_CAP", raw);
     const response = await POST(new Request("http://localhost/api/punch", { method: "POST", body: JSON.stringify({ mode: "play" }) }));
     expect(response.status).toBe(429);

@@ -73,11 +73,15 @@ describe("child identity without load steps", () => {
 
 describe("round 7 retries unobserved app measurements", () => {
   it.each([
-    { starts: [0, 2000, 2250, 2680], mercy: false, outcome: "retry", status: "missing" },
-    { starts: [0, 2000, 2250, 2680], mercy: true, outcome: "cleared", status: "missing" },
-    { starts: [0, 1050, 2100, 3150], mercy: false, outcome: "cleared", status: "observed" },
-  ])("returns $outcome with mercy=$mercy and $starts", async ({ starts, mercy, outcome, status }) => {
-    store.closeWindow.mockResolvedValue({ accepted: starts.length });
+    { starts: [0, 2000, 2250, 2680], mercy: false, rules: "m4-primetime", outcome: "retry", status: "missing" },
+    { starts: [0, 2000, 2250, 2680], mercy: true, rules: "m4-primetime", outcome: "cleared", status: "missing" },
+    { starts: [0, 1050, 2100, 3150], mercy: false, rules: "m4-primetime", outcome: "cleared", status: "observed" },
+    // A run in flight across the deploy: its stored close result has no rules
+    // version, or an older one, and it must clear the round as it did before.
+    { starts: [0, 2000, 2250, 2680], mercy: false, rules: undefined, outcome: "cleared", status: "missing" },
+    { starts: [0, 2000, 2250, 2680], mercy: false, rules: "m3-bell", outcome: "cleared", status: "missing" },
+  ])("returns $outcome with mercy=$mercy, rules=$rules and $starts", async ({ starts, mercy, rules, outcome, status }) => {
+    store.closeWindow.mockResolvedValue({ accepted: starts.length, ...(rules ? { rulesVersion: rules } : {}) });
     store.readWindow.mockResolvedValue({ window: { accepted: 6 } });
     store.closeRound.mockResolvedValue({ roundComplete: true, jobs: starts.map((startedAt) => ({ startedAt })) });
     expect(await round7Dasher.play(ctx(), { attempt: mercy ? 3 : 1, mercy })).toBe(outcome);

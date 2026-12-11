@@ -50,6 +50,44 @@ describe("presentView", () => {
     expect(corner.evidence).toEqual([observed(1)]);
   });
 
+  it("shows a round's evidence as it stood on screen, not as a later replay repaired it", () => {
+    const repaired = {
+      primitive: 7,
+      status: "observed" as const,
+      facts: { gaps: [1050, 1050] },
+      runIds: ["second-a", "second-b"],
+    };
+    const view = makeView({
+      round: 8,
+      feed: [
+        ev(1, 7, "round.begun", { data: { attempt: 1 } }),
+        ev(2, 7, "evidence.written", {
+          data: { status: "missing", facts: { gaps: [250] }, runIds: ["first"] },
+        }),
+        ev(3, 7, "round.begun", { data: { attempt: 2 } }),
+        ev(4, 7, "evidence.written", {
+          data: { status: "observed", facts: repaired.facts, runIds: repaired.runIds },
+        }),
+        ev(5, 8, "round.begun", { data: { attempt: 1 } }),
+      ],
+      evidence: [repaired],
+    });
+    expect(presentView(view, 1).evidence).toEqual([]);
+    expect(presentView(view, 3).evidence).toEqual([
+      { primitive: 7, status: "missing", facts: { gaps: [250] }, runIds: ["first"] },
+    ]);
+    expect(presentView(view, 4).evidence).toEqual([repaired]);
+  });
+
+  it("uses the stored row for an evidence event written before events carried their status", () => {
+    const row = { primitive: 1, status: "observed" as const, facts: { runs: 2 }, runIds: ["a"] };
+    const view = makeView({
+      feed: [ev(1, 1, "evidence.written"), ev(2, 1, "bell.opened")],
+      evidence: [row],
+    });
+    expect(presentView(view, 1).evidence).toEqual([row]);
+  });
+
   it("keeps the player's control live once the event that opened it is on screen", () => {
     const control = { type: "prompt" as const, options: [], enabledAt: 0 };
     const view = makeView({

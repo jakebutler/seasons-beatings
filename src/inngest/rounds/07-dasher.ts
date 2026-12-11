@@ -5,7 +5,11 @@ import {
   type Round7Facts,
 } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
+import {
+  attemptFromRoundKey,
+  replaysUnobservedRound,
+  roundKey,
+} from "../../domain/rounds";
 import { JAB_CAP, type Round7State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { JAB_WINDOW_MS, throttledJabConfig } from "../config";
@@ -178,6 +182,12 @@ export const round7Dasher: RoundModule = {
       typeof closed.accepted === "number"
         ? closed.accepted
         : 0;
+    // Read from the stored close result, so a run that passed this round
+    // before the replay rule existed still clears it when it resumes.
+    const replayUnobserved =
+      closed && typeof closed === "object" && "rulesVersion" in closed
+        ? replaysUnobservedRound(closed.rulesVersion)
+        : false;
 
     if (tapsAccepted === 0) {
       await ctx.step.run(`${prefix}-evidence-idle`, () =>
@@ -233,7 +243,10 @@ export const round7Dasher: RoundModule = {
       }),
     );
 
-    if (!summary.roundComplete || (!round7Observed(facts) && !mercy)) {
+    if (
+      !summary.roundComplete ||
+      (replayUnobserved && !round7Observed(facts) && !mercy)
+    ) {
       return "retry";
     }
     return "cleared";

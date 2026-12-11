@@ -136,6 +136,22 @@ export function roundKey(campaignId: string, round: number, attempt: number): st
   return `${campaignId}:r${round}:a${attempt}`;
 }
 
+/** Rules versions from before a round could be replayed to repair missing evidence. */
+const RULES_BEFORE_EVIDENCE_REPLAY = new Set(["m0", "m1a", "m1b", "m1c", "m3-bell"]);
+
+/**
+ * Whether a round that finished without observing its primitive is replayed.
+ * A campaign started under older rules keeps the older outcome, and so does a
+ * run whose stored step result carries no rules version: a run that was in
+ * flight across the deploy must take the same branch it took the first time.
+ */
+export function replaysUnobservedRound(rulesVersion: unknown): boolean {
+  return (
+    typeof rulesVersion === "string" &&
+    !RULES_BEFORE_EVIDENCE_REPLAY.has(rulesVersion)
+  );
+}
+
 /** Read the immutable event's replay attempt, never the campaign's live attempt. */
 export function attemptFromRoundKey(key: string): number {
   const match = /^.+:r([1-9]\d*):a([1-9]\d*)$/.exec(key);

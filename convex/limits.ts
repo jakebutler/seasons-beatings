@@ -3,15 +3,18 @@
  * Keys never store a raw IP — callers pass a hash.
  */
 import { v } from "convex/values";
-import { mutation, type MutationCtx } from "./_generated/server";
+import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
 import { requireServiceSecret } from "./service";
 
-/** Set an immediate override; omit cap to restore the route's environment default. */
-export const setDailyCap = mutation({
-  args: { secret: v.string(), cap: v.optional(v.number()) },
+/**
+ * Set an immediate override; omit cap to restore the route's environment
+ * default. Internal: only `convex run` with deploy credentials (or the
+ * dashboard) can call it, so no secret is typed on a command line.
+ */
+export const setDailyCap = internalMutation({
+  args: { cap: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    requireServiceSecret(args.secret);
     if (args.cap != null && (!Number.isSafeInteger(args.cap) || args.cap < 0)) {
       throw new Error("cap must be a non-negative safe integer");
     }

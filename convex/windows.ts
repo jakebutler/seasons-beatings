@@ -125,6 +125,7 @@ export const closeWindow = mutation({
         seq: existing.seq,
         accepted: getWindow(state)?.accepted ?? 0,
         roundState: state,
+        rulesVersion: campaign?.rulesVersion,
       };
     }
 
@@ -168,6 +169,7 @@ export const closeWindow = mutation({
       seq,
       accepted: window.accepted,
       roundState,
+      rulesVersion: guard.campaign.rulesVersion,
     };
   },
 });
