@@ -22,9 +22,7 @@ const GITHUB = "https://github.com/jakebutler/seasons-beatings";
 
 type Props = {
   view: CampaignView;
-  token: string;
-  pending: boolean;
-  onReact: (choice: "loved" | "humbug") => void;
+  token?: string;
   onThrowAnother: () => void;
   /** Share/replay links use this path prefix (default punch). */
   sharePathPrefix?: "punch" | "replay";
@@ -43,26 +41,39 @@ function HugStamp() {
   if (!art) return null;
   return (
     <div className="receipt__stamp" aria-hidden>
-      <PixelSprite src={art.file} width={art.size} height={art.size} scale={1} />
+      <PixelSprite
+        src={art.file}
+        width={art.size}
+        height={art.size}
+        scale={1}
+      />
     </div>
+  );
+}
+
+function ReactionTally() {
+  const tally = useQuery(api.campaigns.reactionTally);
+  return tally ? (
+    <p className="receipt__tally" aria-live="polite">
+      Players so far: warm {tally.warm.loved} of {tally.warm.total} loved it,
+      classic {tally.classic.loved} of {tally.classic.total}.
+    </p>
+  ) : (
+    <p className="receipt__tally receipt__tally--loading">Loading tally…</p>
   );
 }
 
 export function Receipt({
   view,
   token,
-  pending,
-  onReact,
   onThrowAnother,
   sharePathPrefix = "punch",
 }: Props) {
-  const tally = useQuery(api.campaigns.reactionTally);
   const [openRun, setOpenRun] = useState<string | null>(null);
   const observed = view.evidence.filter((e) => e.status === "observed").length;
   const hugEvent = view.feed.find((e) => e.kind === "hug.committed");
   const hugDamage =
-    hugEvent &&
-    typeof hugEvent.data?.damage === "number"
+    hugEvent && typeof hugEvent.data?.damage === "number"
       ? hugEvent.data.damage
       : null;
 
@@ -93,7 +104,9 @@ export function Receipt({
         <header className="receipt__head">
           <HugStamp />
           <div className="min-w-0">
-            <p className="receipt__kicker">North Pole Runtime · proof of delivery</p>
+            <p className="receipt__kicker">
+              North Pole Runtime · proof of delivery
+            </p>
             <h2 className="receipt__title font-display">
               One punch, delivered as a hug.
             </h2>
@@ -180,32 +193,12 @@ export function Receipt({
           <div className="receipt__finale">
             <p>
               Your coach&apos;s pep talk:{" "}
-              <strong className="receipt__variant">{view.finale.variant}</strong>
+              <strong className="receipt__variant">
+                {view.finale.variant}
+              </strong>
             </p>
             <p className="receipt__pep">“{view.finale.pepTalk}”</p>
-            {!view.finale.reaction ? (
-              <div>
-                <p className="receipt__ask">Did you love the hug?</p>
-                <div className="receipt__buttons">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={pending}
-                    onClick={() => onReact("loved")}
-                  >
-                    Aww
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={pending}
-                    onClick={() => onReact("humbug")}
-                  >
-                    Bah humbug
-                  </button>
-                </div>
-              </div>
-            ) : (
+            {view.finale.reaction && (
               <p className="receipt__said">
                 You said:{" "}
                 <strong>
@@ -216,31 +209,27 @@ export function Receipt({
           </div>
         ) : null}
 
-        {tally ? (
-          <p className="receipt__tally" aria-live="polite">
-            Players so far: warm {tally.warm.loved} of {tally.warm.total} loved
-            it, classic {tally.classic.loved} of {tally.classic.total}.
-          </p>
-        ) : (
-          <p className="receipt__tally receipt__tally--loading">
-            Loading tally…
-          </p>
-        )}
+        {token && <ReactionTally />}
       </div>
 
       <div className="receipt__actions">
-        <button type="button" className="btn btn-primary" onClick={onThrowAnother}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={onThrowAnother}
+        >
           Throw another
         </button>
-        <button type="button" className="btn btn-secondary" onClick={share}>
-          Share this run
-        </button>
-        <Link
-          href={`/replay/${token}`}
-          className="btn btn-secondary"
-        >
-          Replay
-        </Link>
+        {token && (
+          <>
+            <button type="button" className="btn btn-secondary" onClick={share}>
+              Share this run
+            </button>
+            <Link href={`/replay/${token}`} className="btn btn-secondary">
+              Replay
+            </Link>
+          </>
+        )}
         <a
           href={GITHUB}
           className="btn btn-secondary"

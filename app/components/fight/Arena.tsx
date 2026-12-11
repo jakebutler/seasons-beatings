@@ -43,13 +43,6 @@ export function Arena({
     <section className="flex flex-col gap-3" aria-label="Arena">
       <Hud view={view} meters={meters} />
 
-      {view.mode === "autoplay" ? (
-        <p className="autoplay-tag" role="status">
-          <span className="led led-live" aria-hidden />
-          Autoplay — inputs go through the same /api/input route
-        </p>
-      ) : null}
-
       <Stage scene={scene} cues={cues} taunt={tauntFor(view)} />
 
       {children}

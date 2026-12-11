@@ -17,7 +17,8 @@ import { REPLAY_MAX_GAP_MS, replayTimeline } from "@/src/ui/replayTimeline";
 import { sliceView } from "@/src/ui/sliceView";
 import type { CampaignView } from "@/src/ui/types";
 import { usePacedView } from "@/src/ui/usePacedView";
-import { useRingInView } from "@/src/ui/useRingInView";
+import { ActionBar } from "@/app/components/fight/ActionBar";
+import { BellControl } from "@/app/components/fight/BellControl";
 
 type Props = {
   featuredToken?: string | null;
@@ -100,7 +101,6 @@ function ReplayPlayer({
     sliced.status === "completed" ||
     sliced.feed.some((e) => e.kind === "hug.committed");
   const corner = cornerFor(sliced);
-  useRingInView(corner?.forRound ?? null);
   const progress = Math.min(1, elapsedMs / duration);
 
   return (
@@ -194,19 +194,14 @@ function ReplayPlayer({
             meters={sliced.feed.length === view.feed.length}
             commentary={!corner}
           >
-            {corner ? (
-              <Corner
-                key={corner.forRound}
-                view={sliced}
-                corner={corner}
-                mode="replay"
-                waitedMs={waits.get(corner.forRound)}
-              />
-            ) : hugDone ? null : (
-              <div className="panel controls">
+            <ActionBar>
+              {corner ? (
+                <BellControl key={corner.forRound} corner={corner} mode="replay" waitedMs={waits.get(corner.forRound)} />
+              ) : hugDone ? <p>Hug delivered · replay</p> : (
                 <WatchLine round={sliced.round} source="stored" />
-              </div>
-            )}
+              )}
+            </ActionBar>
+            {corner && <Corner key={corner.forRound} view={sliced} corner={corner} />}
           </Arena>
           {corner ? null : (
             <RoundPresentation view={sliced} hugMoment={hugDone} />
@@ -215,8 +210,6 @@ function ReplayPlayer({
             <Receipt
               view={view}
               token={token}
-              pending
-              onReact={() => {}}
               onThrowAnother={() => router.push("/")}
               sharePathPrefix="replay"
             />

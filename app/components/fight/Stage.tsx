@@ -138,6 +138,7 @@ export function Stage({ scene, cues, taunt }: Props) {
   return (
     <div
       className="stage"
+      tabIndex={-1}
       data-mode={scene.mode}
       data-testid={hug ? "hug-stage" : "stage"}
     >

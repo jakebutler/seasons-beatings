@@ -24,6 +24,7 @@ test.describe("autoplay campaign", () => {
     // so the run does not sit through eleven more countdowns.
     const firstCorner = page.locator('[data-testid="corner"][data-for-round="1"]');
     await expect(firstCorner).toBeVisible({ timeout: 30_000 });
+    await expect(firstCorner.getByTestId("ring-bell")).toBeInViewport({ ratio: 1 });
     await expect(firstCorner).toContainText("step.waitForEvent");
     await expect(firstCorner).toContainText(/Autoplay rings in \d+s/);
     await expect(page.getByTestId("lesson")).toBeVisible({ timeout: 30_000 });
@@ -38,6 +39,7 @@ test.describe("autoplay campaign", () => {
         const forRound = Number(await corner.getAttribute("data-for-round"));
         const ring = page.getByTestId("ring-bell");
         if (forRound > 1 && !corners.has(forRound) && (await ring.isEnabled())) {
+          await expect(ring).toBeInViewport({ ratio: 1 });
           corners.add(forRound);
           // The recap is the stored evidence of the round just fought.
           await expect(page.getByTestId("corner-evidence")).not.toContainText(

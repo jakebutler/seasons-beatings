@@ -67,6 +67,19 @@ export function Hud({ view, meters = true }: Props) {
 
       <div className="hud__round">
         <p className="hud__badge">Round {view.round} of 12</p>
+        {view.mode === "autoplay" && (
+          <p
+            className="hud__autoplay"
+            role="status"
+            title="Inputs go through the same /api/input route"
+          >
+            Autoplay<span aria-hidden> · /api/input</span>
+            <span className="sr-only">
+              {" "}
+              — inputs go through the same /api/input route
+            </span>
+          </p>
+        )}
         {note ? <p className="hud__note">{note}</p> : null}
       </div>
 
