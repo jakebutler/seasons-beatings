@@ -131,3 +131,12 @@ type RuntimeEvent = {
 ```
 
 The view never includes the token of another campaign, the service secret or raw Inngest payloads.
+
+
+## Primetime runtime feed compatibility
+
+- `evidence.written` is idempotent on `evidence:r{primitive}:a{meta.roundAttempt}`. A later attempt can replace missing evidence with observed evidence; observed rows are never downgraded to missing. The feed retains the missing attempt and the repairing observation. Each event carries `status`, `facts` and `runIds`; old events can lack `runIds`. Readers of a feed slice must use the latest visible evidence event, not the campaign's final evidence row.
+- `job.started` and `job.finished` include `kind`, optional `lane` and optional `role` from the job result (finish uses the result being stored). Old events lack these; readers fall back to the job ledger by `jobId`.
+- Round 7 facts include `clock: "app"` alongside `starts`, `gaps` and `startsSpread`. The discriminator reserves `"inngest"` for future platform measurements. Only the app clock is implemented, with a 500 ms minimum consecutive gap and at least two starts. A single jab does not demonstrate throttling. Non-observed completed attempts retry before mercy; mercy preserves the honest missing status.
+- The deferred scorer records `player-loved-the-ending`. Historical Cloud scores keep their original names; no data is migrated. Campaign score storage and reaction tallies are name-agnostic.
+- Child trigger payloads are unchanged. Attempt and deterministic job ids are derived from existing event keys, without reading the campaign's newer live attempt.

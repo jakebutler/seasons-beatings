@@ -53,6 +53,7 @@ Seven tables. Convex indexes are not unique constraints, so every "insert if abs
 | `runtimeEvents` | The feed for the runtime panel and replays | `campaignId`, `seq`, `round`, `at`, `source` (app, inngest), `kind`, `fn`, `runId`, `step`, `attempt`, `data` | `by_campaign_seq` |
 | `evidence` | One row per primitive per campaign, for the receipt | `campaignId`, `primitive`, `status` (observed, missing), `facts`, `runIds` | `by_campaign` |
 | `executions` | Append-only log of step-body and fault executions; evidence counts come from here | `campaignId`, `key`, `at`, `attempt`, `fn`, `runId` | by campaign and key |
+| `settings` | Optional operational daily cap override | `name` (`dailyCampaignCap`), `cap` (non-negative integer) | `by_name` |
 | `limits` | Fixed-window counters for rate limits and the budget | `key`, `windowStart`, `count` | `by_key` |
 
 `campaigns.bell` (optional) is the bell the run is waiting on between rounds: `bellId`, `forRound`, `openedAt`, and `rungAt`, `inputId` or `closedAt` once it is rung or times out.
@@ -83,15 +84,28 @@ Abuse here means spending the execution quota, so limits sit on campaign creatio
 | Limit | Default | Where |
 |---|---|---|
 | Campaign starts per IP | 3 per hour in production; 1000/hour in development (`NODE_ENV=development` or `INNGEST_DEV=1`); override with `PER_IP_CAMPAIGN_LIMIT` | `/api/punch`, counter keyed by `sha256(secret:ip)` |
-| Campaign starts per day, all users | `DAILY_CAMPAIGN_CAP`, default 40 | `/api/punch` |
+| Campaign starts per day, all users | Convex `settings.dailyCampaignCap` override; else `DAILY_CAMPAIGN_CAP`, default 40; zero closes starts | `limits.consumeStart`, called by `/api/punch` |
 | Inputs per window | The round's cap (6 jabs, 12 charges, 5 combo punches) | `inputs.accept` |
 | Inputs per campaign | 100 | `inputs.accept` |
 | Idle timeout | 90s with no input ends the run | parent function |
 | Bell wait | 3 minutes with no ring starts the round anyway | parent function |
 
-When the daily cap is reached, `/api/punch` returns 429 with reason `capacity`, and the title screen shows "The North Pole is at capacity" with a featured replay (`FEATURED_REPLAY_TOKEN`). Caps are environment variables so they can be raised on the day of the stream.
+When the daily cap is reached, `/api/punch` returns 429 with reason `capacity`, and the title screen shows "The North Pole is at capacity" with a featured replay (`FEATURED_REPLAY_TOKEN`). The daily override is read transactionally on every start, so it changes immediately without a deploy. A zero effective cap returns capacity before reading or writing either counter; it leaves existing campaigns running. Missing, empty or invalid environment values fall back to 40. The per-IP limit remains an environment setting.
 
-The default of 40 is a placeholder: at about 145 executions a campaign (with the twelve bells added in M3) it spends roughly 5,800 executions a day, which would use a month's quota in under nine days. Set the real cap at the M1 gate from the measured cost, the quota left on the production account and the days remaining until December 29.
+The default of 40 is a placeholder. [WORKFLOW_MATRIX](WORKFLOW_MATRIX.md#execution-budget) counts explicit operations on stated paths; it is not a bill. Set the real cap from measured account usage, the quota reset date, quota left and days remaining until December 29, with allowance for slow readers and round replays.
+
+Owner commands (replace the secret placeholder with the deployment's service secret; the default CLI deployment is the configured dev deployment; select production only with owner authorization):
+
+```sh
+# Set / raise the override immediately.
+pnpm exec convex run limits:setDailyCap '{"secret":"…","cap":120}'
+# Close new campaign starts immediately.
+pnpm exec convex run limits:setDailyCap '{"secret":"…","cap":0}'
+# Clear the override and resume the route's DAILY_CAMPAIGN_CAP default.
+pnpm exec convex run limits:setDailyCap '{"secret":"…"}'
+```
+
+`setDailyCap` requires the service secret and accepts only non-negative safe integers; omitting `cap` deletes the setting. Raising or clearing the override does not reset the current day's consumed count.
 
 Development runs on the local Dev Server, which costs no quota. Inngest Cloud is used for smoke tests and production. If the production account runs low before judging, the fallback agreed with the owner is to deploy against a fresh Inngest account.
 

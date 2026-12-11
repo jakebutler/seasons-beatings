@@ -192,16 +192,23 @@ Each function's flow-control config is exported as a constant from `src/inngest/
 
 ## Execution budget
 
-The free plan includes 50,000 executions a month, where each run and each step counts as one, and execution pauses at the limit. A rough count for one clean campaign:
+These are **manual source counts, not a bill or a measured Cloud cost**. Count each explicit `step.run`, `step.sleep`, `step.waitForEvent`, `step.sendEvent`, `step.invoke` and `step.score` call that executes, including the scripted retry bodies. Count function runs separately. `group.experiment` and `defer` also schedule work; this table does not claim how the SDK or provider bills that orchestration.
 
-| Rounds | Estimated executions |
-|---|---|
-| 1 to 4 | 22 |
-| 5 and 6 | 26 |
-| 7 and 8 | 27 |
-| 9 and 10 | 30 |
-| 11 and 12 | 16 |
-| Twelve bells (M3) | 24, more if a player waits past 20 seconds |
-| **Total** | **about 145**, more with replayed rounds |
+Reference path: one round attempt each; the first prompt chunk answers correctly; each bell matches in its first chunk; round 5 cancels during sleep and its listener wakes the parent; six accepted jabs, at least two charges, a five-event combo; one wake-parent send per joined round; every job join starts pending and completes after its first wait/read pair; the deferred scorer reads once, waits for a reaction, reads again and records it. Round begins and the four scripted retry bodies (one in round 1, two in round 3, one in round 9) are included. Round 2's onFailure handler is included.
 
-That is roughly 250 to 340 campaigns a month. Measure the real figure at the M1 gate and set the caps in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md) from it.
+| Rounds / shared work | Explicit step operations | Function runs (excluding parent until final row) | Sum of counted operations and runs |
+|---|---:|---:|---:|
+| 1 to 4 | 30 | 3 | 33 |
+| 5 and 6 | 26 | 8 | 34 |
+| 7 and 8 | 26 | 7 | 33 |
+| 9 and 10 | 31 | 9 | 40 |
+| 11 and 12, including deferred scorer | 24 | 2 | 26 |
+| Twelve bells | 24 | 0 | 24 |
+| Parent start, complete and run | 2 | 1 | 3 |
+| **Total reference path** | **163** | **30** | **193** |
+
+For audit: parent operations per round (including `begin`) are 5, 7, 5, 8, 9, 7, 8, 9, 7, 12, 9, 9 (95 total). Child/handler operations per round are 0, 2, 3, 0, 3, 7, 7, 2, 6, 6, 2, 4 (42 total). Bells and parent setup add 26. If all seven job joins are already complete at their first ledger read, subtract fourteen operations: 149 steps, 179 with runs. A reaction already present at the scorer's first read saves another two. More wait chunks, round replays, mercy steps or extra early completion sends increase counts.
+
+Removing the seven child `load` steps saves **24 step operations** on either equivalent reference path: one haymaker, six twins, six jabs, one release, four clones, five entrances, one batch. All seven derive attempt from the event's immutable round key; Snooze strips `:windup` and derives `:haymaker`, while release and batch use `:release` and `:batch`, exactly as their parents do. This also prevents a late child from reading a newer live attempt. Event payloads are unchanged.
+
+The previous “about 145” table was a rough estimate and omitted operations. Do not subtract 24 from it or use either table to set the daily cap. Measure account usage around an isolated real campaign, including the reset date, then allow for slow readers and retries as described in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md).
