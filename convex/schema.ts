@@ -136,6 +136,11 @@ export default defineSchema({
     .index("by_campaign", ["campaignId"])
     .index("by_campaign_primitive", ["campaignId", "primitive"]),
 
+  settings: defineTable({
+    name: v.literal("dailyCampaignCap"),
+    cap: v.number(),
+  }).index("by_name", ["name"]),
+
   limits: defineTable({
     key: v.string(),
     windowStart: v.number(),

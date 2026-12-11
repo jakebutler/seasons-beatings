@@ -12,7 +12,7 @@ import {
   type StepMeta,
 } from "./service";
 
-const RULES_VERSION = "m3-bell";
+const RULES_VERSION = "m4-primetime";
 
 export const create = mutation({
   args: {

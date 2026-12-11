@@ -52,7 +52,10 @@ function perIpLimit(): number {
 }
 
 function dailyCap(): number {
-  return parsePositiveInt(process.env.DAILY_CAMPAIGN_CAP, 40);
+  const raw = process.env.DAILY_CAMPAIGN_CAP;
+  if (raw == null || raw.trim() === "") return 40;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= 0 ? n : 40;
 }
 
 export async function POST(request: Request) {

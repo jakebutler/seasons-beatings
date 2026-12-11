@@ -168,3 +168,48 @@ describe("limits.consumeStart", () => {
     expect(other).toEqual({ ok: true, ipCount: 1, dailyCount: 2 });
   });
 });
+
+describe("daily cap override", () => {
+  beforeEach(() => { process.env.SERVICE_SECRET = SECRET; });
+  afterEach(() => { delete process.env.SERVICE_SECRET; });
+  const args = { secret: SECRET, ipKey: "ip:override", ipWindowStart: 0, ipLimit: 3,
+    dailyKey: "daily:override", dailyWindowStart: 0, dailyLimit: 40 };
+
+  it.each([false, true])("zero closes without creating counters (override=%s)", async (override) => {
+    const t = convexTest(schema, modules);
+    if (override) await t.mutation(api.limits.setDailyCap, { secret: SECRET, cap: 0 });
+    const result = await t.mutation(api.limits.consumeStart, { ...args, dailyLimit: override ? 40 : 0 });
+    expect(result).toEqual({ ok: false, reason: "capacity" });
+    expect(await t.run((ctx) => ctx.db.query("limits").collect())).toEqual([]);
+  });
+
+  it("does not reset or bump existing counters when closed, even across windows", async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(api.limits.consumeStart, args);
+    const before = await t.run((ctx) => ctx.db.query("limits").collect());
+    await t.mutation(api.limits.setDailyCap, { secret: SECRET, cap: 0 });
+    expect(await t.mutation(api.limits.consumeStart, { ...args, ipWindowStart: 1, dailyWindowStart: 1 })).toEqual({ ok: false, reason: "capacity" });
+    expect(await t.run((ctx) => ctx.db.query("limits").collect())).toEqual(before);
+  });
+
+  it("uses the override instead of the route value and restores the route default on clear", async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(api.limits.setDailyCap, { secret: SECRET, cap: 1 });
+    expect((await t.mutation(api.limits.consumeStart, { ...args, dailyLimit: 0 })).ok).toBe(true);
+    expect(await t.mutation(api.limits.consumeStart, args)).toEqual({ ok: false, reason: "capacity" });
+    await t.mutation(api.limits.setDailyCap, { secret: SECRET, cap: 120 });
+    expect((await t.mutation(api.limits.consumeStart, { ...args, dailyLimit: 0 })).ok).toBe(true);
+    await t.mutation(api.limits.setDailyCap, { secret: SECRET });
+    expect(await t.mutation(api.limits.consumeStart, { ...args, dailyLimit: 0 })).toEqual({ ok: false, reason: "capacity" });
+    expect((await t.mutation(api.limits.consumeStart, args)).ok).toBe(true);
+  });
+
+  it("requires the service secret and validates caps", async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.mutation(api.limits.setDailyCap, { secret: "wrong", cap: 0 })).rejects.toThrow("Unauthorized");
+    await expect(t.mutation(api.limits.setDailyCap, { secret: "wrong" })).rejects.toThrow("Unauthorized");
+    for (const cap of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      await expect(t.mutation(api.limits.setDailyCap, { secret: SECRET, cap })).rejects.toThrow("non-negative safe integer");
+    }
+  });
+});

@@ -6,6 +6,29 @@ import { v } from "convex/values";
 import { mutation, type MutationCtx } from "./_generated/server";
 import { requireServiceSecret } from "./service";
 
+/** Set an immediate override; omit cap to restore the route's environment default. */
+export const setDailyCap = mutation({
+  args: { secret: v.string(), cap: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    requireServiceSecret(args.secret);
+    if (args.cap != null && (!Number.isSafeInteger(args.cap) || args.cap < 0)) {
+      throw new Error("cap must be a non-negative safe integer");
+    }
+    const setting = await ctx.db.query("settings")
+      .withIndex("by_name", (q) => q.eq("name", "dailyCampaignCap"))
+      .unique();
+    if (args.cap == null) {
+      if (setting) await ctx.db.delete(setting._id);
+    } else if (setting) {
+      await ctx.db.patch(setting._id, { cap: args.cap });
+    } else {
+      await ctx.db.insert("settings", { name: "dailyCampaignCap", cap: args.cap });
+    }
+    return null;
+  },
+});
+
 async function readCount(
   ctx: MutationCtx,
   key: string,
@@ -55,9 +78,16 @@ export const consumeStart = mutation({
   handler: async (ctx, args) => {
     requireServiceSecret(args.secret);
 
-    if (args.ipLimit < 1 || args.dailyLimit < 1) {
-      throw new Error("limits must be at least 1");
+    const override = await ctx.db.query("settings")
+      .withIndex("by_name", (q) => q.eq("name", "dailyCampaignCap"))
+      .unique();
+    const dailyLimit = override?.cap ?? args.dailyLimit;
+    if (!Number.isSafeInteger(args.ipLimit) || args.ipLimit < 1 ||
+        !Number.isSafeInteger(dailyLimit) || dailyLimit < 0) {
+      throw new Error("invalid campaign limits");
     }
+    // Check before reading or writing counters, including the per-IP cap.
+    if (dailyLimit === 0) return { ok: false as const, reason: "capacity" as const };
 
     const ipCount = await readCount(ctx, args.ipKey, args.ipWindowStart);
     if (ipCount >= args.ipLimit) {
@@ -69,7 +99,7 @@ export const consumeStart = mutation({
       args.dailyKey,
       args.dailyWindowStart,
     );
-    if (dailyCount >= args.dailyLimit) {
+    if (dailyCount >= dailyLimit) {
       return { ok: false as const, reason: "capacity" as const };
     }
 
