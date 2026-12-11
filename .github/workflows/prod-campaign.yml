@@ -8,8 +8,17 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
+# Two confirmed dispatches queue; they never run two campaigns at once.
+concurrency:
+  group: prod-campaign
+  cancel-in-progress: false
+
 jobs:
   campaign:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,7 +35,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run one production campaign
         env:
-          NEXT_PUBLIC_CONVEX_URL: ${{ secrets.NEXT_PUBLIC_CONVEX_URL }}
+          # Public (it ships in the browser bundle), so a repository variable is enough.
+          NEXT_PUBLIC_CONVEX_URL: ${{ vars.NEXT_PUBLIC_CONVEX_URL || secrets.NEXT_PUBLIC_CONVEX_URL }}
         run: |
           echo 'Starting one production campaign; this uses Inngest executions.'
           pnpm verify:campaign --url https://seasons-beatings-eta.vercel.app
