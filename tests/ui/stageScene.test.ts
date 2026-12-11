@@ -99,6 +99,25 @@ describe("stageScene", () => {
     },
   );
 
+  it("does not say Mike read him when the stored answer was wrong", () => {
+    const evidence = [{ primitive: 4, status: "observed" as const, facts: { mercy: true }, runIds: [] }];
+    const wrong = makeView({
+      round: 4,
+      attempt: 3,
+      evidence,
+      feed: [ev(5, 4, "step.failed", { step: "r4-a3-resolve", roundAttempt: 3, data: { choice: "block", correct: false } })],
+    });
+    expect(stageScene(wrong, NO_CUES, false)).toMatchObject({
+      finish: { kind: "cleared", label: "Mercy pass" }, mike: "idle", opponent: { pose: "idle" },
+    });
+    const right = makeView({
+      round: 4,
+      evidence,
+      feed: [ev(5, 4, "step.completed", { step: "r4-a1-resolve", roundAttempt: 1, data: { choice: "block", correct: true } })],
+    });
+    expect(stageScene(right, NO_CUES, false).finish).toMatchObject({ kind: "cleared", label: "Read him" });
+  });
+
   it.each(["block", "dodge"] as const)("shows a resolved %s on this attempt, including after observation", (choice) => {
     const feed = [ev(5, 4, "step.completed", { step: "r4-a1-resolve", roundAttempt: 1,
       data: { choice, correct: true, wokeBy: "event", eventId: "game/prompt.answered:fixture:r4:a1" },

@@ -33,8 +33,17 @@ it("uses the view meters even with observed evidence and different feed readings
   expect(hud).toContain('aria-valuenow="37"');
   expect(hud).toContain('aria-valuenow="80"');
 
+  // A campaign stored before meters: the bar empties on the clearing
+  // evidence only where the round ends in a knockout. Cole stays standing in
+  // round 2, so his bar must not read "down".
   view.feed = [];
-  expect(renderToStaticMarkup(<Hud view={view} />)).toContain(">down<");
+  const legacyContained = renderToStaticMarkup(<Hud view={view} />);
+  expect(legacyContained).not.toContain(">down<");
+  expect(legacyContained).toContain('aria-valuenow="37"');
+  const ko = campaignFixture("ko", 20_000);
+  ko.feed = [];
+  ko.opponent.health = 92;
+  expect(renderToStaticMarkup(<Hud view={ko} />)).toContain(">down<");
   const replay = renderToStaticMarkup(<Hud view={view} meters={false} />);
   expect(replay).toContain("not stored per event");
   expect(replay).not.toContain("progressbar");

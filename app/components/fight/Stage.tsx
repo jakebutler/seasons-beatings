@@ -262,7 +262,7 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
       {/* One persistent live region, so a label that mounts is still announced. */}
       <p className="sr-only" role="status">
         {finish
-          ? `${scene.opponent.name}: round ${scene.round} ${finish.kind === "contained" ? "contained" : "cleared"}. ${finish.kind === "ko" ? finish.label : finishDetail}`
+          ? `${scene.opponent.name}: round ${scene.round} ${finish.kind === "contained" ? "contained" : "cleared"}. ${finish.kind === "ko" ? finish.label : finishDetail}${finish.kind === "cleared" ? "." : ""}`
           : cues.retry && !hug
             ? `Retry: attempt ${cues.retry.attempt}${cues.retry.failed ? " failed" : ""}${cues.retry.step ? `, step ${cues.retry.step}` : ""}.`
             : ""}

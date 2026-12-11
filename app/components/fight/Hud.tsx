@@ -1,4 +1,5 @@
 import { metersFromFeed } from "@/src/ui/sliceView";
+import { ROUND_TABLE } from "@/src/domain/rounds";
 import { roundIsCleared } from "@/src/ui/stageScene";
 import type { CampaignView } from "@/src/ui/types";
 
@@ -28,7 +29,13 @@ export function Hud({ view, meters = true }: Props) {
       : null;
 
   const stamped = metersFromFeed(view.feed) != null;
-  const legacyDown = !stamped && roundIsCleared(view);
+  // A campaign stored before meters has no stored zero, so the bar empties on
+  // the clearing evidence instead: only in the rounds that end in a knockout,
+  // or the HUD would say "down" beside an opponent the stage shows standing.
+  const legacyDown =
+    !stamped &&
+    roundIsCleared(view) &&
+    ROUND_TABLE.find((r) => r.n === view.round)?.finish.kind === "ko";
   const health = legacyDown ? 0 : view.opponent.health;
   const down = stamped ? health === 0 : legacyDown;
 

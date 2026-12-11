@@ -94,6 +94,27 @@ function defencePose(view: CampaignView): "block" | "dodge" | undefined {
     return answer.choice;
 }
 
+/**
+ * How the finished round is labelled. Round 4's "Read him" is only true when
+ * the stored answer was right: on a mercy pass the round is cleared after a
+ * wrong answer, and the label says so.
+ */
+function finishFor(
+  view: CampaignView,
+  def: (typeof ROUND_TABLE)[number],
+): (typeof ROUND_TABLE)[number]["finish"] {
+  if (def.n !== 4) return def.finish;
+  const resolve = view.feed.findLast(
+    (e) =>
+      e.round === 4 &&
+      (e.kind === "step.completed" || e.kind === "step.failed") &&
+      typeof e.data?.correct === "boolean",
+  );
+  return resolve?.data?.correct === false
+    ? { ...def.finish, label: "Mercy pass" }
+    : def.finish;
+}
+
 export function stageScene(
   view: CampaignView,
   cues: StageCues,
@@ -128,7 +149,7 @@ export function stageScene(
         pose: def.finish.kind === "ko" ? "defeated" : "idle",
       },
       round: def.n,
-      finish: def.finish,
+      finish: finishFor(view, def),
     };
   }
 
