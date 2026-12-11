@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Procedural pixel drawing: a 40px bust in the fighters' materials and light, with hand-placed pixels for the face. Source: art/src/support.ts.",
   "pixelPerfect": true
 }

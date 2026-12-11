@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Composited by code from the game's own sprites at 1:1: the arena, eleven opponents relit as silhouettes that keep their rim light and glows, S.A.N.T.A. and Mike. Source: art/src/title.ts.",
   "pixelPerfect": true
 }
