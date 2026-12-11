@@ -320,6 +320,8 @@ Suggested dates: packages 1 to 4 by December 14; 5 on December 15; 6 and 7 by De
 
 Every production campaign is counted. Estimates at about 121 executions each after the cost cuts.
 
+> **Corrected 2026-12-11.** A count of the code puts a clean campaign at 179 to 193 executions after the cuts, not 121 (see WORKFLOW_MATRIX, Execution budget). Seven campaigns are then roughly 1,250 to 1,350 executions, about 2.7% of a month. The owner approved "about 850", so the campaigns below wait for the owner's word on the new figure.
+
 | Use | Campaigns | Why |
 |---|---|---|
 | Cost measurement (item 3) | 1 | Also the first of item 4's two round 7 observations |

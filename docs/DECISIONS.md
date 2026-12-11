@@ -17,6 +17,28 @@ The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decision
 | Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
 | One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
 
+### Backend correctness and cost (items A, B, 3, 4, 13, 14)
+
+Built by Codex Sol 6.1 (`c4c2730`, `e7d199d`, `7d45c9c`), reviewed by Opus 5.5 (no blockers), review fixes in `cf9f674`. Verified by unit tests only (344 pass). Not yet run against the Dev Server or production.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Evidence is keyed by round attempt. A later attempt may turn `missing` into `observed`; `observed` is never downgraded; a retried step of the same attempt is a no-op | A round that failed to show its primitive on attempt 1 could never be repaired: the first write won | First write wins per round |
+| The replay and the paced fight screen rebuild each evidence row from the latest evidence event on screen | With two evidence events for a round, the campaign's final row can be newer than the moment being shown. Showing it early would show a result before it happened | Any visible evidence event revealed the final row |
+| A daily cap of 0 closes new starts and changes no counter. Running campaigns carry on | `DAILY_CAMPAIGN_CAP=0` used to become 40 | 0 fell back to the default |
+| The cap can be overridden in Convex without a deploy: `convex run limits:setDailyCap`. It is an internal mutation, with no secret argument | The cap has to move during judging without a Vercel redeploy. Internal, because `convex run` already needs deploy credentials and a secret on a command line ends up in shell history | The plan's "secret-protected mutation" |
+| `DAILY_CAMPAIGN_CAP` accepts plain digits only; anything else logs a warning and means 40 | `Number()` also reads `0x10` and `1e2` | |
+| All seven child `load` steps are removed. Each child reads the attempt from the event's round key; `snooze-haymaker`, `release-charge` and `wrap-combo` derive their job ids the way their parents do | 24 step executions a campaign, and a late child can no longer read a newer live attempt. Event payloads are unchanged | One `load` step per child run |
+| Round 7 replays when a completed attempt did not show throttling, before mercy. One jab cannot show throttling, so a mercy pass may still end with an honest `missing` | Item 4: round 7 could finish `missing` and never get a second chance | Attempt 1 always cleared |
+| That replay applies only to campaigns from rules version `m4-primetime` on, read from the stored close-window result | Found in review: a run that had cleared round 7 under the old code would, on resuming after the deploy, replay into the new branch and be sent back to round 7 while its later steps stayed memoized. It now takes the branch it took the first time | |
+| Round 7 facts say `clock: "app"` | The start times are the app's, taken in each jab's first step. Whether to use Inngest's own run start times waits on spike S11 | |
+| Job start and finish feed events carry the job's kind, lane and role | Item 13: the screen had to look the job up, and could not for a job it had not loaded | Lookup only; kept as the fallback for stored events |
+| The round 12 score is `player-loved-the-ending` | Item 14, owner decision 6. Scores already stored under the old name stay as they are | `recipient-loved-it` |
+| Cost per campaign is not about 121 executions | A count of the code gives 163 step operations and 30 function runs on a clean reference path (179 to 193 in all), after the 24 saved. The earlier "about 145" left operations out. Neither is a bill: the cap is set from the Inngest usage page around one real campaign | PRIMETIME_PLAN 4.3 and section 6 estimates |
+| The seven production campaigns need the owner's word again | At 179 to 193 each they come to roughly 1,250 to 1,350 executions, more than the "about 850" the owner approved | |
+| Deploy with no campaign in flight | The removed `load` steps and the evidence key are safe for a run in flight, and round 7 is guarded, but this has not been tried against a real resumed run. Convex deploys before Vercel promotes, which is also the order the zero cap needs | |
+| Left alone: `on-haymaker-cancelled` still reads the live attempt | It was like this before the plan; the windup id of a run started under older code may not carry the round key | |
+
 ### Post-deploy check (WEAK_SPOTS item 5)
 
 Built by Codex Terra 6.1 (`d821c13`), reviewed by Opus 5.5, corrected in `453b3df`. Not yet run: it can only fire after a deploy from `main`.
