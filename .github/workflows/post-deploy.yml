@@ -1,0 +1,41 @@
+name: Post-deploy production checks
+
+on:
+  deployment_status:
+
+env:
+  INNGEST_URL: https://seasons-beatings-eta.vercel.app/api/inngest
+  PLAYWRIGHT_BASE_URL: https://seasons-beatings-eta.vercel.app
+
+jobs:
+  sync-and-smoke:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Sync Inngest and inspect registration
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --output sync.json --write-out '%{http_code}' --request PUT "$INNGEST_URL")
+          cat sync.json
+          echo
+          test "$status" = 200
+          node -e 'const r = require("./sync.json"); if (r.message !== "Successfully registered" || typeof r.modified !== "boolean") process.exit(1)'
+          status=$(curl --silent --show-error --output introspection.json --write-out '%{http_code}' "$INNGEST_URL")
+          cat introspection.json
+          echo
+          test "$status" = 200
+          # Twelve application functions plus two SDK-generated failure handlers.
+          node -e 'const r = require("./introspection.json"); if (r.mode !== "cloud" || r.function_count !== 14) process.exit(1)'
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e:smoke
+        env:
+          FEATURED_REPLAY_TOKEN: ${{ secrets.FEATURED_REPLAY_TOKEN || vars.FEATURED_REPLAY_TOKEN }}

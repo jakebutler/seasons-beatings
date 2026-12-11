@@ -1,0 +1,32 @@
+name: Verify one production campaign
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "one campaign" to run a production campaign'
+        required: true
+        type: string
+
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: test "$CONFIRM" = 'one campaign'
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run one production campaign
+        env:
+          NEXT_PUBLIC_CONVEX_URL: ${{ secrets.NEXT_PUBLIC_CONVEX_URL }}
+        run: |
+          echo 'Starting one production campaign; this uses Inngest executions.'
+          pnpm verify:campaign --url https://seasons-beatings-eta.vercel.app

@@ -130,6 +130,12 @@ The game is complete without any of this. A missing asset falls back to the plac
 
 ## M4 Release (Dec 20 to 22)
 
+**Deploy discipline.** The build deploys Convex before Vercel promotes the app; Inngest sync follows automatically, so versions may differ briefly. Make schema changes additive, do not deploy while campaigns are active, and freeze production from December 27.
+
+`.github/workflows/post-deploy.yml` runs after a successful production deployment, syncs the production alias, checks cloud introspection, and runs a zero-execution title/replay smoke test. Set `FEATURED_REPLAY_TOKEN` as a repository secret or variable to check a completed 12-of-12 replay; without it, the replay check is skipped. The SDK counts 14 configurations: 12 application functions and two generated failure handlers. If automatic sync fails, the manual fallback is `curl -X PUT https://seasons-beatings-eta.vercel.app/api/inngest`; inspect the response and investigate the failed workflow.
+
+`.github/workflows/prod-campaign.yml` is manually dispatched only. Set the repository secret `NEXT_PUBLIC_CONVEX_URL` to the production Convex URL and type `one campaign` to confirm. It runs `pnpm verify:campaign` once against production and consumes campaign executions. The current verifier uses public routes and the Convex URL; it does not require `SERVICE_SECRET` in GitHub.
+
 1. **Production account check.** Read the Inngest usage page. If less than half the monthly quota remains, move production to a fresh account as agreed, then re-run the smoke test.
 2. **Repository public.** Review history for secrets first. README covers what it is, how to run it, the twelve primitives with links to their code, and the honesty note about scripted faults and fast retries.
 3. **Smoke.** `verify:campaign` against production, one manual play on a phone, one on desktop.
