@@ -116,7 +116,7 @@ So the rule is `--px: 3` only when the window is at least 640 px wide **and** ab
 
 **Files.** New `app/components/fight/ActionBar.tsx` and `src/ui/useDocked.ts`. `Corner.tsx` loses the bell block and its timers (the countdown and key handling move to the bar). `PunchView.tsx`, `ReplayView.tsx`, `Receipt.tsx`, `Arena.tsx`, `Hud.tsx` (autoplay tag), `app/styles/fight.css`, `app/globals.css` (`--px` rule).
 
-**The fixture harness (shared with items 8, 9 and 11).** Split `PunchView` into a data hook and a presentational `FightScreen({ view, … })`. Add a development-only route, `app/dev/states/[state]/page.tsx`, that renders `FightScreen` or the status screens from canned `CampaignView` fixtures in `tests/ui/fixtures.ts`. It returns `notFound()` unless `NODE_ENV` is `development` or `E2E_FIXTURES=1`, and every page is labelled "Fixture, not a run". The fixtures never reach production, so the honesty rule holds.
+**The fixture harness (shared with items 8, 9 and 11).** Split `PunchView` into a data hook and a presentational `FightScreen({ view, … })`. Add a development-only route, `app/dev/states/[state]/page.tsx`, that renders `FightScreen` or the status screens from canned `CampaignView` fixtures in `tests/ui/fixtures.ts`. It returns `notFound()` unless `NODE_ENV` is `development` (as built: the `E2E_FIXTURES=1` escape was removed in review, because set as a Vercel build variable it would have published the route), and every page is labelled "Fixture, not a run". The fixtures never reach production, so the honesty rule holds.
 
 **Done when.**
 
@@ -287,6 +287,8 @@ Accepted. Build the validator rule (no opaque pixel in the outer row or column) 
 ### 4.11 Item 11: the taunt under reduced motion
 
 The reduced-motion block in `fight.css` sets `animation: none !important` on `.stage__taunt`, which removes the delay that hides it. Hiding after four seconds is a timer, not motion. In that block, give the taunt back only `bubble-leave 1ms steps(1) 4s forwards`. No state, no JavaScript timer, and the harness can assert it with `emulateMedia({ reducedMotion: 'reduce' })`.
+
+> **As built.** The taunt stays one second for every 12 characters, four seconds at least, and stays while a prompt it opened under is still waiting for the player. Before this plan it never left under reduced motion, so a fixed four seconds would have taken reading time away.
 
 ### 4.12 Item 12: Mike's look
 

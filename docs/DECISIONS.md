@@ -29,6 +29,10 @@ Built by Codex Astra 6.2 (`ba9ff97`, `fae4b7e`), reviewed by Opus 5.5 (no blocke
 | The page scrolls on its own once: back to the ring when a round begins and the ring is out of view | Review finding: after ringing the bell from the docked bar the round began off screen. Nothing else scrolls the page except the player's "Back to the ring" | "Only the player's click scrolls the page" |
 | The corner reading opens by default when it fits, and remembers the player's choice once they open or close it | | Always open |
 | `/dev/states/[state]` renders the real fight, receipt and status screens from labelled static fixtures, in development only | Item 8: six status screens had never been looked at. Review finding: an `E2E_FIXTURES` variable could have published the route from a Vercel build, so the gate is `NODE_ENV === "development"` alone | Checking layouts by running campaigns |
+| A pending action docks when any part of its bar is outside the viewport; "Back to the ring" shows only once the reader has scrolled past the bar | Review finding: only the bar's top edge was watched, so a bar cut off at the bottom never docked, and a bar below the fold on a landscape phone docked over the ring | Top edge only |
+| The docked bar keeps its column's left edge and width | Review finding: it re-centred on the viewport and slid over the runtime panel at 1024 px and wider | Centred on the viewport |
+| Under reduced motion a taunt stays one second per 12 characters, four seconds at least | Before the plan it never left under reduced motion; a flat four seconds would have cut reading time | PRIMETIME_PLAN 4.11, a flat four seconds |
+| Fixture screens carry a fixed "Fixture, not a run" badge, a mark inside the ring, and run ids that keep the word `fixture` when shortened | A screenshot cropped below the old top label looked like a real run | One small label at the top |
 | `pnpm e2e:layout` is its own Playwright config; the live `pnpm e2e` ignores the layout spec | Run against a dev server, the live run would have overwritten the committed screenshots | |
 
 ### Art (items 10 and 12)
