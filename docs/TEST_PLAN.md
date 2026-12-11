@@ -32,7 +32,7 @@ Workflow tests poll Convex until the expected state appears or a deadline passes
 | Round | Assertion |
 |---|---|
 | 1 | `wind-up` executed once; `follow-through` attempted twice; one hit recorded |
-| 2 | The child run failed after one attempt; `onFailure` recorded the disqualification; the parent continued |
+| 2 | The child run failed after one attempt; `onFailure` recorded that the punch was thrown out; the parent continued |
 | 3 | The child succeeded on its third attempt; the parent's invoke step ran once |
 | 4 | The wait resolved with the matching prompt's answer. Separately: with no answer, the run is abandoned after the timeout |
 | 5 | A cancelled run ID is recorded and applied no damage. Separately: with no cancel, the haymaker applies once and the round is replayed |

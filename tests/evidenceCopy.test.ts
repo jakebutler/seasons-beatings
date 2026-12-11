@@ -27,7 +27,7 @@ describe("evidencePlainEnglish", () => {
       { childAttempts: 1, onFailureRan: true },
       "observed",
     );
-    expect(line).toMatch(/1 attempt of 4 allowed/);
+    expect(line).toMatch(/after 1 of 4 allowed attempts/);
   });
 
   it("keeps facts available for engineers", () => {

@@ -47,7 +47,7 @@ describe("Corner", () => {
     );
     expect(html).toContain("Round 2 · Fail fast");
     expect(html).toContain("Read the corner");
-    expect(html).toContain("after 1 attempt of 4 allowed");
+    expect(html).toContain("after 1 of 4 allowed attempts");
     expect(html).toContain(lessonFor(2)!.takeaway);
     expect(html).toContain("observed");
   });

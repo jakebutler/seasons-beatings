@@ -21,7 +21,7 @@ const TAGS: Record<string, FeedTag> = {
   "windup.land-skipped": { tone: "retry", word: "SKIP" },
   "windup.cancel-ignored": { tone: "retry", word: "SKIP" },
   "step.failed": { tone: "fail", word: "FAIL" },
-  "onFailure.disqualified": { tone: "fail", word: "DQ" },
+  "onFailure.disqualified": { tone: "fail", word: "OUT" },
   "campaign.abandoned": { tone: "fail", word: "GONE" },
   "windup.landed": { tone: "fail", word: "HIT" },
   "input.accepted": { tone: "info", word: "IN" },

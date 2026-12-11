@@ -1,23 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { choiceFromHint } from "./hint";
 import type { CampaignView } from "./types";
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function choiceFromHint(
-  hint: string | undefined,
-  options: { id: string }[],
-): string | undefined {
-  if (!hint) return undefined;
-  const m =
-    /(?:Coach said:|coach says)\s+(\w+)/i.exec(hint) ??
-    /says\s+(\w+)/i.exec(hint);
-  const id = m?.[1]?.toLowerCase();
-  if (id && options.some((o) => o.id === id)) return id;
-  return undefined;
 }
 
 type Submit = (

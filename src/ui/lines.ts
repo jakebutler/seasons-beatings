@@ -56,7 +56,7 @@ export const ROUND_LINES: Record<number, RoundLines> = {
   },
   10: {
     taunt: "Take a number. My court got here first.",
-    coach: "Pick standard or express. Priority reorders the queue under concurrency 1.",
+    coach: "Pick standard or express. Express cuts the line. It can't pull anyone out of the ring.",
     outcome: "The receipt shows the order they started.",
   },
   11: {

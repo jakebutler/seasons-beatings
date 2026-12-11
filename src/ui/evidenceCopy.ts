@@ -74,7 +74,7 @@ export function evidencePlainEnglish(
       const attempts = num(facts.childAttempts);
       const onFailure = bool(facts.onFailureRan);
       if (attempts != null && onFailure != null) {
-        return `The referee disqualified the move after ${attempts} attempt of 4 allowed (3 retries configured). ${onFailure ? "The onFailure handler rang the DQ bell." : "The onFailure handler did not run."}`;
+        return `The referee threw the punch out after ${attempts} of 4 allowed attempts (3 retries configured). ${onFailure ? "onFailure ran the cleanup once." : "onFailure did not run."}`;
       }
       break;
     }
@@ -157,7 +157,7 @@ export function evidencePlainEnglish(
       const unique = num(facts.uniqueResults);
       const runs = Array.isArray(facts.runIds) ? facts.runIds.length : undefined;
       if (second != null && unique != null) {
-        return `Four punches fan out (${runs ?? "?"} runs). ${second} clone retried on its own; ${unique} unique results.`;
+        return `${runs ?? "?"} punches fanned out, one run for each clone. ${second} ${second === 1 ? "clone" : "clones"} retried on its own budget. ${unique} unique results.`;
       }
       break;
     }
@@ -178,7 +178,7 @@ export function evidencePlainEnglish(
           chosen === true
             ? " Express was chosen."
             : chosen === false
-              ? " Standard shipping was chosen."
+              ? " Standard entrance was chosen."
               : "";
         return `Queue start order recorded (${order.length} entrants).${choice}${jump}`;
       }

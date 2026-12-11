@@ -10,7 +10,7 @@ The demo is the app on autoplay. It is a real run every time; nothing is pre-rec
 | 0:10 | Rounds 1 to 3 | "One button, one workflow. The punch lands, the follow-through fails and retries, and Frank is only hit once. Cole banned both punches, so the chosen punch fails fast. Don's office loses the message twice and the invoked corner retries." |
 | 0:35 | Rounds 4 and 5 | "Flurry waits for an event. Snooze sleeps on a haymaker until we cancel it." |
 | 0:50 | Rounds 6 to 8 | "Two heads, one punch at a time each: concurrency keys. Mash all you like, the jabs are throttled. Mash again and nothing fires until you stop: debounce." |
-| 1:15 | Rounds 9 to 11 | "Four clones, four runs, one retry. Express shipping jumps the King's queue. Cassidy sends short orders back, so five punches arrive as one batch." |
+| 1:15 | Rounds 9 to 11 | "Four clones, four runs, one retry. The express entrance moves Mike to the front of the King's queue. Cassidy sends short orders back, so five punches arrive as one batch." |
 | 1:40 | Round 12 | "S.A.N.T.A. is an agent eval. An experiment picks the coach's pep talk, and the ultimate move is..." Let the hug play. |
 | 1:55 | Receipt | "Twelve primitives, twelve sets of real run IDs, zero damage from the final move. Tell us if you loved it, and that becomes a score in the experiment." |
 

@@ -100,6 +100,12 @@ describe("FightCard, as served", () => {
     expect(html).not.toMatch(/<ol[^>]*tabindex/i);
   });
 
+  it("states the frame: each opponent is a production incident, not a primitive", () => {
+    const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    expect(text).toContain("Each opponent is a production incident wearing gloves.");
+    expect(text).not.toMatch(/primitive wearing gloves|workflow production incident/i);
+  });
+
   it("names each button with the round, the fighter and the primitive", () => {
     const text = html.replace(/<[^>]+>/g, "");
     expect(text).toContain("Round R1: Frank N. Checkpoint, Durable steps. Open the tale of the tape.");

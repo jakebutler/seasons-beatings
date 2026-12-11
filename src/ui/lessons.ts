@@ -24,8 +24,9 @@ export type Lesson = {
   takeaway: string;
   /** What the player does in the round, shown before it starts. */
   yourMove: string;
-  /** Tale of the tape: who this opponent is. Flavour, not measurements. */
+  /** What ringing the bell starts, for rounds with nothing else to press. */
   bellAction?: string;
+  /** Tale of the tape: who this opponent is. Flavour, not measurements. */
   tape: {
     stance: string;
     signature: string;
@@ -96,7 +97,7 @@ export const LESSONS: Record<number, Lesson> = {
       "Giving flaky work its own retry budget before the caller handles a failure",
     ],
     inTheRing:
-      "Mike sends the question to Coach's corner. Don's office loses the message twice. The corner retries and returns a tip. Mike asked once and waited.",
+      "Mike's corner has to go through Don's office, which loses the message twice. The corner retries on its own and returns a tip. Mike asked once and waited.",
     watchFor:
       "The retries are the child's, not the parent's: the corner shows three attempts while the invoke step ran once. Remember the tip.",
     takeaway: "Delegate the work and its retries. Wait for one clean answer.",
@@ -122,7 +123,7 @@ export const LESSONS: Record<number, Lesson> = {
       "Flurry telegraphs a punch and the workflow stops to wait for your answer. Block or dodge: the tip from round 3 says which. Only an answer for this exact prompt wakes it.",
     watchFor:
       "The run sits in a wait until your input arrives. The receipt records what woke it and how long it waited.",
-    takeaway: "A workflow can wait for the outside world until an answer or timeout.",
+    takeaway: "A workflow can wait for the outside world until an answer arrives or time runs out.",
     yourMove: "Block or dodge, whichever the tip from round 3 said. Take your time: the workflow waits.",
     tape: {
       stance: "Patient",
@@ -170,12 +171,12 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The two lanes below the ring. Bars never overlap inside a lane, but the lanes overlap each other.",
     takeaway: "Serial for each key, parallel across keys.",
-    yourMove: "Ring the bell to throw six. Watch the two lanes under the ring.",
+    yourMove: "Ring the bell to throw six punches. Watch the two lanes under the ring.",
     tape: {
       stance: "Two heads, one lock",
       signature: "The Turn Taker",
       edge: "Two heads on one body. Hit a head that is still taking a punch and the two punches would collide.",
-      answer: "A concurrency key, concurrency: { key, limit }: one punch at a time for each head, both heads at once.",
+      answer: "A concurrency key (concurrency: { key, limit }): one punch at a time for each head, both heads at once.",
       bio: "Two gingerbread heads sharing one body and one padlock. They argue about whose turn it is, and the lock always decides.",
     },
   },
@@ -198,7 +199,7 @@ export const LESSONS: Record<number, Lesson> = {
       stance: "Full throttle, regulated",
       signature: "Same-Day Delivery",
       edge: "Takes one hit a second and no more. A faster flurry would bounce off him.",
-      answer: "Throttle, throttle: { limit, period }: every tap is accepted and lined up, then thrown at the pace he can take.",
+      answer: "Throttle (throttle: { limit, period }): every tap is accepted and lined up, then thrown at the pace he can take.",
       catch: "You cannot make it faster.",
       bio: "A reindeer racer with a rocket on his back. He takes hits at his own pace.",
     },
@@ -222,7 +223,7 @@ export const LESSONS: Record<number, Lesson> = {
       stance: "Frantic",
       signature: "The Tangle",
       edge: "Every poke makes her start over. Keep poking and nothing ever finishes.",
-      answer: "Debounce, debounce: { key, period }: go quiet for two seconds and one release fires, carrying your last count.",
+      answer: "Debounce (debounce: { key, period }): go quiet for two seconds and one release fires, carrying your last count.",
       catch: "Nothing happens until you stop.",
       bio: "An octopus wrapped in fairy lights that will not turn on. Every poke makes her start over. Leave her alone for two seconds and see what happens.",
     },
@@ -261,7 +262,7 @@ export const LESSONS: Record<number, Lesson> = {
       "Interactive requests ahead of background batch work",
     ],
     inTheRing:
-      "The ring takes one entrant at a time. A blocker is already inside and three courtiers are queued ahead of Mike. Choose express and Mike's entrance jumps the queue.",
+      "The ring takes one entrant at a time. A blocker is already inside and three courtiers are queued ahead of Mike. Choose express and Mike's entrance moves ahead of the courtiers still waiting.",
     watchFor:
       "The queue strip. The order shown is the order the runs really started, whichever way it went.",
     takeaway: "When work must queue, decide who goes first.",
@@ -270,7 +271,7 @@ export const LESSONS: Record<number, Lesson> = {
       stance: "Entitled",
       signature: "The Express Lane",
       edge: "His court got in line first: three courtiers ahead of you and one already in the ring.",
-      answer: "Priority, priority: { run }: the express entrance moves you to the front of the line.",
+      answer: "Priority (priority: { run }): the express entrance moves you to the front of the line.",
       catch: "It never removes whoever is already in the ring.",
       bio: "A mouse king in a burgundy robe. His court got to the queue before you.",
     },
@@ -294,7 +295,7 @@ export const LESSONS: Record<number, Lesson> = {
       stance: "Bulk only",
       signature: "The Five-Pack",
       edge: "Charges by the delivery and sends back anything short of a five-pack. One punch at a time would cost you five trips.",
-      answer: "Batching, batchEvents: { maxSize, timeout }: five punches arrive as one order, one run and one write.",
+      answer: "Batching (batchEvents: { maxSize, timeout }): five punches arrive as one order, one run and one write.",
       catch: "You wait for the order to fill.",
       bio: "A gift-wrapping robot cowboy who charges by the delivery and sends short orders back.",
     },

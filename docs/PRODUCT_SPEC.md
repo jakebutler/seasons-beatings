@@ -41,7 +41,7 @@ Each round's mechanic is its primitive. The Inngest mechanism and the evidence f
 | 7 | Turbo Dasher | Throttling | Mashes jab for four seconds. Every tap is accepted at once, but the jabs land at a fixed pace. |
 | 8 | Mash Kraken | Debounce | Mashes charge. Nothing fires until the player stops for two seconds, and then only the last charge counts. |
 | 9 | Copycat Carl | Fan-out | Watches. Carl splits into four clones, the punch fans out into four runs, one fails and retries on its own. |
-| 10 | King Queue | Priority | Chooses standard or express shipping for a punch stuck behind the King's courtiers. Express jumps the queue. |
+| 10 | King Queue | Priority | Chooses a standard or express entrance for a punch stuck behind the King's courtiers. Express moves it ahead of the courtiers still waiting, never ahead of the one already in the ring. |
 | 11 | Batch Cassidy | Batching | Taps punch five times. Cassidy sends short orders back, so the five punches arrive as one batch. |
 | 12 | S.A.N.T.A. | Agent evals | Hears one of two coach pep talks (a live experiment), approves the mystery ultimate move, hugs, then rates the ending. |
 
