@@ -48,6 +48,21 @@ Drawn by Fable 5.2 (`fa0f412`, `6d13135`, `277fc26`, `9e8e033`), code reviewed b
 | The arena's lamp moved to x = 128 | At its old position it was outside the part of the arena a fight shows. On phones narrower than about 360 px it still loses its left few pixels | |
 | Not done: an edge check on scaled (non pixel-perfect) sources | Scaling fills the cell width, so the check would refuse every such source. Every current sprite is pixel-perfect | |
 
+### The HUD and how a round ends (item 6, screen half)
+
+Built by Codex Astra 6.2 (`a52d3c7`), reviewed by Opus 5.5 (no blockers, two fixes). Verified on labelled fixtures, unit tests and a production build; not yet in a live fight.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| The HUD draws the stored health and spirit with no override | The server's numbers are already right: the bar falls on each stored hit, reaches zero only on a knockout's clearing evidence and does not move in rounds 2, 3, 4, 5 and 12 | "Down" whenever the round's evidence was observed |
+| The end of a round comes from `ROUND_TABLE.finish` and observed evidence: "K.O." (opponent down), "Contained · Move thrown out. The fight goes on." (Cole standing), "Cleared" with the round's label (opponent standing). Missing evidence shows none | Owner decisions 2 and 3 | One generic "cleared" banner, every opponent knocked down; the `koLanded` switch is gone |
+| Round 4 cleared on a mercy pass after a wrong answer reads "Mercy pass", not "Read him" | Review finding: the round's evidence is `observed` on a mercy pass even when the stored answer was wrong, so the label claimed something that did not happen. "Mercy pass" is the HUD's existing word for it | |
+| For a campaign stored before meters, the HUD empties the bar on the clearing evidence only in knockout rounds | Review finding: it said "down" beside an opponent the stage now shows standing | |
+| Round 4 shows Mike's `block` or `dodge` from the stored resolved answer; a wrong answer raises the Mike-hit cue. Round 10's impact comes only from Mike's own entrance finishing | Item E; the poses existed and were never used | |
+| The bell reads "Ring the bell · throw the punch" (rounds 1, 3, 6, 9 have a named action); the corner shows his edge, your answer and the catch for the next opponent | PRIMETIME_PLAN 4.2 | |
+| The dossier has one scroll area that the keyboard can reach; previous and next are arrows with full names for screen readers on a phone | The tape rows are three times as long as "Weakness" was | |
+| Noted, not changed: the warm pep talk in round 12 says "Nobody's hugged that robot in years" before the move is approved | It is the approved roster line, spoken inside round 12 itself. A stricter reading of "no spoilers" would mean rewording `WARM_PEP`; owner's call | |
+
 ### Copy and the frame (item 2)
 
 Written by Codex Terra 6.1 (`6dd65f6`, `1bb52e5`), reviewed by Opus 5.5 (one blocker: the title pitch read "a workflow production incident wearing gloves"), fixes in `14337b6`.
