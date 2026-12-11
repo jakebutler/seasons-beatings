@@ -186,7 +186,7 @@ defer("score-reaction", {
 
 ## Function inventory
 
-App ID `seasons-beatings`. Thirteen functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo`, `score-reaction`, and `lab-round` (P1).
+App ID `seasons-beatings`. Twelve functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo` and `score-reaction`. The lab (`lab-round`, P1) was never built.
 
 Each function's flow-control config is exported as a constant from `src/inngest/config.ts`. The function definition and the runtime panel both import it, so the config shown to the player is the config that ran.
 
