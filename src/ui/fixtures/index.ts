@@ -76,19 +76,19 @@ export function isFixtureState(state: string): state is FixtureState {
 
 const frankFacts = { windUpExecutions: 1, followThroughAttempts: 2, hits: 1 };
 const cloneIds = [
-  "fixture-clone-1",
-  "fixture-clone-2",
-  "fixture-clone-3",
-  "fixture-clone-4",
+  "fixture-c1",
+  "fixture-c2",
+  "fixture-c3",
+  "fixture-c4",
 ];
 const immediateScore = { name: "cleared-without-mercy", value: true };
 const evidenceFacts: Record<string, unknown>[] = [
   frankFacts,
-  { childAttempts: 1, onFailureRan: true, childRunId: "fixture-ref" },
+  { childAttempts: 1, onFailureRan: true, childRunId: "fixture-r" },
   {
     childAttempts: 3,
     parentInvokeCount: 1,
-    childRunId: "fixture-coach",
+    childRunId: "fixture-h",
     tip: "block",
   },
   {
@@ -99,7 +99,7 @@ const evidenceFacts: Record<string, unknown>[] = [
     correct: true,
   },
   {
-    cancelledRunId: "fixture-snooze",
+    cancelledRunId: "fixture-s",
     damageFromCancelled: 0,
     damageApplied: 0,
     clearedByCancel: true,
@@ -143,7 +143,7 @@ export function campaignFixture(
     receipt: 12,
     "abandoned-idle": 4,
     "abandoned-outage": 1,
-    "connection-lost": 1,
+    "connection-lost": 4,
     "input-rejected": 4,
   };
   const round = rounds[state];
@@ -163,9 +163,9 @@ export function campaignFixture(
         primitive: i + 1,
         status: "observed",
         facts,
-        runIds: ["fixture-parent"],
+        runIds: ["fixture"],
       })),
-    runId: "fixture-parent",
+    runId: "fixture",
     createdAt: now - 60_000,
   });
   function record(
@@ -211,7 +211,7 @@ export function campaignFixture(
         facts,
       });
       view.evidence = [
-        { primitive: 1, status: "observed", facts, runIds: ["fixture-parent"] },
+        { primitive: 1, status: "observed", facts, runIds: ["fixture"] },
       ];
       record("bell.opened", openedAt, {
         forRound: 2,
@@ -241,6 +241,7 @@ export function campaignFixture(
         enabledAt: openedAt + 800,
       };
       break;
+    case "connection-lost":
     case "input-rejected":
       view.coachTip = "block";
       record(

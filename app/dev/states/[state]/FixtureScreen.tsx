@@ -12,6 +12,8 @@ import {
   type FixtureState,
 } from "@/src/ui/fixtures";
 
+import "./fixtures.css";
+
 const noop = () => {};
 const subscribe = () => noop;
 const client = () => true;
@@ -50,6 +52,7 @@ export function FixtureScreen({ state }: { state: FixtureState }) {
   const ready = useSyncExternalStore(subscribe, client, server);
   return (
     <>
+      <p className="fixture-label">Fixture, not a run</p>
       {state === "capacity" || state === "rate-limit" ? (
         <TitleGate
           kind={state === "capacity" ? "capacity" : "rate"}
