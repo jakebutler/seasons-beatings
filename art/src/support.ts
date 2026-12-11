@@ -154,7 +154,7 @@ export function refPortrait(): Sprite {
   for (let i = 0; i < 4; i++) s.rect(12 + i * 3, 22, 2, 1, SHELL, { tone: 0 });
   // Beacon on top.
   s.rect(17, 3, 3, 2, SCREEN, { tone: 1 });
-  s.ball(18.5, 3, 2, 1.6, AMBER_MAT);
+  s.ball(18.5, 3.4, 2, 1.4, AMBER_MAT);
 
   // Whistle on a cord.
   s.line(15, 31, 19, 35, AMBER).line(25, 31, 21, 35, AMBER);

@@ -210,15 +210,63 @@ export type PixelPerfectResult = {
   colours: number;
 };
 
+export type CellEdge = "top" | "right" | "bottom" | "left";
+
+/** A fighter pose must stay clear of all four edges of its cell. */
+export const FIGHTER_CLEAR_EDGES: readonly CellEdge[] = [
+  "top",
+  "right",
+  "bottom",
+  "left",
+];
+/** A portrait is a bust: the shoulders run off the bottom on purpose. */
+export const PORTRAIT_CLEAR_EDGES: readonly CellEdge[] = ["top", "right", "left"];
+
+/**
+ * Which outer rows and columns of an RGBA image hold an opaque pixel, in the
+ * order top, right, bottom, left. A fighter that reaches the edge of its cell
+ * has lost its outline there and is cut off when the stage slides or shakes
+ * it, so the pipeline refuses it.
+ */
+export function cellEdgesTouched(
+  data: Uint8Array,
+  width: number,
+  height: number,
+): CellEdge[] {
+  const opaque = (x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0;
+  const row = (y: number) => {
+    for (let x = 0; x < width; x++) if (opaque(x, y)) return true;
+    return false;
+  };
+  const col = (x: number) => {
+    for (let y = 0; y < height; y++) if (opaque(x, y)) return true;
+    return false;
+  };
+  const edges: CellEdge[] = [];
+  if (height > 0 && row(0)) edges.push("top");
+  if (width > 0 && col(width - 1)) edges.push("right");
+  if (height > 0 && row(height - 1)) edges.push("bottom");
+  if (width > 0 && col(0)) edges.push("left");
+  return edges;
+}
+
 /**
  * Copy finished pixel art without touching a pixel. Rejects sources that are
  * not really pixel-perfect: soft alpha, or more colours than the budget.
- * `maxColors` of 0 skips the colour check (backgrounds).
+ * `maxColors` of 0 skips the colour check (backgrounds). `clearEdges`
+ * lists the cell edges that must stay empty: a sprite with an opaque pixel in
+ * one of those outermost rows or columns is rejected, and `label` names it in
+ * the message.
  */
 export async function copyPixelPerfect(
   sourcePath: string,
   destPath: string,
-  o: { maxColors: number; square?: boolean },
+  o: {
+    maxColors: number;
+    square?: boolean;
+    clearEdges?: readonly CellEdge[];
+    label?: string;
+  },
 ): Promise<PixelPerfectResult> {
   const { data, info } = await sharp(sourcePath)
     .ensureAlpha()
@@ -242,6 +290,17 @@ export async function copyPixelPerfect(
     throw new Error(
       `pixel-perfect source has ${colours.size} colours (max ${o.maxColors})`,
     );
+  }
+  if (o.clearEdges && o.clearEdges.length > 0) {
+    const edges = cellEdgesTouched(data, info.width, info.height).filter((e) =>
+      o.clearEdges!.includes(e),
+    );
+    if (edges.length > 0) {
+      const name = o.label ?? path.basename(sourcePath);
+      throw new Error(
+        `${name} touches the ${edges.join(" and ")} ${edges.length > 1 ? "edges" : "edge"} of its cell: no opaque pixel may sit in the outermost row or column`,
+      );
+    }
   }
   // Transparent pixels are normalised to rgba(0,0,0,0); opaque ones are
   // written back exactly as read.

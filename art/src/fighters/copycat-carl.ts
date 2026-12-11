@@ -323,8 +323,10 @@ function mini(lift: number): Sprite {
 /** Four clones in a row: the fan-out. */
 function clones(): Sprite {
   const s = cell();
+  // Each clone is 24 wide; a 23-pixel pitch shares one outline column between
+  // neighbours and leaves the outer columns of the cell empty.
   for (let i = 0; i < 4; i++) {
-    s.blit(mini(i % 2), i * 24, FLOOR - 46 - (i % 2 ? 4 : 0));
+    s.blit(mini(i % 2), 2 + i * 23, FLOOR - 46 - (i % 2 ? 4 : 0), { behind: i > 0 });
   }
   return s;
 }

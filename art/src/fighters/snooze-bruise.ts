@@ -228,7 +228,8 @@ function draw(pose: Pose): Sprite {
   face(s, hx, hy, pose);
 
   // Nightcap: on his head, flying off when hit, slipped when down.
-  if (hit) cap(s, 30, 1);
+  // Kept clear of the top and left of the cell, pom included.
+  if (hit) cap(s, 31, 4);
   else if (down) cap(s, hx - 4, hy - 23);
   else cap(s, hx, hy - 27);
 

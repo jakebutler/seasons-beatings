@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  FIGHTER_CLEAR_EDGES,
+  PORTRAIT_CLEAR_EDGES,
   copyPixelPerfect,
   ensureDir,
   imageSize,
@@ -322,9 +324,14 @@ export async function runPipeline(
         const meta: SidecarMeta | null = readSidecar(source);
         let cell: number;
         if (meta?.pixelPerfect) {
+          // Fighter cells only. The arena and title art fill their frame
+          // and hug frames are full compositions, so those are not checked.
           const copied = await copyPixelPerfect(source, dest, {
             maxColors: options.maxColors,
             square: true,
+            clearEdges:
+              pose === "portrait" ? PORTRAIT_CLEAR_EDGES : FIGHTER_CLEAR_EDGES,
+            label: `${fighterId}/${pose}`,
           });
           cell = copied.width;
         } else {

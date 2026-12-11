@@ -181,7 +181,7 @@ function draw(pose: "idle" | "hit" | "scan"): Sprite {
   santaLegs(s);
   if (pose === "hit") {
     santaArm(s, [27, 47], [17, 42], [12, 30]);
-    santaArm(s, [75, 47], [84, 44], [86, 31]);
+    santaArm(s, [75, 47], [83, 44], [84, 31]);
     santaBody(s, "hit", { lean: 4, pom: "left" });
     // Static on the visor.
     s.px(54, 23, M.cyan).px(40, 31, M.cyan);

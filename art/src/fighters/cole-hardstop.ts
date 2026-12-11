@@ -235,9 +235,11 @@ function standing(pose: "idle" | "hit" | "pound"): Sprite {
   // Arms and fists.
   if (hit) {
     s.limb(14 + st, 40, 12, 30, 8, 7, COAL);
-    s.limb(84 + st, 40, 84, 50, 8, 7, COAL);
+    // The far arm stays two pixels inside the cell: the shoulders have
+    // already rocked right, and nothing may reach the outer column.
+    s.limb(82 + st, 40, 82, 50, 8, 7, COAL);
     fist(s, 13, 19, 11);
-    fist(s, 82, 58, 11);
+    fist(s, 81, 58, 11);
     // Rock chips knocked loose.
     s.poly([[68, 6], [73, 4], [72, 10]], COAL);
     s.poly([[78, 14], [82, 13], [80, 18]], COAL);
