@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M3 shipped to production
+
+| Fact or decision | Detail |
+|---|---|
+| Merge | PR #1 merged to `main` as `13110d1` on the owner's instruction ("do what you need to get production updated and shipped") |
+| Deploy | Vercel production build passed; it ran `convex deploy`, so Convex `dynamic-dove-684` has the bell code |
+| Inngest Cloud | `PUT /api/inngest` returned 200 `{"message":"Successfully registered","modified":true}` |
+| Check | `PLAYWRIGHT_BASE_URL=https://seasons-beatings-eta.vercel.app pnpm exec playwright test -g "reaches 12 of 12"`: passed in 2.5 min, 12 of 12 observed, bells rung between rounds. One deployed campaign used; the refresh test was not run against production |
+| `DAILY_CAMPAIGN_CAP` | Still 40. Not changed: no Vercel token on this machine, and the right value needs a measured executions-per-campaign figure from the Inngest usage page. See `docs/WEAK_SPOTS.md` item 1 |
+| What is still weak | `docs/WEAK_SPOTS.md`, with a fix for each item |
+
 ## 2026-12-10: M3 round two (owner feedback: the bell, pacing, lessons, title screen)
 
 The owner reviewed the first M3 pass and scored it 7 of 10: the detail was there, the arc was not. Five points: do not give the ending away on the landing page; animate the hero; make the opponent cards open a dossier; the fight moves too fast to read; say plainly what each opponent teaches. Done on the `visuals` branch. The fight-screen work and the title-screen work ran as two agents in one checkout, each committing only its own files.
