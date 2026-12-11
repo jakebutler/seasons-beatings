@@ -1,0 +1,50 @@
+.fixture-label,
+.fixture-index {
+  padding: 0.25rem 1rem;
+  background: var(--deep);
+  color: var(--gold);
+  font: 0.75rem/1.4 var(--font-data), monospace;
+}
+
+.fixture-index a {
+  display: inline-block;
+  padding-block: 0.7rem;
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+
+.fixture-label {
+  position: fixed;
+  inset: 50% auto auto max(0px, calc((100% - 72rem) / 2));
+  transform: translateY(-50%) rotate(180deg);
+  z-index: 21;
+  writing-mode: vertical-rl;
+  padding: 0.45rem 0;
+  background: #f5c66a;
+  color: #151523;
+  font: bold 10px/12px var(--font-data), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+/* Keep a cropped picture of the ring identifiable, too. */
+.fixture-label ~ .fight-page .stage::after {
+  content: "FIXTURE";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 4px;
+  color: var(--gold);
+  background: var(--ink);
+  font: bold 10px/1.2 var(--font-data), monospace;
+  pointer-events: none;
+}
+
+.fixture-index summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--cyan);
+  text-decoration: underline;
+}

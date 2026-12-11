@@ -6,7 +6,7 @@ import {
   type Round6Facts,
 } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import type { Round6State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { twinPunchConfig } from "../config";
@@ -30,10 +30,7 @@ export const twinPunch = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, roundKey: rk, jobId, lane } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
+    const attempt = attemptFromRoundKey(rk);
     const execKey = jobWorkKey(jobId);
 
     const done = await step.run("work", async () => {

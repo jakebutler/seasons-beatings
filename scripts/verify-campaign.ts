@@ -120,7 +120,7 @@ async function main() {
     view = (await convex.query(api.campaigns.view, { token })) as View | null;
     if (
       view?.status === "completed" &&
-      (view.scores ?? []).some((s) => s.name === "recipient-loved-it")
+      (view.scores ?? []).some((s) => s.name === "player-loved-the-ending")
     ) {
       break;
     }
@@ -157,10 +157,10 @@ async function main() {
   }
 
   const deferred = (view.scores ?? []).find(
-    (s) => s.name === "recipient-loved-it",
+    (s) => s.name === "player-loved-the-ending",
   );
   if (!deferred) {
-    console.error("deferred score recipient-loved-it not recorded", view.scores);
+    console.error("deferred score player-loved-the-ending not recorded", view.scores);
     process.exit(1);
   }
 

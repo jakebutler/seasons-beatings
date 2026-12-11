@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Procedural pixel drawing: Mike and S.A.N.T.A. drawn as separate layers with their own helpers, then composited in depth order. Source: art/src/hug.ts.",
   "pixelPerfect": true
 }

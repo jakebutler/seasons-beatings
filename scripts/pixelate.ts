@@ -42,6 +42,15 @@ async function main() {
   console.log(
     `wrote public/fighters/manifest.json (${Object.keys(result.manifest?.fighters ?? {}).length} fighters, hug×${result.manifest?.hug.length ?? 0})`,
   );
+
+  // A rejected source means an asset did not ship (or an old copy of it is
+  // still in public/fighters), so the run fails and names each one.
+  const rejected = result.rows.filter((r) => r.status === "skipped");
+  if (rejected.length > 0) {
+    console.error(`\n${rejected.length} rejected:`);
+    for (const r of rejected) console.error(`  ${r.source}: ${r.reason ?? ""}`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {

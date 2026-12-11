@@ -11,6 +11,7 @@ vi.mock("@/src/ui/fightersManifest", () => ({
   }),
 }));
 
+import { BellControl } from "@/app/components/fight/BellControl";
 import { Corner } from "@/app/components/fight/Corner";
 import type { CornerState } from "@/src/ui/corner";
 import { lessonFor } from "@/src/ui/lessons";
@@ -42,43 +43,48 @@ const view = makeView({
 describe("Corner", () => {
   it("ties the round just fought to its lesson, using the stored evidence", () => {
     const html = renderToStaticMarkup(
-      <Corner view={view} corner={corner()} mode="play" onRing={() => {}} />,
+      <Corner view={view} corner={corner()} />,
     );
-    expect(html).toContain("Round 2 scorecard");
-    expect(html).toContain("Cole Hardstop");
-    expect(html).toContain("after 1 attempt of 4 allowed");
+    expect(html).toContain("Round 2 · Fail fast");
+    expect(html).toContain("Read the corner");
+    expect(html).toContain("after 1 of 4 allowed attempts");
     expect(html).toContain(lessonFor(2)!.takeaway);
     expect(html).toContain("observed");
   });
 
   it("introduces the next opponent, the primitive and the player's move", () => {
     const html = renderToStaticMarkup(
-      <Corner view={view} corner={corner()} mode="play" onRing={() => {}} />,
+      <Corner view={view} corner={corner()} />,
     );
     expect(html).toContain("Don Delegato");
     expect(html).toContain("Invoke");
     expect(html).toContain("step.invoke()");
-    expect(lessonFor(3)!.yourMove).toMatch(/^Nothing to press\. Watch the corner/);
-    expect(html).toContain("Nothing to press. Watch the corner");
+    expect(lessonFor(3)!.yourMove).toMatch(/^Ring the bell to send the question/);
+    expect(html).toContain("Ring the bell to send the question");
     expect(html).toContain("/fighters/don-delegato/idle.png");
   });
 
   it("says what the workflow is really doing and offers the bell", () => {
     const html = renderToStaticMarkup(
-      <Corner view={view} corner={corner()} mode="play" onRing={() => {}} />,
+      <BellControl corner={corner()} mode="play" onRing={() => {}} />,
     );
     expect(html).toContain("step.waitForEvent(&quot;game/bell.rung&quot;)");
-    expect(html).toContain("Ring the bell · round 3");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Ring the bell · send the question");
     expect(html).not.toContain("disabled");
   });
+
+  it.each([[1, " · throw the punch"], [2, ""], [6, " · throw six"], [9, " · split the punch"]] as const)(
+    "names the action that starts round %i", (forRound, suffix) => {
+      const html = renderToStaticMarkup(<BellControl corner={corner({ forRound })} mode="play" />);
+      expect(html.replace(/<[^>]+>/g, "")).toContain(`Ring the bell${suffix}Space`);
+    },
+  );
 
   it("does not claim evidence that is not stored", () => {
     const html = renderToStaticMarkup(
       <Corner
         view={makeView({ round: 2, evidence: [] })}
         corner={corner()}
-        mode="play"
-        onRing={() => {}}
       />,
     );
     expect(html).toContain("No evidence is stored for this round yet.");
@@ -93,8 +99,6 @@ describe("Corner", () => {
           evidence: [{ primitive: 2, status: "missing", facts: {}, runIds: [] }],
         })}
         corner={corner()}
-        mode="play"
-        onRing={() => {}}
       />,
     );
     expect(html).toContain("corner__status--missing");
@@ -106,8 +110,6 @@ describe("Corner", () => {
       <Corner
         view={makeView()}
         corner={corner({ forRound: 1, recapRound: null })}
-        mode="play"
-        onRing={() => {}}
       />,
     );
     expect(html).toContain("How this works");
@@ -117,7 +119,7 @@ describe("Corner", () => {
 
   it("shows autoplay's countdown with a way to hold or ring now", () => {
     const html = renderToStaticMarkup(
-      <Corner view={view} corner={corner()} mode="autoplay" onRing={() => {}} />,
+      <BellControl corner={corner()} mode="autoplay" onRing={() => {}} />,
     );
     expect(html).toMatch(/Autoplay rings in \d+s/);
     expect(html).toContain("Ring now");
@@ -126,8 +128,7 @@ describe("Corner", () => {
 
   it("has no bell in a replay and prints the wait that was stored", () => {
     const html = renderToStaticMarkup(
-      <Corner
-        view={view}
+      <BellControl
         corner={corner({ bell: null })}
         mode="replay"
         waitedMs={12_400}
@@ -139,8 +140,7 @@ describe("Corner", () => {
 
   it("locks the bell once it is rung, and says when the workflow gave up waiting", () => {
     const rung = renderToStaticMarkup(
-      <Corner
-        view={view}
+      <BellControl
         corner={corner({ rungAt: 5, bell: null })}
         mode="play"
         onRing={() => {}}
@@ -149,8 +149,7 @@ describe("Corner", () => {
     expect(rung).toContain("Bell rung");
     expect(rung).toContain("disabled");
     const timedOut = renderToStaticMarkup(
-      <Corner
-        view={view}
+      <BellControl
         corner={corner({ timedOut: true, bell: null })}
         mode="play"
         onRing={() => {}}

@@ -173,7 +173,7 @@
   z-index: 7;
   margin: 0;
   color: var(--gold);
-  font-size: 8px;
+  font-size: inherit;
   line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -187,7 +187,6 @@
 
 @media (min-width: 640px) {
   .hero-ring__demo {
-    font-size: 16px;
     text-shadow:
       2px 2px 0 var(--ink),
       -2px 2px 0 var(--ink),
@@ -828,8 +827,7 @@ html:has(dialog.dossier[open]) {
   display: flex;
   height: 100%;
   flex-direction: column;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   background: var(--panel);
 }
@@ -883,7 +881,10 @@ html:has(dialog.dossier[open]) {
  */
 .dossier__body {
   display: grid;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.9rem;
@@ -1028,7 +1029,7 @@ html:has(dialog.dossier[open]) {
   line-height: 1.35;
 }
 
-/* Stance, signature, weakness: three rows on a strip of tape. */
+/* Stance, signature, their edge, your answer and the catch: rows on a strip of tape. */
 .dossier__tape {
   margin: 3px;
   background: var(--deep);
@@ -1041,10 +1042,10 @@ html:has(dialog.dossier[open]) {
 
 .dossier__tape > div {
   display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: baseline;
-  gap: 0.6rem;
-  padding: 0.4rem 0.7rem;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem;
 }
 
 .dossier__tape > div + div {
@@ -1059,6 +1060,15 @@ html:has(dialog.dossier[open]) {
   letter-spacing: 0.04em;
   line-height: 1.6;
   text-transform: uppercase;
+}
+
+.dossier__tape dt {
+  white-space: nowrap;
+}
+
+.dossier__tape code {
+  color: var(--cyan);
+  font-size: 0.83em;
 }
 
 .dossier__tape dd {
@@ -1202,6 +1212,16 @@ html:has(dialog.dossier[open]) {
   white-space: nowrap;
 }
 
+@media (max-width: 479px) {
+  .dossier__step-name,
+  .dossier__step-round {
+    display: none;
+  }
+  .dossier .dossier__step {
+    justify-content: center;
+  }
+}
+
 @media (min-width: 480px) {
   .dossier__kicker {
     font-size: 0.75rem;
@@ -1209,7 +1229,7 @@ html:has(dialog.dossier[open]) {
 }
 
 /* From tablet up: a framed sheet in the middle of the screen, the fighter
-   in a column of their own that stays put while the copy scrolls. */
+   and lesson sharing the same scroll area. */
 @media (min-width: 800px) {
   .dossier {
     --dossier-px: 3;
@@ -1236,10 +1256,9 @@ html:has(dialog.dossier[open]) {
     padding: 0.55rem 0.7rem 0.55rem 1.25rem;
   }
 
-  /* Two columns: the fighter's corner on the left, held in place while
-     the lesson on the right scrolls. */
+  /* The whole spread scrolls between the fixed header and navigation. */
   .dossier__body {
-    grid-template-columns: calc(96px * var(--dossier-px) + 6px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
     grid-template-rows: auto 1fr;
     align-items: start;
     gap: 0.9rem 1.6rem;
@@ -1247,8 +1266,6 @@ html:has(dialog.dossier[open]) {
   }
 
   .dossier__corner {
-    position: sticky;
-    top: 4.9rem;
     display: grid;
     grid-column: 1;
     grid-row: 1 / span 2;

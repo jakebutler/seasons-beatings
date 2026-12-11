@@ -11,7 +11,7 @@ import type {
 import { bellIsOpen } from "../src/domain/bell";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./_generated/server";
-import { appendRuntimeEvent, requireServiceSecret } from "./service";
+import { appendRuntimeEvent, findKeyedEvent, requireServiceSecret } from "./service";
 
 type InputKind =
   | "answer"
@@ -662,6 +662,20 @@ export const applyComboBatch = mutation({
       return { applied: false as const, reason: "missing" as const };
     }
 
+    // roundState is replaced at the next beginRound. Keep the durable event key
+    // authoritative even when this step's response was lost across that boundary.
+    const key = `batch-aggregate:${args.roundKey}`;
+    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    if (existing) {
+      const data = existing.data as { eventCount: number; at: number };
+      return {
+        applied: false as const,
+        writeCount: 1,
+        eventCount: data.eventCount,
+        aggregateWriteAt: data.at,
+      };
+    }
+
     const state = campaign.roundState as Round11State;
     if (
       state?.kind === "cassidy" &&
@@ -725,7 +739,7 @@ export const applyComboBatch = mutation({
         inputIds: args.inputIds,
         at,
       },
-      key: `batch-aggregate:${args.roundKey}`,
+      key,
     });
 
     return {

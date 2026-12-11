@@ -111,7 +111,7 @@ At this gate the project can be submitted as it stands.
 ### Gate
 
 - A first-time player completes a run without instructions.
-- Autoplay is watchable from start to hug in about 90 seconds, with every round's primitive legible in the runtime panel.
+- Autoplay is watchable from start to hug in about three and a half minutes (under three on Brisk; the first target of 90 seconds predates the bell between rounds), with every round's primitive legible in the runtime panel.
 - The capacity screen appears at the cap and a replay plays from it.
 - One Playwright run of autoplay passes against production.
 
@@ -129,6 +129,12 @@ The owner generates images; the agent prepares prompts, post-processes and integ
 The game is complete without any of this. A missing asset falls back to the placeholder renderer.
 
 ## M4 Release (Dec 20 to 22)
+
+**Deploy discipline.** The build deploys Convex before Vercel promotes the app; Inngest sync follows automatically, so versions may differ briefly. Make schema changes additive, do not deploy while campaigns are active, and freeze production from December 27.
+
+`.github/workflows/post-deploy.yml` runs when Vercel reports a successful deployment of a commit on `main` (Vercel posts a commit status named "Vercel"; it creates no GitHub Deployment on this repo). It waits until the production alias serves that commit (`GET /api/version`), syncs Inngest with `PUT /api/inngest`, checks that an unsigned `GET /api/inngest` is refused with 401 (the SDK's answer in cloud mode with a signing key), and runs a title and replay smoke test that uses no executions. Set `FEATURED_REPLAY_TOKEN` as a repository secret or variable to check a completed 12-of-12 replay; without it, the replay check is skipped. The function count (12 functions, 14 configurations with the two generated failure handlers) is pinned by `tests/inngest/functions.test.ts`, because the count cannot be read from production without a signed request. On failure the workflow opens an issue assigned to the owner. The manual fallback is `curl -X PUT https://seasons-beatings-eta.vercel.app/api/inngest`.
+
+`.github/workflows/prod-campaign.yml` is manually dispatched only. Set the repository variable `NEXT_PUBLIC_CONVEX_URL` to the production Convex URL, run it from `main`, and type `one campaign` to confirm. It runs `pnpm verify:campaign` once against production and consumes campaign executions. The current verifier uses public routes and the Convex URL; it does not require `SERVICE_SECRET` in GitHub.
 
 1. **Production account check.** Read the Inngest usage page. If less than half the monthly quota remains, move production to a fresh account as agreed, then re-run the smoke test.
 2. **Repository public.** Review history for secrets first. README covers what it is, how to run it, the twelve primitives with links to their code, and the honesty note about scripted faults and fast retries.

@@ -52,7 +52,13 @@ function perIpLimit(): number {
 }
 
 function dailyCap(): number {
-  return parsePositiveInt(process.env.DAILY_CAMPAIGN_CAP, 40);
+  const raw = process.env.DAILY_CAMPAIGN_CAP;
+  if (raw == null || raw.trim() === "") return 40;
+  // Plain digits only: Number() would also take "0x10" and "1e2".
+  const n = /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
+  if (Number.isSafeInteger(n)) return n;
+  console.warn(`DAILY_CAMPAIGN_CAP "${raw}" is not a whole number; using 40`);
+  return 40;
 }
 
 export async function POST(request: Request) {

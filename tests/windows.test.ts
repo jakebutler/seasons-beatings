@@ -105,14 +105,20 @@ describe("input windows", () => {
     });
     expect(capped.status).toBe("cap");
 
-    await t.mutation(api.windows.closeWindow, {
+    const closeArgs = {
       secret: SECRET,
       campaignId,
       key: "close-7",
       expectedRound: 7,
       expectedAttempt: 1,
       meta,
-    });
+    };
+    // Round 7 decides whether to replay from the rules version in this result,
+    // on the first call and on a retried step alike.
+    const first = await t.mutation(api.windows.closeWindow, closeArgs);
+    expect(first).toMatchObject({ applied: true, rulesVersion: "m4-primetime" });
+    const again = await t.mutation(api.windows.closeWindow, closeArgs);
+    expect(again).toMatchObject({ applied: false, rulesVersion: "m4-primetime" });
 
     const closed = await t.mutation(api.inputs.accept, {
       secret: SECRET,

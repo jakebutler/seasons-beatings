@@ -3,7 +3,7 @@
  * shut, an oversized crown, a burgundy robe trimmed with ermine and gold
  * gloves studded with jewels. The crown comes off when he is hit.
  */
-import { FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { flat, material, type Sprite } from "../lib/sprite";
 
 const FUR = material("king-fur", "#a3a1bd");
@@ -187,9 +187,10 @@ function draw(pose: Pose): Sprite {
     // Motion ticks where it left his head.
     s.px(51 + hx, 22, GEMS[0]!).px(54 + hx, 20, GEMS[0]!).px(48 + hx, 24, GEMS[0]!);
   } else if (decree) {
-    // The crown jumps with the shout.
-    crown(s, 48, 25, 0.06);
-    s.px(36, 22, GEMS[0]!).px(60, 22, GEMS[0]!);
+    // The crown rocks with the shout. It stays on the idle's base row: the
+    // idle crown already ends one pixel under the top of the cell.
+    crown(s, 48, 26, 0.14);
+    s.px(34, 21, GEMS[0]!).px(33, 24, GEMS[0]!).px(63, 20, GEMS[0]!).px(64, 23, GEMS[0]!);
   } else {
     crown(s, 48, 26, 0);
   }
@@ -304,6 +305,7 @@ function down(): Sprite {
 
 export const kingQueue: FighterArt = {
   id: "king-queue",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: a lit polygon robe with ermine recoloured in place and flecked by a fixed pattern, a sheared polygon crown, hand-placed eyes, whiskers and jewels.",
   poses: {

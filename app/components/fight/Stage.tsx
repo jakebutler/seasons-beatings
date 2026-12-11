@@ -72,19 +72,28 @@ type Props = {
   cues: StageCues;
   /** The opponent's taunt, when it should be on screen. */
   taunt: string | null;
+  promptOpen?: boolean;
 };
 
 /**
  * The ring. 128 logical pixels tall at `--px`; the arena is cropped from the
  * centre, and both fighters stand on fixed floor lines by their anchors.
  */
-export function Stage({ scene, cues, taunt }: Props) {
+export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
   const arena = arenaBackground();
   const reducedMotion = usePrefersReducedMotion();
   const hug = scene.mode === "hug";
+  const finish = scene.finish;
+  const finishDetail = finish?.kind === "contained"
+    ? "Move thrown out. The fight goes on."
+    : finish?.kind === "cleared" ? finish.label : `${scene.opponent.name} · round ${scene.round} cleared`;
   const hugArt = hug && hasHugFrames();
   const impactSeq = cues.impact?.seq;
   const worldRef = useRef<HTMLDivElement>(null);
+  // The taunt leaves by a CSS animation that an open prompt holds off. Once
+  // it has left it stays gone for the round: a prompt that opens later must
+  // not bring an old line back over the ring.
+  const [tauntLeftRound, setTauntLeftRound] = useState<number | null>(null);
 
   // Poses swap in for a few hundred milliseconds, so fetch this round's
   // drawings, the next opponent's, and the hug frames ahead of round 12,
@@ -138,6 +147,7 @@ export function Stage({ scene, cues, taunt }: Props) {
   return (
     <div
       className="stage"
+      tabIndex={-1}
       data-mode={scene.mode}
       data-testid={hug ? "hug-stage" : "stage"}
     >
@@ -228,22 +238,37 @@ export function Stage({ scene, cues, taunt }: Props) {
         </>
       ) : null}
 
-      {taunt && !hug && !scene.ko ? (
-        <p className="stage__taunt" key={scene.round} aria-live="polite">
+      {taunt && !hug && !finish && tauntLeftRound !== scene.round ? (
+        <p
+          className="stage__taunt"
+          key={scene.round}
+          aria-live="polite"
+          data-prompt={promptOpen}
+          onAnimationEnd={(e) => {
+            if (e.animationName === "bubble-leave") {
+              setTauntLeftRound(scene.round);
+            }
+          }}
+          style={
+            {
+              "--taunt-duration": `${Math.max(4, taunt.length / 12)}s`,
+            } as CSSProperties
+          }
+        >
           <span className="sr-only">{scene.opponent.name}: </span>“{taunt}”
         </p>
       ) : null}
 
       {/* One persistent live region, so a label that mounts is still announced. */}
       <p className="sr-only" role="status">
-        {scene.ko
-          ? `${scene.opponent.name}: round ${scene.round} cleared.`
+        {finish
+          ? `${scene.opponent.name}: round ${scene.round} ${finish.kind === "contained" ? "contained" : "cleared"}. ${finish.kind === "ko" ? finish.label : finishDetail}${finish.kind === "cleared" ? "." : ""}`
           : cues.retry && !hug
             ? `Retry: attempt ${cues.retry.attempt}${cues.retry.failed ? " failed" : ""}${cues.retry.step ? `, step ${cues.retry.step}` : ""}.`
             : ""}
       </p>
 
-      {cues.retry && !hug && !scene.ko ? (
+      {cues.retry && !hug && !finish ? (
         <p className="stage__retry" key={cues.retry.seq} aria-hidden>
           <RetryArrow />
           <b>RETRY</b>
@@ -255,18 +280,10 @@ export function Stage({ scene, cues, taunt }: Props) {
         </p>
       ) : null}
 
-      {scene.ko ? (
-        <p
-          className="stage__ko"
-          aria-hidden
-          data-landed={scene.koLanded ? "true" : "false"}
-          key={`ko-${scene.round}`}
-        >
-          {scene.koLanded ? "K.O." : "Cleared"}
-          <small>
-            {scene.opponent.name} · round {scene.round}
-            {scene.koLanded ? " cleared" : ""}
-          </small>
+      {finish ? (
+        <p className="stage__finish" data-kind={finish.kind} aria-hidden key={scene.round}>
+          {finish.kind === "cleared" ? "Cleared" : finish.label}
+          <small>{finishDetail}</small>
         </p>
       ) : null}
     </div>

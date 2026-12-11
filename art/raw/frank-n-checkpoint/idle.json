@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Procedural pixel drawing: lit slabs and polygons, patch plates recoloured in place so they keep the coat's shading, hand-placed stitches and face. Source: art/src/fighters/frank-n-checkpoint.ts.",
   "pixelPerfect": true,
   "anchor": {

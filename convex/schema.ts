@@ -16,6 +16,8 @@ export default defineSchema({
     attempt: v.number(),
     roundState: v.any(),
     spirit: v.number(),
+    /** Present only on campaigns using stored runtime meters. */
+    health: v.optional(v.number()),
     seq: v.number(),
     runId: v.optional(v.string()),
     variant: v.optional(v.union(v.literal("classic"), v.literal("warm"))),
@@ -105,6 +107,8 @@ export default defineSchema({
     attempt: v.optional(v.number()),
     /** Round replay number (1–3). */
     roundAttempt: v.optional(v.number()),
+    health: v.optional(v.number()),
+    spirit: v.optional(v.number()),
     data: v.optional(v.any()),
     key: v.optional(v.string()),
   })
@@ -135,6 +139,11 @@ export default defineSchema({
   })
     .index("by_campaign", ["campaignId"])
     .index("by_campaign_primitive", ["campaignId", "primitive"]),
+
+  settings: defineTable({
+    name: v.literal("dailyCampaignCap"),
+    cap: v.number(),
+  }).index("by_name", ["name"]),
 
   limits: defineTable({
     key: v.string(),

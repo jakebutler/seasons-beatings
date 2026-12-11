@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  attemptFromRoundKey,
+  roundKey,
   coachTip,
   expressBeatQueuedStandards,
   failingClone,
@@ -185,6 +187,7 @@ describe("evidence checks", () => {
 
     expect(
       round7Observed({
+        clock: "app",
         tapsAccepted: 6,
         starts: [0, 1050, 2100, 3150, 4200, 5250],
         gaps: [1050, 1050, 1050, 1050, 1050],
@@ -193,6 +196,7 @@ describe("evidence checks", () => {
     ).toBe(true);
     expect(
       round7Observed({
+        clock: "app",
         tapsAccepted: 6,
         starts: [0, 1, 2, 3, 4, 5],
         gaps: [1, 1, 1, 1, 1],
@@ -311,5 +315,34 @@ describe("evidence checks", () => {
         timedOut: true,
       }),
     ).toBe(false);
+  });
+});
+
+
+describe("attemptFromRoundKey", () => {
+  it("uses the immutable attempt encoded by the parent, including windup-derived keys", () => {
+    expect(attemptFromRoundKey(roundKey("campaign", 7, 2))).toBe(2);
+    const windupId = `${roundKey("campaign", 5, 3)}:windup`;
+    expect(attemptFromRoundKey(windupId.slice(0, -":windup".length))).toBe(3);
+  });
+  it.each(["", "campaign:r7:a0", "campaign:r13:a1", "campaign:r7:a-1", "campaign:r7:a1:job", "campaign:r7:a1.5", "campaign:r7:a9007199254740992"])("rejects malformed key %s", (key) => {
+    expect(() => attemptFromRoundKey(key)).toThrow("Invalid round key");
+  });
+});
+
+describe("round 7 app clock", () => {
+  it.each([
+    { starts: [0, 2000, 2250, 2680], observed: false },
+    { starts: [0, 1050, 2100, 3150, 4200, 5250], observed: true },
+    { starts: [1000], observed: false },
+    { starts: [0, 500, 1000], observed: true },
+    { starts: [0, 499], observed: false },
+  ])("judges $starts as $observed", ({ starts, observed }) => {
+    expect(round7Observed({ clock: "app", tapsAccepted: starts.length, starts,
+      gaps: measuredGaps(starts), startsSpread: startsAreSpread(starts) })).toBe(observed);
+  });
+  it("does not apply the app rule to an unimplemented platform clock", () => {
+    expect(round7Observed({ clock: "inngest", tapsAccepted: 2, starts: [0, 1050],
+      gaps: [1050], startsSpread: true })).toBe(false);
   });
 });

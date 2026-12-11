@@ -3,7 +3,7 @@ import {
   type Round9Facts,
 } from "../../domain/evidence";
 import { clonePunchKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import type { Round9State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { clonePunchConfig } from "../config";
@@ -23,10 +23,7 @@ export const clonePunch = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, roundKey: rk, jobId, cloneNo } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
+    const attempt = attemptFromRoundKey(rk);
     const execKey = clonePunchKey(jobId);
 
     const ctx = {

@@ -1,5 +1,6 @@
 "use client";
 
+import { paceQuery } from "@/src/ui/pace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -56,37 +57,12 @@ export function TitleScreen({ featuredToken }: Props) {
     }
     writeContinueToken(result.token);
     setStorageEpoch((n) => n + 1);
-    router.push(`/punch/${result.token}`);
+    const pace = mode === "autoplay" ? paceQuery(window.location.search) : "";
+    router.push(`/punch/${result.token}${pace}`);
   }
 
-  if (gate?.kind === "capacity") {
-    return (
-      <main className="title-screen title-screen--gate">
-        <Snow />
-        <StatusBanner
-          title="The North Pole is at capacity"
-          body="The daily campaign budget is spent. You can still watch a completed real run."
-          featuredToken={featuredToken}
-          onRetry={() => setGate(null)}
-          retryLabel="Back to title"
-        />
-      </main>
-    );
-  }
-
-  if (gate?.kind === "rate") {
-    return (
-      <main className="title-screen title-screen--gate">
-        <Snow />
-        <StatusBanner
-          title="Slow down, champ"
-          body="This IP has started too many campaigns this hour. Wait a bit, or watch a real run."
-          featuredToken={featuredToken}
-          onRetry={() => setGate(null)}
-          retryLabel="Back to title"
-        />
-      </main>
-    );
+  if (gate?.kind === "capacity" || gate?.kind === "rate") {
+    return <TitleGate kind={gate.kind} featuredToken={featuredToken} onBack={() => setGate(null)} />;
   }
 
   return (
@@ -182,6 +158,28 @@ export function TitleScreen({ featuredToken }: Props) {
           </p>
         </footer>
       </div>
+    </main>
+  );
+}
+
+export function TitleGate({ kind, featuredToken, onBack }: {
+  kind: "capacity" | "rate";
+  featuredToken?: string | null;
+  onBack: () => void;
+}) {
+  const capacity = kind === "capacity";
+  return (
+    <main className="title-screen title-screen--gate">
+      <Snow />
+      <StatusBanner
+        title={capacity ? "The North Pole is at capacity" : "Slow down, champ"}
+        body={capacity
+          ? "The daily campaign budget is spent. You can still watch a completed real run."
+          : "This IP has started too many campaigns this hour. Wait a bit, or watch a real run."}
+        featuredToken={featuredToken}
+        onRetry={onBack}
+        retryLabel="Back to title"
+      />
     </main>
   );
 }

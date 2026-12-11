@@ -3,7 +3,7 @@ import {
   type Round5Facts,
 } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import type { Round5State } from "../../domain/roundState";
 import { inngest } from "../client";
 import {
@@ -36,13 +36,10 @@ export const snoozeHaymaker = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, windupId } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
-    const jobId =
-      (campaign?.roundState as Round5State | undefined)?.jobId ??
-      `${roundKey(campaignId, 5, attempt)}:haymaker`;
+    // Parent creates both ids from the same round key; no live state read.
+    const rk = windupId.slice(0, -":windup".length);
+    const attempt = attemptFromRoundKey(rk);
+    const jobId = `${rk}:haymaker`;
     const execKey = jobWorkKey(jobId);
 
     await step.sleep("wind-up", `${SNOOZE_SLEEP_MS / 1000}s`);

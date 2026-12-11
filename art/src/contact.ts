@@ -1,8 +1,10 @@
 /**
  * Contact sheets of every sprite at game size.
  *   pnpm exec tsx art/src/contact.ts
- * Writes docs/screenshots/m3/contact-sheet.png (every pose, 3×) and, for
- * consistency checks while drawing, .cache/art/lineup-<pose>.png (2×).
+ * Writes docs/screenshots/primetime/art/contact-sheet.png (every pose, 3×)
+ * and, for consistency checks while drawing, .cache/art/lineup-<pose>.png
+ * (2×). The sheet under docs/screenshots/m3/ is the roster as it shipped in
+ * M3 and is no longer rewritten.
  */
 import path from "node:path";
 import { MAX_COLOURS } from "./lib/kit";
@@ -22,7 +24,14 @@ async function main() {
     if (x.budget) sprite.budget(x.budget);
     all.push({ sprite, label: x.path });
   }
-  const out = path.join(process.cwd(), "docs", "screenshots", "m3", "contact-sheet.png");
+  const out = path.join(
+    process.cwd(),
+    "docs",
+    "screenshots",
+    "primetime",
+    "art",
+    "contact-sheet.png",
+  );
   await writeSheet(out, all, { cols: 8, scale: 3, bg: "#141c2e", gap: 3 });
   console.log("wrote", out, `(${all.length} sprites)`);
   console.log(all.map((c, i) => `${i + 1}. ${c.label}`).join("\n"));

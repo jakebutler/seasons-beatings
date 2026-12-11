@@ -3,7 +3,7 @@
  * lights that will not turn on. Four tentacles wear blue gloves, the rest
  * stand on the floor. When he is hit, the lights finally come on.
  */
-import { FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { flat, material, type Material, type Sprite } from "../lib/sprite";
 
 const SKIN = material("kraken-skin", "#c43c9b");
@@ -197,7 +197,10 @@ function draw(pose: "idle" | "hit" | "attack"): Sprite {
   return s.finish();
 }
 
-/** Flat on the floor: mantle squashed, gloves down, one tentacle still twitching. */
+/**
+ * Flat on the floor: mantle squashed, gloves down, and one tentacle still up,
+ * curled over like a question mark. That hook is the silhouette.
+ */
 function down(): Sprite {
   const s = cell();
   const STAR = flat("#f5c66a", { bare: true });
@@ -207,11 +210,14 @@ function down(): Sprite {
   tentacle(s, [[66, 78], [76, 82], [83, 84]], 5, 3.6);
   glove(s, 9, 83, 6.5, 1);
   glove(s, 87, 83, 6.5, -1);
-  // Two limp curls sticking up.
-  tentacle(s, [[26, 72], [17, 66], [15, 57], [19, 52]], 4, 2.2);
-  tentacle(s, [[70, 72], [79, 67], [82, 59], [79, 54]], 4, 2.2);
-  s.ball(21, 51, 2.6, 2.6, SKIN);
-  s.ball(77, 53, 2.6, 2.6, SKIN);
+  // The one tentacle left standing: up from behind the mantle, over, and
+  // drooping back down at the tip.
+  tentacle(s, [[66, 70], [77, 60], [82, 46], [79, 33], [70, 27], [61, 31], [59, 39]], 5.5, 2.6);
+  s.ball(59.5, 41, 3, 3, SKIN);
+  // Suckers along the inside of the curl.
+  for (const [x, y] of [[76, 52], [77, 44], [74, 36], [68, 32]] as const) {
+    s.px(x, y, SKIN, 4).px(x, y + 1, SKIN, 4);
+  }
 
   // Squashed mantle.
   s.ball(48, 71, 25, 17, SKIN);
@@ -242,7 +248,7 @@ function down(): Sprite {
   s.px(13, 76, M.steel, 3).px(13, 78, M.steel, 3);
 
   // Dizzy stars.
-  for (const [x, y] of [[34, 45], [49, 41], [63, 46]] as const) {
+  for (const [x, y] of [[22, 47], [35, 41], [47, 46]] as const) {
     s.stamp(x, y, [".#.", "###", ".#."], { "#": STAR });
   }
 
@@ -251,6 +257,7 @@ function down(): Sprite {
 
 export const mashKraken: FighterArt = {
   id: "mash-kraken",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: lit ellipsoids for the mantle, chained capsules for tentacles, hand-placed eyes, teeth and light bulbs along polyline wires.",
   poses: {

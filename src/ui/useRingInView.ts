@@ -2,26 +2,37 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * When the corner closes (a round is starting), bring the ring back on screen
- * if reading the corner scrolled it away. The corner scrolls itself into view
- * when it opens; this is the way back.
- */
-export function useRingInView(cornerRound: number | null): void {
-  const prev = useRef(cornerRound);
+export function returnToRing(
+  ring: HTMLElement | null,
+  previousCorner: number | undefined,
+  corner: number | undefined,
+  activeRound: number | null,
+) {
+  if (!ring || previousCorner !== activeRound || corner != null) return;
+  const { top, bottom } = ring.getBoundingClientRect();
+  if (bottom > 0 && top < window.innerHeight) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  ring.scrollIntoView({
+    block: "start",
+    behavior: reduced ? "instant" : "smooth",
+  });
+}
 
+/** A round start ends the reading pause, even before round one's number changes. */
+export function useRingInView(
+  corner: number | undefined,
+  activeRound: number | null,
+) {
+  const main = useRef<HTMLDivElement>(null);
+  const previous = useRef(corner);
   useEffect(() => {
-    const was = prev.current;
-    prev.current = cornerRound;
-    if (was == null || cornerRound != null) return;
-    const ring = document.querySelector<HTMLElement>(
-      '[data-testid="stage"], [data-testid="hug-stage"]',
+    returnToRing(
+      main.current?.querySelector(".stage") ?? null,
+      previous.current,
+      corner,
+      activeRound,
     );
-    if (!ring) return;
-    const rect = ring.getBoundingClientRect();
-    if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const page = ring.closest("main") ?? ring;
-    page.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-  }, [cornerRound]);
+    previous.current = corner;
+  }, [corner, activeRound]);
+  return main;
 }

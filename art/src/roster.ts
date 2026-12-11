@@ -1,5 +1,5 @@
 /** Every sprite drawn by code. Fighters are in round order after Mike. */
-import type { FighterArt } from "./lib/kit";
+import { ART_REVISED, type FighterArt } from "./lib/kit";
 import type { Sprite } from "./lib/sprite";
 import { batchCassidy } from "./fighters/batch-cassidy";
 import { coleHardstop } from "./fighters/cole-hardstop";
@@ -41,6 +41,8 @@ export type ExtraArt = {
   path: string;
   method: string;
   source: string;
+  /** The day it was last redrawn, when that is later than ART_DATE. */
+  date?: string;
   /** Colour budget; hug frames hold two characters, so they get double. */
   budget?: number;
   draw: () => Sprite;
@@ -52,9 +54,9 @@ const HUG_METHOD =
   "Procedural pixel drawing: Mike and S.A.N.T.A. drawn as separate layers with their own helpers, then composited in depth order.";
 
 export const EXTRAS: ExtraArt[] = [
-  { path: "coach-orch/portrait", method: PORTRAIT_METHOD, source: "art/src/support.ts", budget: 32, draw: coachPortrait },
-  { path: "ref-scheduler/portrait", method: PORTRAIT_METHOD, source: "art/src/support.ts", budget: 32, draw: refPortrait },
-  { path: "hug/open", method: HUG_METHOD, source: "art/src/hug.ts", budget: 64, draw: hugOpen },
-  { path: "hug/embrace", method: HUG_METHOD, source: "art/src/hug.ts", budget: 64, draw: hugEmbrace },
-  { path: "hug/mutual", method: HUG_METHOD, source: "art/src/hug.ts", budget: 64, draw: hugMutual },
+  { path: "coach-orch/portrait", method: PORTRAIT_METHOD, source: "art/src/support.ts", date: ART_REVISED, budget: 32, draw: coachPortrait },
+  { path: "ref-scheduler/portrait", method: PORTRAIT_METHOD, source: "art/src/support.ts", date: ART_REVISED, budget: 32, draw: refPortrait },
+  { path: "hug/open", method: HUG_METHOD, source: "art/src/hug.ts", date: ART_REVISED, budget: 64, draw: hugOpen },
+  { path: "hug/embrace", method: HUG_METHOD, source: "art/src/hug.ts", date: ART_REVISED, budget: 64, draw: hugEmbrace },
+  { path: "hug/mutual", method: HUG_METHOD, source: "art/src/hug.ts", date: ART_REVISED, budget: 64, draw: hugMutual },
 ];

@@ -252,6 +252,8 @@ export function measuredGaps(starts: number[]): number[] {
 }
 
 export type Round7Facts = {
+  /** Discriminator for future platform-clock measurements; currently app only. */
+  clock: "app" | "inngest";
   tapsAccepted: number;
   starts: number[];
   gaps: number[];
@@ -260,9 +262,11 @@ export type Round7Facts = {
 
 export function round7Observed(facts: Round7Facts): boolean {
   return (
+    facts.clock === "app" &&
     facts.tapsAccepted >= 1 &&
     facts.starts.length === facts.tapsAccepted &&
-    facts.startsSpread === true
+    facts.startsSpread === true &&
+    startsAreSpread(facts.starts, 500)
   );
 }
 

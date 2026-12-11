@@ -160,8 +160,8 @@ export type RoundState =
   | Record<string, never>;
 
 export const ILLEGAL_MOVES: PromptOption[] = [
-  { id: "low-blow", label: "Low blow" },
-  { id: "rabbit-punch", label: "Rabbit punch" },
+  { id: "left-hook", label: "Left hook" },
+  { id: "right-cross", label: "Right cross" },
 ];
 
 export const BLOCK_DODGE: PromptOption[] = [

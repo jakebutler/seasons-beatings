@@ -24,11 +24,15 @@ export type Lesson = {
   takeaway: string;
   /** What the player does in the round, shown before it starts. */
   yourMove: string;
+  /** What ringing the bell starts, for rounds with nothing else to press. */
+  bellAction?: string;
   /** Tale of the tape: who this opponent is. Flavour, not measurements. */
   tape: {
     stance: string;
     signature: string;
-    weakness: string;
+    edge: string;
+    answer: string;
+    catch?: string;
     bio: string;
   };
 };
@@ -36,6 +40,7 @@ export type Lesson = {
 export const LESSONS: Record<number, Lesson> = {
   1: {
     round: 1,
+    bellAction: "throw the punch",
     api: "step.run()",
     definition:
       "A durable step saves its result the moment it succeeds. If something later fails, the workflow retries from the failure and finished steps never run again.",
@@ -48,12 +53,13 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The feed shows wind-up finish once, then follow-through fail, retry and pass. The hit counter stays at 1.",
     takeaway: "A retry re-runs the step that failed, not the work already done.",
-    yourMove: "Nothing to press. Watch one step fail and only that step run again.",
+    yourMove: "Ring the bell to throw the punch. Watch only the failed step run again.",
     tape: {
       stance: "Orthodox, with checkpoints",
       signature: "The Saved Game",
-      weakness: "Cannot be hit twice by the same punch",
-      bio: "A patchwork nutcracker held together by memory cartridges. Knock him down and he gets up exactly where he left off.",
+      edge: "Falls apart mid-fight and makes you start over. Without a save, the punch you already landed would be thrown again.",
+      answer: "Durable steps, step.run(): the wind-up is saved when it lands. Only the follow-through is retried, so the hit counts once.",
+      bio: "A patchwork nutcracker held together by memory cartridges. He falls apart halfway through a fight.",
     },
   },
   2: {
@@ -66,37 +72,41 @@ export const LESSONS: Record<number, Lesson> = {
       "Telling the user or undoing earlier work as soon as a job is beyond saving",
     ],
     inTheRing:
-      "Coach has you throw an illegal move. The child function has three retries configured, but the naughty-list check throws NonRetriableError, so it stops after one attempt and onFailure rings the bell.",
+      "Cole has banned both punches. The check throws NonRetriableError, so the child stops after one attempt and onFailure runs.",
     watchFor:
       "One attempt out of four allowed. The Ref's call appears when onFailure runs, and the main workflow carries on.",
     takeaway: "Not every error deserves a retry. Fail fast, then clean up.",
-    yourMove: "Pick an illegal move, either one. The point is how fast it gets thrown out.",
+    yourMove: "Pick your punch. Cole has banned both.",
     tape: {
       stance: "Immovable",
       signature: "The Permanent Record",
-      weakness: "One illegal move and the Ref ends it on the spot",
+      edge: "Every punch is already on his Permanent Record. Throw it four times and it is refused four times. Trying again only wears you out.",
+      answer: "NonRetriableError and onFailure: call a lost cause after one attempt, let the cleanup run once, and keep the tournament going.",
+      catch: "You do not win this one. You lose it quickly.",
       bio: "A coal golem with a warning sign for a heart. He has never once given a second chance, and he is not starting tonight.",
     },
   },
   3: {
     round: 3,
+    bellAction: "send the question",
     api: "step.invoke()",
     definition:
       "Invoke calls another function as a step and waits for its result. The function that is called has its own retries and settings; the caller only sees the answer.",
     useFor: [
       "Reusing one function, such as sending an invoice, from many workflows",
-      "Putting flaky work behind its own retry budget so it cannot fail the caller",
+      "Giving flaky work its own retry budget before the caller handles a failure",
     ],
     inTheRing:
-      "Mike sends the question to Coach's corner. The corner's playbook fails twice and retries by itself, then hands back a tip. Mike's side asked once and waited.",
+      "Mike's corner has to go through Don's office, which loses the message twice. The corner retries on its own and returns a tip. Mike asked once and waited.",
     watchFor:
       "The retries are the child's, not the parent's: the corner shows three attempts while the invoke step ran once. Remember the tip.",
     takeaway: "Delegate the work and its retries. Wait for one clean answer.",
-    yourMove: "Nothing to press. Watch the corner's retries, and remember the tip it returns.",
+    yourMove: "Ring the bell to send the question. Watch the corner retry and remember the tip.",
     tape: {
       stance: "Hands-off",
       signature: "The Circle Back",
-      weakness: "Does nothing himself",
+      edge: "Nothing reaches him except through his office, and his office loses the message twice before it answers.",
+      answer: "step.invoke(): hand the question to your corner as its own function with its own retries. You ask once and get one clean answer.",
       bio: "An elf executive in pinstripes whose many small arms do all the work. He will get back to you once his people have got back to him.",
     },
   },
@@ -113,12 +123,13 @@ export const LESSONS: Record<number, Lesson> = {
       "Flurry telegraphs a punch and the workflow stops to wait for your answer. Block or dodge: the tip from round 3 says which. Only an answer for this exact prompt wakes it.",
     watchFor:
       "The run sits in a wait until your input arrives. The receipt records what woke it and how long it waited.",
-    takeaway: "A workflow can wait for the outside world for as long as it takes.",
+    takeaway: "A workflow can wait for the outside world until an answer arrives or time runs out.",
     yourMove: "Block or dodge, whichever the tip from round 3 said. Take your time: the workflow waits.",
     tape: {
       stance: "Patient",
       signature: "The Long Pause",
-      weakness: "Will wait for the right answer, and only the right answer",
+      edge: "Telegraphs, then waits you out. Whoever keeps checking burns out first.",
+      answer: "step.waitForEvent(): the workflow stops and uses no compute while it waits. Only an answer to this exact prompt wakes it.",
       bio: "A tall snowman with an hourglass where his buttons should be. He has all winter, and he would like you to know it.",
     },
   },
@@ -140,15 +151,17 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Horizontal",
       signature: "The Six-Second Haymaker",
-      weakness: "A loud alarm clock",
+      edge: "A haymaker that is already scheduled: it lands in six seconds whether you still want it or not.",
+      answer: "step.sleep() and cancelOn: one event calls off a run that is asleep, before it wakes.",
       bio: "A polar bear in lavender pyjamas with pillows for gloves. His best punch needs a nap first, which is the only opening you get.",
     },
   },
   6: {
     round: 6,
+    bellAction: "throw six",
     api: "concurrency: { key, limit }",
     definition:
-      "A concurrency key limits how many steps run at once for each value of the key. Each customer, account or lane gets its own queue.",
+      "A concurrency key limits how many runs execute at once for each value of the key. Each customer, account or lane gets its own queue.",
     useFor: [
       "One job at a time per customer, without making other customers wait",
       "Protecting a per-account resource from overlapping writes",
@@ -158,11 +171,12 @@ export const LESSONS: Record<number, Lesson> = {
     watchFor:
       "The two lanes below the ring. Bars never overlap inside a lane, but the lanes overlap each other.",
     takeaway: "Serial for each key, parallel across keys.",
-    yourMove: "Nothing to press. Watch the two lanes under the ring.",
+    yourMove: "Ring the bell to throw six punches. Watch the two lanes under the ring.",
     tape: {
       stance: "Two heads, one lock",
       signature: "The Turn Taker",
-      weakness: "Each head can only do one thing at a time",
+      edge: "Two heads on one body. Hit a head that is still taking a punch and the two punches would collide.",
+      answer: "A concurrency key (concurrency: { key, limit }): one punch at a time for each head, both heads at once.",
       bio: "Two gingerbread heads sharing one body and one padlock. They argue about whose turn it is, and the lock always decides.",
     },
   },
@@ -184,8 +198,10 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Full throttle, regulated",
       signature: "Same-Day Delivery",
-      weakness: "Can only take one jab a second, however fast you throw",
-      bio: "A reindeer racer with a rocket on his back and a speed limiter he cannot remove. Fast in theory.",
+      edge: "Takes one hit a second and no more. A faster flurry would bounce off him.",
+      answer: "Throttle (throttle: { limit, period }): every tap is accepted and lined up, then thrown at the pace he can take.",
+      catch: "You cannot make it faster.",
+      bio: "A reindeer racer with a rocket on his back. He takes hits at his own pace.",
     },
   },
   8: {
@@ -206,12 +222,15 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Frantic",
       signature: "The Tangle",
-      weakness: "Only reacts once you stop",
+      edge: "Every poke makes her start over. Keep poking and nothing ever finishes.",
+      answer: "Debounce (debounce: { key, period }): go quiet for two seconds and one release fires, carrying your last count.",
+      catch: "Nothing happens until you stop.",
       bio: "An octopus wrapped in fairy lights that will not turn on. Every poke makes her start over. Leave her alone for two seconds and see what happens.",
     },
   },
   9: {
     round: 9,
+    bellAction: "split the punch",
     api: "step.sendEvent() fan-out",
     definition:
       "Fan-out sends several events from one step, and each event starts its own independent run with its own retries.",
@@ -220,15 +239,16 @@ export const LESSONS: Record<number, Lesson> = {
       "Notifying each subscriber, where one failure must not redo the rest",
     ],
     inTheRing:
-      "One step sends four punches, one for each clone. Clone three fails once and retries by itself while the other three are already done.",
+      "One step sends four punches, one for each clone. Clone three fails once and retries by itself without redoing the others.",
     watchFor:
       "Four separate run IDs. One shows a second attempt; the others are untouched by it.",
     takeaway: "Split the work into runs that fail and retry on their own.",
-    yourMove: "Nothing to press. Watch four runs start from one step.",
+    yourMove: "Ring the bell to split the punch. Watch four runs start from one step.",
     tape: {
       stance: "Plural",
       signature: "Some Assembly Required",
-      weakness: "Every copy has to be beaten separately, and can be",
+      edge: "Never alone: four of him at once. Fought as one job, a single miss would mean starting all four again.",
+      answer: "step.sendEvent() fan-out: one punch for each clone, each its own run with its own retries.",
       bio: "An enchanted toy soldier who is never alone for long. Hit one and three more are already marching in.",
     },
   },
@@ -242,7 +262,7 @@ export const LESSONS: Record<number, Lesson> = {
       "Interactive requests ahead of background batch work",
     ],
     inTheRing:
-      "The ring takes one entrant at a time. A blocker is already inside and three courtiers are queued ahead of Mike. Choose express and Mike's entrance jumps the queue.",
+      "The ring takes one entrant at a time. A blocker is already inside and three courtiers are queued ahead of Mike. Choose express and Mike's entrance moves ahead of the courtiers still waiting.",
     watchFor:
       "The queue strip. The order shown is the order the runs really started, whichever way it went.",
     takeaway: "When work must queue, decide who goes first.",
@@ -250,8 +270,10 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Entitled",
       signature: "The Express Lane",
-      weakness: "Anyone with a higher priority",
-      bio: "A mouse king in a burgundy robe who has never waited for anything. Tonight there is a queue, and he is not at the front of it.",
+      edge: "His court got in line first: three courtiers ahead of you and one already in the ring.",
+      answer: "Priority (priority: { run }): the express entrance moves you to the front of the line.",
+      catch: "It never removes whoever is already in the ring.",
+      bio: "A mouse king in a burgundy robe. His court got to the queue before you.",
     },
   },
   11: {
@@ -264,7 +286,7 @@ export const LESSONS: Record<number, Lesson> = {
       "Grouping calls to an API that charges per request",
     ],
     inTheRing:
-      "Cassidy only wraps in fives. Throw five punches: five events arrive, and one run receives all of them and applies them in one write.",
+      "Cassidy sends short orders back. Throw five punches: one run receives all five events and applies them in one write.",
     watchFor:
       "The order form filling to five, then one run. The receipt counts events, runs and writes.",
     takeaway: "Many events in, one run and one write out.",
@@ -272,8 +294,10 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Bulk only",
       signature: "The Five-Pack",
-      weakness: "Fill the order form and he has to take the lot",
-      bio: "A gift-wrapping robot cowboy with a strict minimum order. He does nothing by ones.",
+      edge: "Charges by the delivery and sends back anything short of a five-pack. One punch at a time would cost you five trips.",
+      answer: "Batching (batchEvents: { maxSize, timeout }): five punches arrive as one order, one run and one write.",
+      catch: "You wait for the order to fill.",
+      bio: "A gift-wrapping robot cowboy who charges by the delivery and sends short orders back.",
     },
   },
   12: {
@@ -294,7 +318,8 @@ export const LESSONS: Record<number, Lesson> = {
     tape: {
       stance: "Statistically significant",
       signature: "The Final Evaluation",
-      weakness: "Classified",
+      edge: "Has scored every child on Earth. No single move is known to work on him.",
+      answer: "Classified",
       bio: "A ceramic robot Santa with a championship belt and a visor that has scored every child on Earth. Nobody has beaten him. Nobody is sure what beating him looks like.",
     },
   },

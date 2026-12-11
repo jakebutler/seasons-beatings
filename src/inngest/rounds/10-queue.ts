@@ -6,7 +6,7 @@ import {
   type StartOrderEntry,
 } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import { QUEUE_LANE, type Round10State } from "../../domain/roundState";
 import { inngest } from "../client";
 import {
@@ -33,10 +33,7 @@ export const ringEntrance = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, roundKey: rk, jobId, express, role } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
+    const attempt = attemptFromRoundKey(rk);
     const execKey = jobWorkKey(jobId);
     const workMs =
       role === "blocker"

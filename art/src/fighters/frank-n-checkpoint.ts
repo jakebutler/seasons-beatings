@@ -3,7 +3,7 @@
  * mechanical nutcracker. Memory cartridges are slotted into his back and his
  * seams have been repaired more than once.
  */
-import { FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { INK_MAT, flat, material, type Sprite } from "../lib/sprite";
 
 const COAT = M.evergreen;
@@ -42,7 +42,7 @@ function draw(pose: "idle" | "hit" | "attack"): Sprite {
    * behind a punch; feet stay planted.
    */
   const sx = (y: number) =>
-    hit ? Math.round((74 - y) / 9) : atk ? -Math.round((74 - y) / 7) : 0;
+    hit ? Math.round((74 - y) / 9) : atk ? -Math.round((74 - y) / 5.2) : 0;
   const hy = hit ? -1 : 0;
 
   // Cartridges behind the shoulders; one is knocked loose when hit.
@@ -255,6 +255,7 @@ function down(): Sprite {
 
 export const frankNCheckpoint: FighterArt = {
   id: "frank-n-checkpoint",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: lit slabs and polygons, patch plates recoloured in place so they keep the coat's shading, hand-placed stitches and face.",
   poses: {

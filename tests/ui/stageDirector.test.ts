@@ -8,7 +8,6 @@ import {
   cuesAfter,
   jobKindIndex,
   latestImpact,
-  roundHadImpact,
   type DirectorClock,
 } from "@/src/ui/stageDirector";
 import type { CampaignJob } from "@/src/ui/types";
@@ -127,6 +126,23 @@ describe("classifyFeedEvent", () => {
         kinds,
       ),
     ).toBeNull();
+  });
+
+  it.each([
+    ["mike", "done", "impact"], ["blocker", "done", null], ["courtier", "done", null],
+    ["mike", "failed", null], ["mike", "cancelled", null],
+  ])("entrance finish for %s (%s) raises %s", (role, status, cue) => {
+    const event = ev(16, 10, "job.finished", { data: {
+      jobId: `fixture:r10:a1:${role}`, kind: "entrance", role, status, endedAt: 1420, attempts: 1,
+    } });
+    expect(classifyFeedEvent(event, kinds)?.type ?? null).toBe(cue);
+  });
+
+  it("hits Mike on the resolved wrong choice", () => {
+    const event = ev(15, 4, "step.failed", { step: "r4-a1-resolve", roundAttempt: 1,
+      data: { choice: "dodge", correct: false, wokeBy: "ledger" },
+    });
+    expect(classifyFeedEvent(event, kinds)).toEqual({ type: "mike-hit", seq: 15, round: 4 });
   });
 
   it("a job with an unknown kind never becomes a punch", () => {
@@ -342,7 +358,7 @@ describe("StageDirector", () => {
       ev(3, 2, "round.begun"),
     );
     d.ingest({ round: 2, feed });
-    expect(d.getSnapshot().cleared).toEqual({ seq: 2, round: 1, landed: false });
+    expect(d.getSnapshot().cleared).toEqual({ seq: 2, round: 1 });
     t.advance(HOLD_MS.cleared);
     expect(d.getSnapshot().cleared).toBeNull();
   });
@@ -356,30 +372,6 @@ describe("StageDirector", () => {
     d.ingest({ round: 4, feed });
     expect(d.getSnapshot()).toBe(NO_CUES);
     expect(t.pendingCount()).toBe(0);
-  });
-
-  it("calls a cleared round landed only when its feed holds a landed punch", () => {
-    const t = fakeClock();
-    const d = new StageDirector(t.clock);
-    const feed = [ev(1, 1, "round.begun")];
-    d.ingest({ round: 1, feed });
-    feed.push(
-      ev(2, 1, "step.completed", { data: { hits: 1 } }),
-      ev(3, 1, "evidence.written", { data: OBSERVED }),
-    );
-    d.ingest({ round: 1, feed });
-    expect(d.getSnapshot().cleared).toEqual({ seq: 3, round: 1, landed: true });
-
-    // Round 2 clears on a disqualification: nothing landed.
-    feed.push(
-      ev(4, 2, "round.begun"),
-      ev(5, 2, "onFailure.disqualified"),
-      ev(6, 2, "evidence.written", { data: OBSERVED }),
-    );
-    d.ingest({ round: 2, feed });
-    expect(d.getSnapshot().cleared).toEqual({ seq: 6, round: 2, landed: false });
-    expect(roundHadImpact(feed, undefined, 1)).toBe(true);
-    expect(roundHadImpact(feed, undefined, 2)).toBe(false);
   });
 
   it("the retry chip does not outlive its round or a cleared round", () => {
@@ -471,5 +463,22 @@ describe("StageDirector", () => {
     expect(t.pendingCount()).toBe(1);
     d.dispose();
     expect(t.pendingCount()).toBe(0);
+  });
+});
+
+describe("event-first job classification", () => {
+  it("classifies new events without a job lookup and prefers the event over stale lookup data", () => {
+    const kinds = new Map([["jab-1", "haymaker"]]);
+    const e = ev(1, 7, "job.started", { data: { jobId: "jab-1", kind: "jab" } });
+    expect(classifyFeedEvent(e, new Map())).toMatchObject({ type: "impact", jobId: "jab-1" });
+    expect(classifyFeedEvent(e, kinds)?.type).toBe("impact");
+    expect(classifyFeedEvent(ev(2, 6, "job.finished", { data: { jobId: "twin-1", kind: "twin", status: "done" } }), new Map())?.type).toBe("impact");
+  });
+  it("falls back to the job ledger for historical events", () => {
+    expect(classifyFeedEvent(ev(1, 7, "job.started", { data: { jobId: "jab-1" } }), new Map([["jab-1", "jab"]]))?.type).toBe("impact");
+  });
+  it("clears only on the repaired observation after a missing attempt", () => {
+    const feed = [ev(1, 7, "evidence.written", { data: MISSING }), ev(2, 7, "evidence.written", { data: OBSERVED })];
+    expect(cuesAfter(feed, undefined, 0)).toEqual([{ type: "cleared", seq: 2, round: 7 }]);
   });
 });

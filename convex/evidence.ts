@@ -10,7 +10,8 @@ import {
 
 /**
  * Write (or replace) the evidence row for one primitive.
- * Idempotent by key `evidence:r{n}`. Never invents observed — caller decides status.
+ * Idempotent per round attempt. A replay can repair missing evidence, but
+ * can never downgrade an observation already committed by another attempt.
  */
 export const write = mutation({
   args: {
@@ -24,8 +25,13 @@ export const write = mutation({
   },
   handler: async (ctx, args) => {
     requireServiceSecret(args.secret);
-    const key = `evidence:r${args.primitive}`;
-    const existing = await findKeyedEvent(ctx, args.campaignId, key);
+    const key = `evidence:r${args.primitive}:a${args.meta.roundAttempt}`;
+    const keyed = await findKeyedEvent(ctx, args.campaignId, key);
+    // Preserve idempotency for a response lost across the key-format deploy.
+    const legacy = keyed ? null : await findKeyedEvent(
+      ctx, args.campaignId, `evidence:r${args.primitive}`,
+    );
+    const existing = keyed ?? (legacy?.roundAttempt === args.meta.roundAttempt ? legacy : null);
     if (existing) {
       const row = await ctx.db
         .query("evidence")
@@ -51,6 +57,9 @@ export const write = mutation({
         q.eq("campaignId", args.campaignId).eq("primitive", args.primitive),
       )
       .unique();
+    if (prior?.status === "observed" && args.status === "missing") {
+      return { applied: false as const, status: prior.status };
+    }
     if (prior) {
       await ctx.db.patch(prior._id, {
         status: args.status,
@@ -75,7 +84,7 @@ export const write = mutation({
       source: "inngest",
       kind: "evidence.written",
       meta: args.meta as StepMeta,
-      data: { status: args.status, facts: args.facts },
+      data: { status: args.status, facts: args.facts, runIds: args.runIds },
       key,
     });
     return { applied: true as const, seq, status: args.status };

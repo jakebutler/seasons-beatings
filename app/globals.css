@@ -41,7 +41,8 @@
   --px: 2;
 }
 
-@media (min-width: 640px) {
+/* At 3× the complete action slot ends by y=655 in the labelled harness. */
+@media (min-width: 640px) and (min-height: 672px) {
   :root {
     --px: 3;
   }

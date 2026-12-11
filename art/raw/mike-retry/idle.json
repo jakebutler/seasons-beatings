@@ -1,7 +1,7 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
-  "method": "Procedural pixel drawing: lit ellipsoids and capsules plus hand-placed pixels for the retry mark, hair and scarf knit. Source: art/src/fighters/mike-retry.ts.",
+  "date": "2026-12-11",
+  "method": "Procedural pixel drawing: lit ellipsoids, capsules and slabs for the body and knitwear, patterns recoloured in place so they keep the wool's shading, hand-placed pixels for the retry mark and face. Source: art/src/fighters/mike-retry.ts.",
   "pixelPerfect": true,
   "anchor": {
     "x": 48,

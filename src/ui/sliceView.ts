@@ -8,17 +8,68 @@
 import { ROUND_TABLE } from "@/src/domain/rounds";
 import type { CampaignView, RuntimeFeedEvent } from "./types";
 
+type EvidenceRow = CampaignView["evidence"][number];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The evidence as the visible feed had it. A round replayed after a `missing`
+ * result writes a second evidence event, so the campaign's final row can be
+ * newer than the moment on screen: each row is rebuilt from the latest
+ * visible `evidence.written` event of its primitive. Events stored before
+ * they carried their own status were the only write for their round, so the
+ * final row is that write.
+ */
 function evidenceFromFeed(
   full: CampaignView,
   visibleFeed: readonly RuntimeFeedEvent[],
 ): CampaignView["evidence"] {
-  const written = new Set<number>();
+  const latest = new Map<number, RuntimeFeedEvent>();
   for (const e of visibleFeed) {
     if (e.kind !== "evidence.written") continue;
     // Evidence events are filed under their primitive's round.
-    if (e.round >= 1 && e.round <= 12) written.add(e.round);
+    if (e.round >= 1 && e.round <= 12) latest.set(e.round, e);
   }
-  return full.evidence.filter((row) => written.has(row.primitive));
+  const rows: EvidenceRow[] = [];
+  for (const row of full.evidence) {
+    const event = latest.get(row.primitive);
+    if (!event) continue;
+    const status = event.data?.status;
+    if (status !== "observed" && status !== "missing") {
+      rows.push(row);
+      continue;
+    }
+    const facts = event.data?.facts;
+    const runIds = event.data?.runIds;
+    rows.push({
+      primitive: row.primitive,
+      status,
+      facts: isRecord(facts) ? facts : row.facts,
+      runIds: Array.isArray(runIds)
+        ? runIds.filter((id): id is string => typeof id === "string")
+        : row.runIds,
+    });
+  }
+  return rows;
+}
+
+/**
+ * The opponent's health and Mike's spirit as stored on the newest visible
+ * event that carries them. Each stamp is the value after that event. A
+ * campaign from before meters were stored has no stamps at all.
+ */
+export function metersFromFeed(
+  visibleFeed: readonly RuntimeFeedEvent[],
+): { health: number; spirit: number } | null {
+  for (let i = visibleFeed.length - 1; i >= 0; i--) {
+    const e = visibleFeed[i]!;
+    if (typeof e.health === "number" && typeof e.spirit === "number") {
+      return { health: e.health, spirit: e.spirit };
+    }
+  }
+  return null;
 }
 
 /** The round attempt on screen: the newest `round.begun` of that round. */
@@ -87,9 +138,14 @@ export function sliceView(
   const round = Math.min(Math.max(1, maxRound), 12);
   const attempt = attemptFromFeed(visibleFeed, round) ?? full.attempt;
   // Who stands in the ring is fixed per round. Their health and Mike's spirit
-  // at this moment are not in the stored feed, so a replay's HUD leaves them
-  // out until the slice reaches the end.
+  // at this moment are the stamps on the newest visible event. A campaign
+  // stored before events carried them has none, and a replay's HUD then
+  // leaves the meters out until the slice reaches the end.
   const def = ROUND_TABLE.find((r) => r.n === round);
+  const meters = metersFromFeed(visibleFeed);
+  const opponent = def
+    ? { ...full.opponent, id: def.opponentId, name: def.opponentName }
+    : full.opponent;
 
   return {
     ...full,
@@ -97,9 +153,8 @@ export function sliceView(
     round,
     attempt,
     mercy: attempt === 3,
-    opponent: def
-      ? { ...full.opponent, id: def.opponentId, name: def.opponentName }
-      : full.opponent,
+    spirit: meters ? meters.spirit : full.spirit,
+    opponent: meters ? { ...opponent, health: meters.health } : opponent,
     control: hugSeen ? { type: "react" } : { type: "watch" },
     feed: visibleFeed,
     evidence: useFullEvidence
@@ -167,8 +222,9 @@ export function presentView(full: CampaignView, shownSeq: number): CampaignView 
     opener != null && opener <= shownSeq && sliced.round === full.round;
   return {
     ...sliced,
-    // A live fight has live meters even while a few events are held back.
-    spirit: full.spirit,
+    // The meters follow the events on screen. A fight stored before events
+    // carried them shows the live spirit instead.
+    spirit: metersFromFeed(visible) ? sliced.spirit : full.spirit,
     control: controlOnScreen ? full.control : sliced.control,
   };
 }

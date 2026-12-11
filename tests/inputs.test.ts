@@ -48,8 +48,8 @@ describe("inputs.accept", () => {
       prompt: {
         promptId: "p1",
         options: [
-          { id: "low-blow", label: "Low blow" },
-          { id: "rabbit-punch", label: "Rabbit punch" },
+          { id: "left-hook", label: "Left hook" },
+          { id: "right-cross", label: "Right cross" },
         ],
         openedAt: Date.now(),
       },
@@ -61,7 +61,7 @@ describe("inputs.accept", () => {
       token: TOKEN,
       inputId,
       kind: "answer",
-      choice: "low-blow",
+      choice: "left-hook",
     });
     expect(first.status).toBe("accepted");
     if (first.status === "accepted") {
@@ -74,7 +74,7 @@ describe("inputs.accept", () => {
       token: TOKEN,
       inputId,
       kind: "answer",
-      choice: "low-blow",
+      choice: "left-hook",
     });
     expect(repeat.status).toBe("accepted");
     if (repeat.status === "accepted") {
@@ -91,8 +91,8 @@ describe("inputs.accept", () => {
       prompt: {
         promptId: "p2",
         options: [
-          { id: "low-blow", label: "Low blow" },
-          { id: "rabbit-punch", label: "Rabbit punch" },
+          { id: "left-hook", label: "Left hook" },
+          { id: "right-cross", label: "Right cross" },
         ],
         openedAt: Date.now(),
       },
@@ -103,14 +103,14 @@ describe("inputs.accept", () => {
       token: TOKEN,
       inputId,
       kind: "answer",
-      choice: "low-blow",
+      choice: "left-hook",
     });
     const mismatch = await t.mutation(api.inputs.accept, {
       secret: SECRET,
       token: TOKEN,
       inputId,
       kind: "answer",
-      choice: "rabbit-punch",
+      choice: "right-cross",
     });
     expect(mismatch.status).toBe("invalid");
   });
@@ -123,7 +123,7 @@ describe("inputs.accept", () => {
       disqualified: false,
       prompt: {
         promptId: "p3",
-        options: [{ id: "low-blow", label: "Low blow" }],
+        options: [{ id: "left-hook", label: "Left hook" }],
         openedAt: Date.now(),
       },
     });

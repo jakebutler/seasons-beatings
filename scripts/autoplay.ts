@@ -14,6 +14,7 @@
  */
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
+import { choiceFromHint } from "../src/ui/hint";
 
 type View = {
   status: "active" | "completed" | "abandoned";
@@ -65,20 +66,6 @@ function arg(name: string, fallback: string): string {
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-/** Pick from the visible hint ("Coach said: block" / "the coach says dodge"). */
-function choiceFromHint(
-  hint: string | undefined,
-  options: { id: string }[],
-): string | undefined {
-  if (!hint) return undefined;
-  const m =
-    /(?:Coach said:|coach says)\s+(\w+)/i.exec(hint) ??
-    /says\s+(\w+)/i.exec(hint);
-  const id = m?.[1]?.toLowerCase();
-  if (id && options.some((o) => o.id === id)) return id;
-  return undefined;
 }
 
 async function postInput(
@@ -172,7 +159,7 @@ async function main() {
       // Wait briefly for deferred score after reaction.
       if (view.status === "completed" && reacted) {
         const scores = view.scores ?? [];
-        const hasDeferred = scores.some((s) => s.name === "recipient-loved-it");
+        const hasDeferred = scores.some((s) => s.name === "player-loved-the-ending");
         if (!hasDeferred && Date.now() - started < timeoutMs - 2000) {
           await sleep(500);
           continue;

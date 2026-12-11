@@ -1,6 +1,6 @@
 /** Pure derivation of what the stage shows from the view and live cues. */
 import { ROUND_TABLE } from "@/src/domain/rounds";
-import { roundHadImpact, type StageCues } from "./stageDirector";
+import type { StageCues } from "./stageDirector";
 import type { CampaignView, FighterPose } from "./types";
 
 export type StageScene = {
@@ -19,10 +19,7 @@ export type StageScene = {
   };
   /** The round whose opponent is on stage (may trail view.round during a K.O.). */
   round: number;
-  /** A round was just cleared and its opponent is going down. */
-  ko: boolean;
-  /** A punch landed in the cleared round, per the feed: it may be called a K.O. */
-  koLanded: boolean;
+  finish: (typeof ROUND_TABLE)[number]["finish"] | null;
 };
 
 /** Round 5: the newest wind-up event says the sleep is still open. */
@@ -78,6 +75,46 @@ export function roundIsCleared(view: CampaignView): boolean {
   );
 }
 
+/** A resolved defence is a stance, including when the replay opens on it. */
+function defencePose(view: CampaignView): "block" | "dodge" | undefined {
+  if (view.round !== 4) return;
+  const resolve = view.feed.findLast(
+    (e) =>
+      e.round === 4 &&
+      e.roundAttempt === view.attempt &&
+      (e.kind === "step.completed" || e.kind === "step.failed") &&
+      typeof e.data?.correct === "boolean",
+  );
+  const answer = resolve?.data;
+  if (
+    resolve?.kind === "step.completed" &&
+    answer?.correct === true &&
+    (answer.choice === "block" || answer.choice === "dodge")
+  )
+    return answer.choice;
+}
+
+/**
+ * How the finished round is labelled. Round 4's "Read him" is only true when
+ * the stored answer was right: on a mercy pass the round is cleared after a
+ * wrong answer, and the label says so.
+ */
+function finishFor(
+  view: CampaignView,
+  def: (typeof ROUND_TABLE)[number],
+): (typeof ROUND_TABLE)[number]["finish"] {
+  if (def.n !== 4) return def.finish;
+  const resolve = view.feed.findLast(
+    (e) =>
+      e.round === 4 &&
+      (e.kind === "step.completed" || e.kind === "step.failed") &&
+      typeof e.data?.correct === "boolean",
+  );
+  return resolve?.data?.correct === false
+    ? { ...def.finish, label: "Mercy pass" }
+    : def.finish;
+}
+
 export function stageScene(
   view: CampaignView,
   cues: StageCues,
@@ -94,38 +131,25 @@ export function stageScene(
       mike: "hug",
       opponent: { ...current, pose: "hug" },
       round: view.round,
-      ko: false,
-      koLanded: false,
+      finish: null,
     };
   }
 
-  if (cues.cleared) {
-    const def = ROUND_TABLE.find((r) => r.n === cues.cleared!.round);
+  const finishedRound =
+    cues.cleared?.round ?? (roundIsCleared(view) ? view.round : null);
+  const def = ROUND_TABLE.find((r) => r.n === finishedRound);
+  const defence = defencePose(view);
+  if (def && def.finish.kind !== "hug") {
     return {
       mode: "fight",
-      mike: "idle",
+      mike: def.n === view.round ? (defence ?? "idle") : "idle",
       opponent: {
-        id: def?.opponentId ?? current.id,
-        name: def?.opponentName ?? current.name,
-        pose: "defeated",
+        id: def.opponentId,
+        name: def.opponentName,
+        pose: def.finish.kind === "ko" ? "defeated" : "idle",
       },
-      round: cues.cleared.round,
-      ko: true,
-      koLanded: cues.cleared.landed,
-    };
-  }
-
-  // Between rounds the workflow waits for the bell with the campaign still on
-  // the round just fought. If its evidence was observed, the opponent stays
-  // down until the next one walks on.
-  if (roundIsCleared(view)) {
-    return {
-      mode: "fight",
-      mike: "idle",
-      opponent: { ...current, pose: "defeated" },
-      round: view.round,
-      ko: true,
-      koLanded: roundHadImpact(view.feed, view.jobs, view.round),
+      round: def.n,
+      finish: finishFor(view, def),
     };
   }
 
@@ -139,8 +163,7 @@ export function stageScene(
         variant: opponentVariant(view, "hit", cues),
       },
       round: view.round,
-      ko: false,
-      koLanded: false,
+      finish: null,
     };
   }
 
@@ -150,8 +173,7 @@ export function stageScene(
       mike: "hit",
       opponent: { ...current, pose: "attack" },
       round: view.round,
-      ko: false,
-      koLanded: false,
+      finish: null,
     };
   }
 
@@ -163,14 +185,13 @@ export function stageScene(
 
   return {
     mode: "fight",
-    mike: winding ? "windup" : "idle",
+    mike: defence ?? (winding ? "windup" : "idle"),
     opponent: {
       ...current,
       pose: "idle",
       variant: opponentVariant(view, "idle", cues),
     },
     round: view.round,
-    ko: false,
-    koLanded: false,
+    finish: null,
   };
 }

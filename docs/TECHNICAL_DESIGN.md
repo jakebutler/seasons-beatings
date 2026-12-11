@@ -43,7 +43,7 @@ There are no accounts and no cookies. A campaign is protected by its token: 32 r
 
 ## Data model
 
-Seven tables. Convex indexes are not unique constraints, so every "insert if absent" is a query and insert in the same mutation.
+Eight tables. Convex indexes are not unique constraints, so every "insert if absent" is a query and insert in the same mutation.
 
 | Table | Purpose | Key fields | Indexes |
 |---|---|---|---|
@@ -53,6 +53,7 @@ Seven tables. Convex indexes are not unique constraints, so every "insert if abs
 | `runtimeEvents` | The feed for the runtime panel and replays | `campaignId`, `seq`, `round`, `at`, `source` (app, inngest), `kind`, `fn`, `runId`, `step`, `attempt`, `data` | `by_campaign_seq` |
 | `evidence` | One row per primitive per campaign, for the receipt | `campaignId`, `primitive`, `status` (observed, missing), `facts`, `runIds` | `by_campaign` |
 | `executions` | Append-only log of step-body and fault executions; evidence counts come from here | `campaignId`, `key`, `at`, `attempt`, `fn`, `runId` | by campaign and key |
+| `settings` | Optional operational daily cap override | `name` (`dailyCampaignCap`), `cap` (non-negative integer) | `by_name` |
 | `limits` | Fixed-window counters for rate limits and the budget | `key`, `windowStart`, `count` | `by_key` |
 
 `campaigns.bell` (optional) is the bell the run is waiting on between rounds: `bellId`, `forRound`, `openedAt`, and `rungAt`, `inputId` or `closedAt` once it is rung or times out.
@@ -83,15 +84,28 @@ Abuse here means spending the execution quota, so limits sit on campaign creatio
 | Limit | Default | Where |
 |---|---|---|
 | Campaign starts per IP | 3 per hour in production; 1000/hour in development (`NODE_ENV=development` or `INNGEST_DEV=1`); override with `PER_IP_CAMPAIGN_LIMIT` | `/api/punch`, counter keyed by `sha256(secret:ip)` |
-| Campaign starts per day, all users | `DAILY_CAMPAIGN_CAP`, default 40 | `/api/punch` |
+| Campaign starts per day, all users | Convex `settings.dailyCampaignCap` override; else `DAILY_CAMPAIGN_CAP`, default 40; zero closes starts | `limits.consumeStart`, called by `/api/punch` |
 | Inputs per window | The round's cap (6 jabs, 12 charges, 5 combo punches) | `inputs.accept` |
 | Inputs per campaign | 100 | `inputs.accept` |
 | Idle timeout | 90s with no input ends the run | parent function |
 | Bell wait | 3 minutes with no ring starts the round anyway | parent function |
 
-When the daily cap is reached, `/api/punch` returns 429 with reason `capacity`, and the title screen shows "The North Pole is at capacity" with a featured replay (`FEATURED_REPLAY_TOKEN`). Caps are environment variables so they can be raised on the day of the stream.
+When the daily cap is reached, `/api/punch` returns 429 with reason `capacity`, and the title screen shows "The North Pole is at capacity" with a featured replay (`FEATURED_REPLAY_TOKEN`). The daily override is read transactionally on every start, so it changes immediately without a deploy. A zero effective cap returns capacity before reading or writing either counter; it leaves existing campaigns running. Missing, empty or invalid environment values (anything but plain digits) fall back to 40 and log a warning. The per-IP limit remains an environment setting.
 
-The default of 40 is a placeholder: at about 145 executions a campaign (with the twelve bells added in M3) it spends roughly 5,800 executions a day, which would use a month's quota in under nine days. Set the real cap at the M1 gate from the measured cost, the quota left on the production account and the days remaining until December 29.
+The default of 40 is a placeholder. [WORKFLOW_MATRIX](WORKFLOW_MATRIX.md#execution-budget) counts explicit operations on stated paths; it is not a bill. Set the real cap from measured account usage, the quota reset date, quota left and days remaining until December 29, with allowance for slow readers and round replays.
+
+Owner commands. `setDailyCap` is an internal mutation: a browser cannot call it, and `convex run` reaches it with the deploy credentials it already has. Without `--prod` the CLI talks to the dev deployment; add `--prod` only with the owner's word.
+
+```sh
+# Set or raise the override immediately.
+pnpm exec convex run limits:setDailyCap '{"cap":120}'
+# Close new campaign starts immediately.
+pnpm exec convex run limits:setDailyCap '{"cap":0}'
+# Clear the override and go back to DAILY_CAMPAIGN_CAP.
+pnpm exec convex run limits:setDailyCap '{}'
+```
+
+`setDailyCap` accepts only non-negative whole numbers; leaving `cap` out deletes the setting. Raising or clearing the override does not reset the count already used today.
 
 Development runs on the local Dev Server, which costs no quota. Inngest Cloud is used for smoke tests and production. If the production account runs low before judging, the fallback agreed with the owner is to deploy against a fresh Inngest account.
 
@@ -156,3 +170,25 @@ Secrets never go in the repo, in chat or in event payloads.
 - The campaign token is a bearer credential in a URL. That is proportionate for an anonymous toy with no personal data.
 - The free plan allows five concurrent steps across the account. Several simultaneous players will slow rounds 6, 9 and 10; the UI shows real timings whatever they are.
 - Experiments and scoring are beta APIs and may change.
+
+
+## Primetime meter storage
+
+`appendRuntimeEvent` is the only meter update point: it loads the current
+campaign, applies `nextMeters`, then writes the event's top-level optional
+`health` / `spirit` and patches campaign `seq`, `health` and `spirit` in one
+transaction. Callers check their idempotency keys or input/job transition before
+appending. The combo aggregate also checks its durable feed key, so replacing
+roundState cannot lose its idempotency guard. No campaign replacement is used.
+Completion patches its existing spirit bonus before appending, so the event
+captures the bonus. The hug no longer resets spirit for meter-enabled campaigns.
+
+The additive schema leaves old rows valid. The rules gate shares the
+`m4-primetime` boundary with evidence replay, and both ship in the same deploy:
+no campaign was ever created under `m4-primetime` without stamping, so no
+campaign has a partial history. If stamping is ever changed after release, give
+it a new rules version of its own. Live views use stored health when present and keep the old formula
+otherwise. Replay reads the latest visible snapshot, as specified in
+[EVENT_CONTRACTS](EVENT_CONTRACTS.md#meter-snapshots-and-replay); the pure reducer
+runs in the backend, never as a browser outcome calculator. Contact rules and
+finish metadata are in [WORKFLOW_MATRIX](WORKFLOW_MATRIX.md#stored-health-and-spirit-primetime).

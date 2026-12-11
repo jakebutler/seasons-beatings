@@ -179,7 +179,10 @@ describe("art pipeline: pixel-perfect sources", () => {
   });
 
   it("gives hug frames a double colour budget, and still enforces it", async () => {
+    // The outermost row and column stay clear: hug frames and fighters may
+    // not touch their cell edge, and this test is about colours.
     const colours = (n: number) => (x: number, y: number): Px => {
+      if (x === 0 || y === 0 || x === 15 || y === 15) return [0, 0, 0, 0];
       const i = (y * 16 + x) % n;
       return [i * 3, 255 - i * 3, 90, 255];
     };

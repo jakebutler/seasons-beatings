@@ -5,6 +5,7 @@ import {
   type PepVariant,
   type Round12State,
 } from "../../src/domain/roundState";
+import { stampsRuntimeMeters } from "../../src/domain/rounds";
 import { mutation } from "../_generated/server";
 import {
   appendRuntimeEvent,
@@ -127,7 +128,8 @@ export const commitHug = mutation({
     await ctx.db.patch(args.campaignId, {
       roundState,
       huggedAt,
-      spirit: 100,
+      // Keep the historical hug reset only for campaigns without meter rules.
+      ...(!stampsRuntimeMeters(guard.campaign.rulesVersion) ? { spirit: 100 } : {}),
     });
 
     const { seq } = await appendRuntimeEvent(ctx, {

@@ -37,6 +37,8 @@ export type RuntimeFeedEvent = {
   step?: string;
   attempt?: number;
   roundAttempt?: number;
+  health?: number;
+  spirit?: number;
   data?: Record<string, unknown>;
 };
 
@@ -95,6 +97,8 @@ export type CampaignView = {
 export type FighterPose =
   | "idle"
   | "windup"
+  | "block"
+  | "dodge"
   | "attack"
   | "hit"
   | "defeated"

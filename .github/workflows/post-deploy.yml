@@ -1,0 +1,110 @@
+name: Post-deploy production checks
+
+# Vercel reports each deployment to GitHub as a commit status named "Vercel"
+# (checked on this repo: it creates no GitHub Deployment objects, so
+# `deployment_status` alone would never fire). `deployment_status` is kept in
+# case the Vercel project is later set to send deployment events.
+on:
+  status:
+  deployment_status:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  BASE_URL: https://seasons-beatings-eta.vercel.app
+  PLAYWRIGHT_BASE_URL: https://seasons-beatings-eta.vercel.app
+  DEPLOYED_SHA: ${{ github.event.sha || github.event.deployment.sha }}
+
+concurrency:
+  group: post-deploy-${{ github.event.sha || github.event.deployment.sha }}
+  cancel-in-progress: false
+
+jobs:
+  sync-and-smoke:
+    if: >-
+      (github.event_name == 'status'
+        && github.event.state == 'success'
+        && github.event.context == 'Vercel'
+        && contains(github.event.branches.*.name, 'main'))
+      || (github.event_name == 'deployment_status'
+        && github.event.deployment_status.state == 'success'
+        && startsWith(github.event.deployment.environment, 'Production'))
+    # Pinned: Playwright 1.57 has no Chromium build for the Ubuntu 26.04 image
+    # that ubuntu-latest now resolves to.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Wait until the production alias serves this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            served=$(curl --silent --max-time 20 "$BASE_URL/api/version" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).sha??"")}catch{console.log("")}})' || true)
+            echo "attempt $attempt: alias serves ${served:-nothing}, want $DEPLOYED_SHA"
+            if [ "$served" = "$DEPLOYED_SHA" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "The production alias never served $DEPLOYED_SHA. Not syncing an older build."
+          exit 1
+
+      - name: Sync Inngest
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            --output sync.json --write-out '%{http_code}' --request PUT "$BASE_URL/api/inngest")
+          cat sync.json
+          echo
+          test "$status" = 200
+          node -e 'const r = require("./sync.json"); if (r.message !== "Successfully registered" || typeof r.modified !== "boolean") process.exit(1)'
+
+      - name: Check the endpoint is in cloud mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # In cloud mode the SDK answers an unsigned GET with 401 Unauthorized.
+          # A 200 here would mean the app is in dev mode or has no signing key.
+          # The function count (12 functions, 14 configurations with the two
+          # failure handlers) is pinned by tests/inngest/functions.test.ts.
+          status=$(curl --silent --show-error --max-time 60 --output introspection.json --write-out '%{http_code}' "$BASE_URL/api/inngest")
+          cat introspection.json
+          echo
+          test "$status" = 401
+
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Starts no campaign and sends no input: zero Inngest executions.
+      - run: pnpm e2e:smoke
+        env:
+          FEATURED_REPLAY_TOKEN: ${{ secrets.FEATURED_REPLAY_TOKEN || vars.FEATURED_REPLAY_TOKEN }}
+
+      - name: Keep the smoke report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: post-deploy-smoke
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+      # The run is triggered by Vercel's bot, so GitHub's failure email may
+      # not reach the owner. An assigned issue does.
+      - name: Tell the owner
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$OWNER" \
+            --title "Post-deploy check failed for ${DEPLOYED_SHA:0:7}" \
+            --body "Production was deployed but the post-deploy check failed, so Inngest may still hold the previous function definitions. Run: $RUN_URL. Manual sync: curl -X PUT $BASE_URL/api/inngest"

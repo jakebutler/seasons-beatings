@@ -118,3 +118,19 @@ describe("campaigns.create", () => {
     delete process.env.SERVICE_SECRET;
   });
 });
+
+describe("primetime rules", () => {
+  it("tags new campaigns without changing existing rules versions", async () => {
+    process.env.SERVICE_SECRET = SECRET;
+    try {
+      const t = convexTest(schema, modules);
+      const oldId = await t.run((ctx) => ctx.db.insert("campaigns", {
+        token: "legacy", status: "active", mode: "play", seed: "s", rulesVersion: "m3-bell",
+        round: 0, attempt: 1, roundState: {}, spirit: 100, seq: 0, mercyPasses: 0,
+      }));
+      const { campaignId } = await t.mutation(api.campaigns.create, { secret: SECRET, token: "primetime", mode: "play", seed: "s" });
+      expect((await t.run((ctx) => ctx.db.get(campaignId)))?.rulesVersion).toBe("m4-primetime");
+      expect((await t.run((ctx) => ctx.db.get(oldId)))?.rulesVersion).toBe("m3-bell");
+    } finally { delete process.env.SERVICE_SECRET; }
+  });
+});

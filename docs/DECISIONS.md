@@ -2,6 +2,164 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-11: Primetime plan accepted
+
+The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decisions it asked for. Work is on the `primetime` branch; nothing reaches `main` (and so production) without the owner's word.
+
+| Decision | Detail | Replaces |
+|---|---|---|
+| The frame for all twelve opponents | The opponent is the hazard on the other side of the workflow; the primitive is always Mike's answer, never the opponent's power. Accepted with the corrections in PRIMETIME_PLAN 4.2 (taunts for rounds 1 and 10, round 2's prompt, round 3's fault text, rounds 7, 9 and 11, the pitch line) | "Each opponent is a workflow primitive wearing gloves" |
+| Round 2 ends "Contained" | Mike does not beat Cole. The move is thrown out after one attempt, Cole stays standing and the fight goes on | "Cole had braced for three more and topples over" |
+| Rounds with no punch keep a full bar | In rounds 2, 3, 4, 5 and 12 nothing lands on the opponent, so the health bar does not move and the finish label says how the round ended. No counter-punch steps are added | WEAK_SPOTS item 6 "the bar falls with each stored hit in every round" |
+| Production budget for the plan | Seven counted campaigns, about 850 executions (PRIMETIME_PLAN section 6) | "At most two campaigns against production" per session |
+| Mike's look | Change his silhouette and colour, and check Coach Orch against the same question; the camera stays. P1, art track | "Owner to look and decide", P2 |
+| The round 12 score name | `recipient-loved-it` is renamed in the function itself, in the first backend deploy of the plan | Leaving it |
+| The merge to `main` | The owner cleared it on 2026-12-11: "you are clear to merge to main when everything is green" | Stopping at the pull request |
+| Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
+| One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
+
+### The fight screen layout (items 1, 8, 11)
+
+Built by Codex Astra 6.2 (`ba9ff97`, `fae4b7e`), reviewed by Opus 5.5 (no blockers, six fixes), fixes by a second Astra 6.2 run. Verified by the layout spec on static fixtures and a production build. Not yet watched in a live fight.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| One `ActionBar` directly under the ring holds every primary action: the bell, a prompt, a mash button, the alarm, the reaction at the end | The action had to be scrolled to, and the controls existed in two places | Controls in the corner panel and under the feed |
+| The same bar docks to the bottom of the screen when a pending action scrolls out of view. It is one instance, not a copy | A second copy would have its own timers and focus | |
+| Sprites are drawn at 3× only when the viewport is at least 640 px wide and 672 px tall, otherwise 2× | At 3× the ring and the action do not fit a 600 px tall laptop screen | Width only |
+| The page scrolls on its own once: back to the ring when a round begins and the ring is out of view | Review finding: after ringing the bell from the docked bar the round began off screen. Nothing else scrolls the page except the player's "Back to the ring" | "Only the player's click scrolls the page" |
+| The corner reading opens by default when it fits, and remembers the player's choice once they open or close it | | Always open |
+| `/dev/states/[state]` renders the real fight, receipt and status screens from labelled static fixtures, in development only | Item 8: six status screens had never been looked at. Review finding: an `E2E_FIXTURES` variable could have published the route from a Vercel build, so the gate is `NODE_ENV === "development"` alone | Checking layouts by running campaigns |
+| A pending action docks when any part of its bar is outside the viewport; "Back to the ring" shows only once the reader has scrolled past the bar | Review finding: only the bar's top edge was watched, so a bar cut off at the bottom never docked, and a bar below the fold on a landscape phone docked over the ring | Top edge only |
+| The docked bar keeps its column's left edge and width | Review finding: it re-centred on the viewport and slid over the runtime panel at 1024 px and wider | Centred on the viewport |
+| Under reduced motion a taunt stays one second per 12 characters, four seconds at least | Before the plan it never left under reduced motion; a flat four seconds would have cut reading time | PRIMETIME_PLAN 4.11, a flat four seconds |
+| Fixture screens carry a fixed "Fixture, not a run" badge, a mark inside the ring, and run ids that keep the word `fixture` when shortened | A screenshot cropped below the old top label looked like a real run | One small label at the top |
+| `pnpm e2e:layout` is its own Playwright config; the live `pnpm e2e` ignores the layout spec | Run against a dev server, the live run would have overwritten the committed screenshots | |
+
+### Art (items 10 and 12)
+
+Drawn by Fable 5.2 (`fa0f412`, `6d13135`, `277fc26`, `9e8e033`), code reviewed by Opus 5.5 (no blockers), review fixes in `bc73c7a`. Checked as stills only; nothing has been watched in motion.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| The build refuses a fighter pose or hug frame with a drawn pixel in the outermost row or column of its cell. Portraits may run off the bottom only. The arena and title art are not checked | A sprite that touches its cell edge is cut off when the stage slides or shakes. The rule caught six sprites, not the four WEAK_SPOTS item 10 lists: Cole `hit`, Snooze `hit`, Carl `clones`, King Queue `decree`, S.A.N.T.A. `hit` and the referee's portrait | Looking |
+| A build that rejects a sprite writes no manifest | Review finding: it rewrote the manifest around the previous image with a default anchor, 5 px off | |
+| Mike's look: blue Fair Isle bobble hat with a cream pom, cranberry scarf with two tails down his back, cream cable-knit jumper, cranberry mittens, Fair Isle trunks | Owner decision 5: from behind he read as a generic boxer. The hat is blue because a cranberry hat merged with the mittens at 2× | Bare back, brown hair, navy shorts |
+| Coach Orch is now a snowy owl with a headset, a teal vest and the clipboard | The artist's call: the old portrait (flat cap, grey moustache) read as the other half of a famous pairing. The owner approved the owl on 2026-12-11 ("i like the snowy owl replacement") | An elderly human trainer |
+| The arena's lamp moved to x = 128 | At its old position it was outside the part of the arena a fight shows. On phones narrower than about 360 px it still loses its left few pixels | |
+| Not done: an edge check on scaled (non pixel-perfect) sources | Scaling fills the cell width, so the check would refuse every such source. Every current sprite is pixel-perfect | |
+
+### Autoplay pace (item 7)
+
+Built by Codex Astra 6.2 (`5e74cfc`), reviewed by Opus 5.5 (no blockers, three fixes in `43d97be`).
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Relaxed, the default, waits at each corner for 2.6 s plus 35 ms per character of the coach's line, clamped to 4 to 8 s. Brisk waits 3 s | The wait follows what there is to read, as prompts already do | A flat 10 s at every corner |
+| The pace is a two-way control on the bell, on screen whenever autoplay is counting down, and remembered in `localStorage` | The likely viewer is a judge with nobody presenting; a hidden parameter does nothing for them | |
+| `?pace=brisk` on a shared link is carried in the fight's URL and never written to storage | Review finding: opening someone's link overwrote the visitor's own choice | Writing it to storage |
+| Opening the corner reading holds autoplay, as "Hold here" does | A reader who opens the lesson should not have the bell rung under them | |
+| A bell request that fails re-arms after two seconds; the button reads "Bell sent…" meanwhile and "Hold here" is disabled | Review finding: one failed request left autoplay stuck behind a dead button | |
+| The pace only decides when the browser sends `game/bell.rung` | Nothing in the workflow is skipped or shortened, so every run id on the receipt is still real | |
+| Not done: a radiogroup for the pace control (it is two `aria-pressed` buttons); switching to Brisk after three seconds have passed rings at once | Nits from review, left | |
+
+### First live run of the branch, local stack, 2026-12-11
+
+The dev Convex deployment, `next dev` and the Inngest Dev Server. Production was not touched.
+
+| What | Result |
+|---|---|
+| `pnpm e2e` | 2 passed: autoplay reaches 12 of 12 observed; a refresh mid-run restores the fight |
+| Hands-off autoplay, 1440×760, Relaxed, recorded and watched | Receipt at 3:26. The bell was inside the viewport in all 200 samples |
+| Hands-off autoplay, 375×667, Brisk, recorded and watched, at the same time as the run above | Receipt at 2:48. The bell was inside the viewport in all 110 samples |
+| Meters in both runs | Knockout rounds 1 and 6 to 11 end at 0 and "K.O."; rounds 2 to 5 and 12 stay at 100 with "Contained" or "Cleared"; partial health was visible in rounds 6, 7 and 10 |
+| Title loop, 1280×720 and 375×812, recorded and watched | Plays cleanly. The primary button's bottom edge is at 709 of 720 and 647 of 812, with no scrolling |
+| Seen and left | For a moment as the hug appears the receipt reads "11 of 12 primitives observed", until round 12's evidence event is shown. It is true to the paced feed. The sub-labels under a finish banner are small on a phone |
+| Spike S11: can the Dev Server supply a throttled run's start time? | No. Its `runs` query returns `startedAt` equal to `queuedAt` for every `throttled-jab` run, to the microsecond. Round 7 keeps the clock each run records in its own step |
+
+The pull request's first CI run failed in the `layout` job: `ubuntu-latest` is now Ubuntu 26.04, and Playwright 1.57 refuses to install Chromium there. The two jobs that install a browser (`layout` in CI and the post-deploy check, which would have failed the same way on its first run) are pinned to `ubuntu-24.04`.
+
+Not verified by this run: anything on Inngest Cloud or the production Convex deployment, the post-deploy workflow, and two fights at once in production. Those wait for the merge and the owner's seven approved campaigns.
+
+### The HUD and how a round ends (item 6, screen half)
+
+Built by Codex Astra 6.2 (`a52d3c7`), reviewed by Opus 5.5 (no blockers, two fixes). Verified on labelled fixtures, unit tests and a production build; not yet in a live fight.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| The HUD draws the stored health and spirit with no override | The server's numbers are already right: the bar falls on each stored hit, reaches zero only on a knockout's clearing evidence and does not move in rounds 2, 3, 4, 5 and 12 | "Down" whenever the round's evidence was observed |
+| The end of a round comes from `ROUND_TABLE.finish` and observed evidence: "K.O." (opponent down), "Contained · Move thrown out. The fight goes on." (Cole standing), "Cleared" with the round's label (opponent standing). Missing evidence shows none | Owner decisions 2 and 3 | One generic "cleared" banner, every opponent knocked down; the `koLanded` switch is gone |
+| Round 4 cleared on a mercy pass after a wrong answer reads "Mercy pass", not "Read him" | Review finding: the round's evidence is `observed` on a mercy pass even when the stored answer was wrong, so the label claimed something that did not happen. "Mercy pass" is the HUD's existing word for it | |
+| For a campaign stored before meters, the HUD empties the bar on the clearing evidence only in knockout rounds | Review finding: it said "down" beside an opponent the stage now shows standing | |
+| Round 4 shows Mike's `block` or `dodge` from the stored resolved answer; a wrong answer raises the Mike-hit cue. Round 10's impact comes only from Mike's own entrance finishing | Item E; the poses existed and were never used | |
+| The bell reads "Ring the bell · throw the punch" (rounds 1, 3, 6, 9 have a named action); the corner shows their edge, your answer and the catch for the next opponent | PRIMETIME_PLAN 4.2 | |
+| The dossier has one scroll area that the keyboard can reach; previous and next are arrows with full names for screen readers on a phone | The tape rows are three times as long as "Weakness" was | |
+| Noted, not changed: the warm pep talk in round 12 says "Nobody's hugged that robot in years" before the move is approved | It is the approved roster line, spoken inside round 12 itself. A stricter reading of "no spoilers" would mean rewording `WARM_PEP`; owner's call | |
+
+### Copy and the frame (item 2)
+
+Written by Codex Terra 6.1 (`6dd65f6`, `1bb52e5`), reviewed by Opus 5.5 (one blocker: the title pitch read "a workflow production incident wearing gloves"), fixes in `14337b6`.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| `tape.weakness` is replaced by `tape.edge`, `tape.answer` and an optional `tape.catch`, worded from the framing table in CHARACTER_ROSTER. The dossier shows "Their edge", "Your answer" and "The catch" (the owner chose "Their edge" over "His edge" on 2026-12-11, so the label fits every opponent) | Owner decision 1 | "Weakness" |
+| Round 2's two options are ordinary punches, ids `left-hook` and `right-cross`, and the hint is "Pick your punch." The function id `throw-illegal-move` and the step `check-naughty-list` stay | The player picks a punch, not a foul; Cole banned both in advance. The ids are stored on events and shown in the feed, so they change with the labels. Renaming the function would register a new function in Inngest | `low-blow`, `rabbit-punch`, "Coach insists: pick an illegal move." |
+| Round 3's two fault messages are Don's office losing the message. The function id `coach-corner` stays | The retries are still Mike's corner's: that is what invoking it demonstrates | "Coach dropped the playbook" |
+| Round 4's hint is unchanged | It already fits the frame, and autoplay reads "Coach said: …" from it. The parser is now one function, `src/ui/hint.ts`, used by the app and the headless player | Two copies of the parser |
+| Round 12's answer stays "Classified", and is excepted from the test that each answer names its API | No spoilers before round 12 | |
+| The pitch is "each of them a production incident wearing gloves", and the app registers twelve functions | Roster rule; DEMO_SCRIPT said thirteen | "a workflow primitive wearing gloves", "thirteen functions" |
+| Still to do in the fight screen: the "Contained" finish label for round 2, the bell's named action ("Ring the bell · throw the punch"), edge and answer in the corner, and a look at the dossier's height at 1280×720 | These are in fight-screen files that the layout fixes were touching; they go with the HUD package | |
+
+### Meters stored with the events (item 6, backend half)
+
+Built by Codex Sol 6.1 (`b6d1e3f`), reviewed by Opus 5.5 (no blockers). Verified by unit and convex-test only (386 pass). The HUD and the finish labels are a later package.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Health and spirit are computed in `appendRuntimeEvent` by a pure table (`src/domain/meters.ts`) and stamped on each event and on the campaign | One place instead of ten mutations; no new step, so no new execution; every caller reaches it after its idempotency check, so a retried step cannot land a hit twice | Health derived from the round number; spirit never changing |
+| The numbers | Six contacts take 16 each, four take 24 each, a single contact takes 80. Contact alone never goes below 4; observed evidence takes the bar to 0, in exactly the K.O. rounds (1 and 6 to 11). A wrong answer in round 4 and a landed haymaker in round 5 each cost Mike 20 spirit | |
+| The hug no longer resets spirit to 100 | A reset would hide the spirit Mike really lost. The completion bonus (+20, capped at 100) stays. Campaigns under older rules keep the reset | Spirit set to 100 at the hug |
+| Round 12's finish label before the ending is "Final bell" | Nothing before the round may name the ending | |
+| One rules version, `m4-primetime`, covers evidence replay and meters | They ship in one deploy and no campaign has been created under `m4-primetime` on any deployment. Raised in review: if they shipped separately, a campaign in flight would be stamped from halfway | A second version bump |
+| The replay and the paced screen read the meters from the newest event on screen | Otherwise the bar would show the live value, ahead of the hits being shown | Live campaign values; "not stored per event" in replays (kept for older campaigns) |
+| `applyComboBatch` checks its event key | Found by the builder: it relied on round state that a later step replaces | |
+| Left alone: `applyComboBatch` has no round guard | From before the plan. A first call arriving after round 12 has begun could overwrite round 12's state. Not seen; the batch closes well inside round 11 | |
+
+### Backend correctness and cost (items A, B, 3, 4, 13, 14)
+
+Built by Codex Sol 6.1 (`c4c2730`, `e7d199d`, `7d45c9c`), reviewed by Opus 5.5 (no blockers), review fixes in `cf9f674`. Verified by unit tests only (344 pass). Not yet run against the Dev Server or production.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Evidence is keyed by round attempt. A later attempt may turn `missing` into `observed`; `observed` is never downgraded; a retried step of the same attempt is a no-op | A round that failed to show its primitive on attempt 1 could never be repaired: the first write won | First write wins per round |
+| The replay and the paced fight screen rebuild each evidence row from the latest evidence event on screen | With two evidence events for a round, the campaign's final row can be newer than the moment being shown. Showing it early would show a result before it happened | Any visible evidence event revealed the final row |
+| A daily cap of 0 closes new starts and changes no counter. Running campaigns carry on | `DAILY_CAMPAIGN_CAP=0` used to become 40 | 0 fell back to the default |
+| The cap can be overridden in Convex without a deploy: `convex run limits:setDailyCap`. It is an internal mutation, with no secret argument | The cap has to move during judging without a Vercel redeploy. Internal, because `convex run` already needs deploy credentials and a secret on a command line ends up in shell history | The plan's "secret-protected mutation" |
+| `DAILY_CAMPAIGN_CAP` accepts plain digits only; anything else logs a warning and means 40 | `Number()` also reads `0x10` and `1e2` | |
+| All seven child `load` steps are removed. Each child reads the attempt from the event's round key; `snooze-haymaker`, `release-charge` and `wrap-combo` derive their job ids the way their parents do | 24 step executions a campaign, and a late child can no longer read a newer live attempt. Event payloads are unchanged | One `load` step per child run |
+| Round 7 replays when a completed attempt did not show throttling, before mercy. One jab cannot show throttling, so a mercy pass may still end with an honest `missing` | Item 4: round 7 could finish `missing` and never get a second chance | Attempt 1 always cleared |
+| That replay applies only to campaigns from rules version `m4-primetime` on, read from the stored close-window result | Found in review: a run that had cleared round 7 under the old code would, on resuming after the deploy, replay into the new branch and be sent back to round 7 while its later steps stayed memoized. It now takes the branch it took the first time | |
+| Round 7 facts say `clock: "app"` | The start times are the app's, taken in each jab's first step. Whether to use Inngest's own run start times waits on spike S11 | |
+| Job start and finish feed events carry the job's kind, lane and role | Item 13: the screen had to look the job up, and could not for a job it had not loaded | Lookup only; kept as the fallback for stored events |
+| The round 12 score is `player-loved-the-ending` | Item 14, owner decision 6. Scores already stored under the old name stay as they are | `recipient-loved-it` |
+| Cost per campaign is not about 121 executions | A count of the code gives 163 step operations and 30 function runs on a clean reference path (179 to 193 in all), after the 24 saved. The earlier "about 145" left operations out. Neither is a bill: the cap is set from the Inngest usage page around one real campaign | PRIMETIME_PLAN 4.3 and section 6 estimates |
+| The seven production campaigns are approved at the higher count | At 179 to 193 each they come to roughly 1,250 to 1,350 executions. The owner approved this on 2026-12-11 ("i approve the runs with the higher ingest counts"), replacing the "about 850" approved earlier that day. The count stays seven | About 850 executions |
+| Deploy with no campaign in flight | The removed `load` steps and the evidence key are safe for a run in flight, and round 7 is guarded, but this has not been tried against a real resumed run. Convex deploys before Vercel promotes, which is also the order the zero cap needs | |
+| Left alone: `on-haymaker-cancelled` still reads the live attempt | It was like this before the plan; the windup id of a run started under older code may not carry the round key | |
+
+### Post-deploy check (WEAK_SPOTS item 5)
+
+Built by Codex Terra 6.1 (`d821c13`), reviewed by Opus 5.5, corrected in `453b3df`. Not yet run: it can only fire after a deploy from `main`.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| The workflow runs on Vercel's commit status (context `Vercel`, state `success`, commit on `main`) | Checked with the GitHub API: Vercel creates no GitHub Deployment on this repository, only commit statuses, so a `deployment_status` trigger never fires. The `deployment_status` trigger is kept as a second path in case the Vercel project is later set to send it | `deployment_status` only |
+| It waits for the production alias to serve the commit before syncing | The status can arrive before the alias moves; syncing then would register the previous build. `GET /api/version` returns the build's commit | Syncing as soon as the event arrives |
+| Cloud mode is checked by expecting 401 on an unsigned `GET /api/inngest` | The SDK refuses unsigned introspection in cloud mode, so the function count cannot be read from production without the signing key. The count (12 functions, 14 configurations) is pinned by `tests/inngest/functions.test.ts` instead | Asserting `function_count` from production |
+| Sync stays `PUT /api/inngest` | It has worked on every deploy so far. Inngest does not document it as a sync method; the documented call is `POST /v2/apps/{id}/syncs` with an API key. If the bare `PUT` stops working, the workflow fails loudly and that is the replacement | |
+| A failure opens an issue assigned to the owner | The run is triggered by Vercel's bot, so GitHub's failure email may not reach a person | Relying on the failure email |
+| The production campaign workflow runs only from `main`, one at a time | It spends executions | |
+
 ## 2026-12-10: M3 shipped to production
 
 | Fact or decision | Detail |

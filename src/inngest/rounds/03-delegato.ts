@@ -61,7 +61,7 @@ export const coachCorner = inngest.createFunction(
         meta,
       });
       if (fail1.trip) {
-        throw new RetryAfterError("Coach dropped the playbook", 1000);
+        throw new RetryAfterError("Don's office lost the message", 1000);
       }
 
       const fail2 = await store.tripFault({
@@ -72,7 +72,7 @@ export const coachCorner = inngest.createFunction(
         meta,
       });
       if (fail2.trip) {
-        throw new RetryAfterError("Coach dropped the playbook again", 1000);
+        throw new RetryAfterError("Don's office lost the message again", 1000);
       }
 
       const tipValue: CoachTip = coachTip(data.seed, 3, data.attempt);

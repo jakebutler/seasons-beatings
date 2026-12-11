@@ -4,6 +4,9 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "e2e",
+  // The layout spec runs on static fixtures with its own config
+  // (`pnpm e2e:layout`). Here it would overwrite the committed screenshots.
+  testIgnore: "layout.spec.ts",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,

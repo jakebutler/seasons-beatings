@@ -38,8 +38,7 @@ const scene = (over: Partial<StageScene> = {}): StageScene => ({
   mike: "idle",
   opponent: { id: "frank-n-checkpoint", name: "Frank N. Checkpoint", pose: "idle" },
   round: 1,
-  ko: false,
-  koLanded: false,
+  finish: null,
   ...over,
 });
 
@@ -52,6 +51,13 @@ describe("Stage", () => {
     expect(html).not.toContain("RETRY");
     expect(html).not.toContain("stage__burst");
     expect(html).not.toContain("K.O.");
+  });
+
+  it("allows more reading time for a longer taunt", () => {
+    const html = renderToStaticMarkup(
+      <Stage scene={scene()} cues={NO_CUES} taunt={"x".repeat(72)} />,
+    );
+    expect(html).toContain("--taunt-duration:6s");
   });
 
   it("prints the retry attempt carried by the cue", () => {
@@ -91,11 +97,10 @@ describe("Stage", () => {
     const html = renderToStaticMarkup(
       <Stage
         scene={scene({
-          ko: true,
-          koLanded: true,
+          finish: { kind: "ko", label: "K.O." },
           opponent: { id: "frank-n-checkpoint", name: "Frank", pose: "defeated" },
         })}
-        cues={{ ...NO_CUES, cleared: { seq: 9, round: 1, landed: true } }}
+        cues={{ ...NO_CUES, cleared: { seq: 9, round: 1 } }}
         taunt="They don't make 'em durable like me anymore."
       />,
     );
@@ -127,18 +132,17 @@ describe("Stage", () => {
     const html = renderToStaticMarkup(
       <Stage
         scene={scene({
-          ko: true,
-          koLanded: false,
+          finish: { kind: "contained", label: "Contained" },
           round: 2,
-          opponent: { id: "cole-hardstop", name: "Cole Hardstop", pose: "defeated" },
+          opponent: { id: "cole-hardstop", name: "Cole Hardstop", pose: "idle" },
         })}
-        cues={{ ...NO_CUES, cleared: { seq: 9, round: 2, landed: false } }}
+        cues={{ ...NO_CUES, cleared: { seq: 9, round: 2 } }}
         taunt={null}
       />,
     );
     expect(html).not.toContain("K.O.");
-    expect(html).toContain("Cleared");
-    expect(html).toContain("round 2 cleared");
+    expect(html).toContain("Move thrown out. The fight goes on.");
+    expect(html).toContain("round 2 contained");
   });
 
   it("the hug stage carries its test id and falls back to Mike's hug pose without frames", () => {

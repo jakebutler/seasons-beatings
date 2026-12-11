@@ -4,7 +4,7 @@
  * The visor carries the acting: cold cyan slits, pink crosses when hit, and
  * warm gold arcs once he has been hugged.
  */
-import { FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { flat, material, type Sprite } from "../lib/sprite";
 
 export const CERAMIC = material("ceramic", "#dfe8f3", { shiny: true });
@@ -181,7 +181,7 @@ function draw(pose: "idle" | "hit" | "scan"): Sprite {
   santaLegs(s);
   if (pose === "hit") {
     santaArm(s, [27, 47], [17, 42], [12, 30]);
-    santaArm(s, [75, 47], [84, 44], [86, 31]);
+    santaArm(s, [75, 47], [83, 44], [84, 31]);
     santaBody(s, "hit", { lean: 4, pom: "left" });
     // Static on the visor.
     s.px(54, 23, M.cyan).px(40, 31, M.cyan);
@@ -204,6 +204,7 @@ function draw(pose: "idle" | "hit" | "scan"): Sprite {
 
 export const santa: FighterArt = {
   id: "santa",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: lit ellipsoids for ceramic plates, the belt painted over the belly so it keeps its shading, hand-placed visor eyes and circuit traces.",
   poses: {

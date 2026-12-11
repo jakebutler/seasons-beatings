@@ -19,6 +19,14 @@ Art is P1. The game is complete with the placeholder renderer, and any missing a
 - **Rendering:** crisp pixel clusters, three or four tones per material, 16 to 32 colours per fighter, selective outlines.
 - **Camera:** Mike from behind at three-quarters, opponents nearly frontal, fixed camera, shared baseline. No gore.
 
+## Mike and Coach Orch
+
+A short rookie seen from behind, with an old trainer in his corner, is the stack one well-known classic boxing game is remembered for. The camera stays; the two designs were redrawn on 2026-12-11 so that neither half of that pairing is here.
+
+- **Mike Retry** boxes in his winter woollies. From the top: a big cream pom on a bobble hat in blue Fair Isle knit with a turned-up cream brim, a ginger tuft at the nape, a cranberry scarf whose two gold-striped tails hang down his back, a cream cable-knit jumper with long sleeves, cranberry mittens (a tall paddle with the thumb out to the side, the retry arrow on the back of each) and trunks in the same blue Fair Isle as the hat. The pom, the brim and the scarf tails are his silhouette. The front view adds the retry arrow knitted into the jumper.
+- **Ruled out for Mike:** dark or slicked hair, a bare back or a tank top, round boxing gloves, green gloves or trunks, plain shorts. A new pose must keep the hat, the jumper and the mittens.
+- **Coach Orch** is a snowy owl: steel brow tufts in a V that sweep past the head, gold eyes looking into the ring, a dispatcher's headset with the microphone at the beak, a quilted teal vest, and the corner of the workflow clipboard under one wing. The headset is why Coach is the voice of the orchestrator; the clipboard is the constant. Not a person, not in a tracksuit, no cap, no moustache, no towel.
+
 ## The brief every sprite is drawn to
 
 > Original modern retro arcade pixel art for a holiday boxing tournament in an overengineered North Pole data center. Exaggerated, readable, unique silhouette, oversized gloves, expressive body language, crisp pixel clusters, restrained palette, warm upper-left key light and cool winter-blue right rim light, dark navy shadows. Holiday and computing motifs integrated naturally. Same camera, scale and lighting across the set. No existing character likeness, logos, text or watermarks. No clipped limbs.
@@ -42,23 +50,25 @@ Twelve more poses were drawn for the title screen. They are extras: the fight st
 
 | Set | Images | Count |
 |---|---|---|
-| Mike, from behind | `block` (high guard) and `dodge` (ducked under a swing) | 2 |
+| Mike, from behind | `block` (high guard) and `dodge` (a sidestep: the far foot stays planted and the head goes a full head-width left of the centre line) | 2 |
 | Attract-loop opponents | `attack` for Frank N. Checkpoint, Turbo Dasher, Mash Kraken and Batch Cassidy: the near glove thrown low and large at the camera | 4 |
 | Signature moves | Cole Hardstop `pound`, Don Delegato `delegate`, Flurry the Listener `telegraph`, Mutex Twins `argue`, King Queue `decree`, S.A.N.T.A. `scan` | 6 |
 
-Every opponent now has one frame that shows what they do. Snooze Bruise reuses `asleep` and Copycat Carl reuses `clones`. Each new pose shares its drawing code with the fighter's idle, so the two frames register and can be swapped in place. Mike has no hug pose in this set on purpose, and S.A.N.T.A.'s frame gives nothing away: the title screen must not show how the last round ends.
+Every opponent now has one frame that shows what they do. Snooze Bruise reuses `asleep` and Copycat Carl reuses `clones`. Each new pose shares its drawing code with the fighter's idle, so the two frames register and can be swapped in place: same baseline, and the feet where the idle left them (Mike's `block` stands on the idle's feet; his `dodge` and `punch` move one foot and keep the other). Mike has no hug pose in this set on purpose, and S.A.N.T.A.'s frame gives nothing away: the title screen must not show how the last round ends.
 
 ## Pipeline
 
 1. **Renderer.** `art/src/lib/sprite.ts` fills shapes (balls, capsule limbs, polygons, slabs, hand-placed pixel stamps) with a material. A material is a five-tone ramp: deep shadow, shadow, base, light, highlight. Every pixel's tone comes from its surface normal against one light, upper left and warm. There is no anti-aliasing.
 2. **Shared passes.** `rim()` paints the cool rim on edges that face right, `outline()` draws the selective outline (ink below and right, the neighbour's deep shadow above and left), and `budget()` holds a fighter to 32 colours. Because every sprite goes through the same passes with the same light, the set is consistent by construction.
 3. **Shared kit.** `art/src/lib/kit.ts` holds the cell, the floor row and the materials (cranberry, evergreen, gold, ivory, snow, steel and so on, all from the palette above) that the whole roster draws from.
-4. **Dimensions.** Fighter cell 96 by 96, feet on row 90, anchor at (48, 91). Arena 384 by 128. Hug frames 128 by 128. Portraits 40 by 40. Title key art 384 by 112.
+4. **Dimensions.** Fighter cell 96 by 96, feet on row 90, anchor at (48, 91). Arena 384 by 128. Hug frames 128 by 128. Portraits 40 by 40. Title key art 384 by 112. The fight stage shows only the middle of the arena (221 pixels wide on a desktop, 171 on a phone), so anything the fight needs to show, the key lamp included (it hangs at x = 128), is drawn inside both crops.
 5. **Style lock.** Mike, Frank N. Checkpoint, S.A.N.T.A. and the arena were drawn first and approved together in one composition at game size (`art/src/lock.ts`) before the rest of the roster.
-6. **Build.** `pnpm art:build` writes each PNG and a sidecar JSON into `art/raw/`. `pnpm art:process` copies files flagged `pixelPerfect` into `public/fighters/` unchanged, after checking them: hard alpha only, square cell, colour budget. `pnpm art` runs both.
+6. **Build.** `pnpm art:build` writes each PNG and a sidecar JSON into `art/raw/`. `pnpm art:process` copies files flagged `pixelPerfect` into `public/fighters/` unchanged, after checking them: hard alpha only, square cell, colour budget, and a clear cell edge (below). `pnpm art` runs both, and exits non-zero if any file is rejected, naming each one.
+   - **Clear cell edge.** No fighter pose may have an opaque pixel in the outermost row or column of its cell. A sprite that reaches the edge has lost its outline there and is cut off when the stage slides or shakes it. The message names the sprite and the edge (`king-queue/decree touches the top edge of its cell`). The fix is to move or redraw the sprite, never to exempt it. Portraits are busts, so they may run off the bottom and nowhere else. The arena and title art fill their frame and hug frames are whole compositions, so those three are not checked. `tests/art/cellEdge.test.ts` holds the rule and runs it over every pose the roster draws.
 7. **Manifest.** `public/fighters/manifest.json` maps `fighterId` and pose to a file, with its real size, anchor X and Y, and a fallback to idle. Files live at `public/fighters/<id>/<pose>.png`.
 8. **Display** at integer scale with `image-rendering: pixelated`: 2× below 640 px wide, 3× from 640 px.
-9. **Inspect at actual size.** `pnpm exec tsx art/src/contact.ts` writes the contact sheet (`docs/screenshots/m3/contact-sheet.png`) and side-by-side lineups; `pnpm exec tsx art/src/dev.ts <id>` previews one fighter.
+9. **Inspect at actual size.** `pnpm exec tsx art/src/contact.ts` writes the contact sheet (`docs/screenshots/primetime/art/contact-sheet.png`; the one under `docs/screenshots/m3/` is the roster as it shipped in M3) and side-by-side lineups; `pnpm exec tsx art/src/dev.ts <id>` previews one fighter; `pnpm exec tsx art/src/lock.ts <opponent> [pose]` stands a fighter in the ring opposite Mike.
+10. **Compare a redraw.** `pnpm exec tsx art/src/compare.ts <git-rev> <name> [--ring] <sprite>...` writes a before-and-after strip to `docs/screenshots/primetime/art/<name>.png`: the top row is each file as it was at that commit, the bottom row is the file on disk. `--ring` stands each sprite in the arena as the fight stage crops it.
 
 Motion comes from the frontend: shakes, squashes, flashes and slides on static poses. There is no frame-by-frame animation in the fight. The title screen goes one step further and swaps whole poses on a timer, always in stepped time so nothing tweens between pixels:
 
@@ -71,14 +81,14 @@ Three frames of Mike and S.A.N.T.A., composed from the same drawing code as thei
 
 ## Checks before an asset ships
 
-Matches the style lock; readable silhouette at game size; palette and lighting consistent with the set; shared baseline; clean transparency; no clipped limbs; no text or watermark; nothing resembling an existing character. `public/fighters/PROVENANCE.md` records the model, date and method for each file; the pipeline writes it from the sidecars.
+Matches the style lock; readable silhouette at game size; palette and lighting consistent with the set; shared baseline; clean transparency; no clipped limbs and one clear pixel all round the cell (the pipeline enforces it); no text or watermark; nothing resembling an existing character, judged for the set as well as the sprite: look at Mike's back view beside Coach's portrait and ask whether someone who knows the classic boxing games would see one of them there. `public/fighters/PROVENANCE.md` records the model, date and method for each file; the pipeline writes it from the sidecars. A fighter redrawn after the set's first day carries its own `date` in its file under `art/src/`.
 
 ## How to add or change art
 
 1. Edit or add a file under `art/src/fighters/` and list it in `art/src/roster.ts`. Fighter ids match `src/domain/rounds.ts`, plus `mike-retry`. Draw with the kit's materials so the new sprite shares the set's light.
 2. Preview it: `pnpm exec tsx art/src/dev.ts <id>` writes `.cache/art/dev-<id>.png`.
-3. Run `pnpm art`. It redraws everything into `art/raw/`, checks and copies it into `public/fighters/`, and rewrites the manifest and `PROVENANCE.md`.
-4. Run `pnpm exec tsx art/src/contact.ts` and look at the new sprite beside the others at game size.
+3. Run `pnpm art`. It redraws everything into `art/raw/`, checks and copies it into `public/fighters/`, and rewrites the manifest and `PROVENANCE.md`. If it fails, a sprite was rejected: read the message, fix the drawing and run it again.
+4. Run `pnpm exec tsx art/src/contact.ts` and look at the new sprite beside the others at game size. For a redraw, write a before-and-after strip with `art/src/compare.ts` and look at that too.
 5. Check it in a fight (`pnpm dev` and throw a punch). A fighter with no file stays on the placeholder; round 12 plays the three hug frames when present, otherwise the gold CSS moment.
 
 An export from an image model can still be dropped under `art/raw/` without the `pixelPerfect` flag; `pnpm art:process` then removes its background, pads, downscales and quantizes it as before.

@@ -35,24 +35,37 @@ export function ControlArea({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
       if (control.type === "prompt") {
         if (e.key === "1" && control.options[0]) {
           e.preventDefault();
-          if (!pending && now >= control.enabledAt) onAnswer(control.options[0].id);
+          if (!pending && now >= control.enabledAt)
+            onAnswer(control.options[0].id);
         }
         if (e.key === "2" && control.options[1]) {
           e.preventDefault();
-          if (!pending && now >= control.enabledAt) onAnswer(control.options[1].id);
+          if (!pending && now >= control.enabledAt)
+            onAnswer(control.options[1].id);
         }
       }
       if (
         (e.key === " " || e.key === "Enter") &&
-        !(e.target instanceof HTMLButtonElement)
+        !(
+          e.target instanceof Element &&
+          e.target.closest("button, a, summary, dialog")
+        )
       ) {
-        if (control.type === "mash" && !pending && control.accepted < control.cap) {
+        if (
+          control.type === "mash" &&
+          !pending &&
+          control.accepted < control.cap &&
+          (control.closesAt == null || now < control.closesAt)
+        ) {
           e.preventDefault();
           onMash(control.kind);
         }
@@ -66,7 +79,6 @@ export function ControlArea({
     return () => window.removeEventListener("keydown", onKey);
   }, [control, pending, now, onAnswer, onCancel, onMash]);
 
-  // The bell has its own panel (Corner); this is only what shows around it.
   if (control.type === "watch" || control.type === "bell") {
     return (
       <WatchLine
@@ -80,14 +92,12 @@ export function ControlArea({
   if (control.type === "prompt") {
     const enabled = now >= control.enabledAt && !pending;
     return (
-      <div>
-        {control.hint ? (
-          <p className="mb-3 text-cyan">{control.hint}</p>
-        ) : null}
+      <div className="control-prompt">
+        {control.hint ? <p className="mb-3 text-cyan">{control.hint}</p> : null}
         {!enabled && now < control.enabledAt ? (
           <p className="mb-2 text-sm text-faint">Buttons enable shortly…</p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="control-options">
           {control.options.map((opt, i) => (
             <button
               key={opt.id}
@@ -117,17 +127,19 @@ export function ControlArea({
       <div>
         <p className="mb-3 text-snow">
           Haymaker lands in <strong className="countdown">{secs}s</strong>
-          <span className="text-faint"> · observed by the app</span>
         </p>
         <button
           type="button"
-          className="btn btn-gold btn-mash"
+          className="btn btn-gold"
+          aria-keyshortcuts="Space Enter"
           disabled={!canCancel}
           onClick={onCancel}
         >
-          Ring the alarm
+          Ring the alarm{" "}
+          <kbd className="keycap" aria-hidden>
+            Space
+          </kbd>
         </button>
-        <p className="mt-2 text-sm text-faint">Space or Enter to ring</p>
       </div>
     );
   }
@@ -137,7 +149,7 @@ export function ControlArea({
       control.closesAt != null
         ? Math.max(0, Math.ceil((control.closesAt - now) / 1000))
         : null;
-    const canMash = !pending && control.accepted < control.cap;
+    const canMash = !pending && control.accepted < control.cap && closes !== 0;
     const labels = {
       jab: "JAB",
       charge: "CHARGE",
@@ -152,13 +164,16 @@ export function ControlArea({
         </p>
         <button
           type="button"
-          className="btn btn-primary btn-mash"
+          className="btn btn-primary"
+          aria-keyshortcuts="Space Enter"
           disabled={!canMash}
           onClick={() => onMash(control.kind)}
         >
-          {labels[control.kind]}
+          {labels[control.kind]}{" "}
+          <kbd className="keycap" aria-hidden>
+            Space
+          </kbd>
         </button>
-        <p className="mt-2 text-sm text-faint">Space or Enter to mash</p>
       </div>
     );
   }

@@ -173,6 +173,9 @@ export const start = mutation({
       meta: args.meta as StepMeta,
       data: {
         jobId: args.jobId,
+        kind: job.kind,
+        lane: job.lane,
+        role: job.result?.role,
         startedAt,
         attempts,
       },
@@ -276,6 +279,9 @@ export const finish = mutation({
           meta: args.meta as StepMeta,
           data: {
             jobId: args.jobId,
+            kind: job.kind,
+            lane: job.lane,
+            role: (args.result ?? job.result)?.role,
             status: args.status,
             endedAt,
             attempts,

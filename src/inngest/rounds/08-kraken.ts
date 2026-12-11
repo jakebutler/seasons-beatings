@@ -1,6 +1,6 @@
 import { round8Observed, type Round8Facts } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import { CHARGE_CAP, type Round8State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { CHARGE_WINDOW_MS, releaseChargeConfig } from "../config";
@@ -18,12 +18,8 @@ export const releaseCharge = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, roundKey: rk, count } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
-    const state = campaign?.roundState as Round8State | undefined;
-    const jobId = state?.releaseJobId ?? `${rk}:release`;
+    const attempt = attemptFromRoundKey(rk);
+    const jobId = `${rk}:release`;
     const execKey = jobWorkKey(jobId);
 
     const done = await step.run("release", async () => {

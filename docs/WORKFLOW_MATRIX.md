@@ -52,7 +52,7 @@ Each round lives in `src/inngest/rounds/NN-name.ts` and exports a `play` helper 
 | # | Opponent | Primitive and functions | What happens | Evidence the round must record |
 |---|---|---|---|---|
 | 1 | Frank N. Checkpoint | `step.run` in the parent | `wind-up` commits the hit. `follow-through` throws once, then succeeds on retry. | `wind-up` body ran once across two attempts; Frank was hit once |
-| 2 | Cole Hardstop | `NonRetriableError` and `onFailure` in child `throw-illegal-move` (`retries: 3`), called with `step.invoke` inside try/catch | Player picks an illegal move. The child's `check-naughty-list` step throws `NonRetriableError`. Its `onFailure` handler records the disqualification. The parent catches the error and carries on. | child run ID; one attempt made although three retries were configured; `onFailure` ran |
+| 2 | Cole Hardstop | `NonRetriableError` and `onFailure` in child `throw-illegal-move` (`retries: 3`), called with `step.invoke` inside try/catch | Player picks one of two punches, both already on Cole's Permanent Record. The child's `check-naughty-list` step throws `NonRetriableError`. Its `onFailure` handler records that the punch was thrown out. The parent catches the error and carries on. | child run ID; one attempt made although three retries were configured; `onFailure` ran |
 | 3 | Don Delegato | `step.invoke` of child `coach-corner` (`retries: 4`) with a 30s timeout | The coach's `consult-playbook` step fails twice on its own retry budget, then returns a tip that round 4 uses. | child run ID; three child attempts; parent step did not retry |
 | 4 | Flurry the Listener | `step.waitForEvent` in the parent | The parent opens a prompt and waits up to 90s for `prompt.answered` with the matching prompt ID. Block or dodge is right or wrong according to the coach's tip. | prompt ID; matched event ID; wait duration; or a recorded timeout |
 | 5 | Snooze Bruise | `step.sleep` and `cancelOn` in child `snooze-haymaker`; listener `on-haymaker-cancelled` | The child sleeps 6s, then lands the haymaker. Ringing the alarm sends `windup.cancelled`, which cancels the sleeping run. The listener hears Inngest's own cancellation event and resolves the round. | run ID of a cancelled run; no damage from it. If a haymaker landed on an earlier attempt: it applied exactly once |
@@ -148,7 +148,7 @@ await step.run(`r1-a${attempt}-follow-through`, async () => {
 
 ## Round details that are easy to get wrong
 
-- **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a move that is on the naughty list. The parent catches the failed invoke: M0 S2 confirmed a failed `step.invoke` is catchable in 4.x; the thrown value is a `StepError` whose `name` is `NonRetriableError` and which carries `stepId`. The child's `onFailure` also runs.
+- **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a punch that is already on Cole's Permanent Record. The parent catches the failed invoke: M0 S2 confirmed a failed `step.invoke` is catchable in 4.x; the thrown value is a `StepError` whose `name` is `NonRetriableError` and which carries `stepId`. The child's `onFailure` also runs.
 - **Round 5.** A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled` (M0 S3). Filter on the **app-prefixed** function id (`seasons-beatings-snooze-haymaker`, not the bare `snooze-haymaker`). The original triggering event is at `event.data.event` (and mirrored in `event.data.events`). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
 - **Round 6.** Concurrency counts steps that are executing code. Sleeping or waiting runs hold no slot, so the job must do real awaited work inside `step.run`. The key includes the campaign ID so players do not share lanes.
 - **Round 7.** Throttle limits run starts, not work. M0 S10: `{ limit: 1, period: "1s" }` (default burst) gave steady ~1s gaps for six jabs. Raising `burst` clusters the first starts; leave burst at default.
@@ -186,22 +186,69 @@ defer("score-reaction", {
 
 ## Function inventory
 
-App ID `seasons-beatings`. Thirteen functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo`, `score-reaction`, and `lab-round` (P1).
+App ID `seasons-beatings`. Twelve functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo` and `score-reaction`. The lab (`lab-round`, P1) was never built.
 
 Each function's flow-control config is exported as a constant from `src/inngest/config.ts`. The function definition and the runtime panel both import it, so the config shown to the player is the config that ran.
 
 ## Execution budget
 
-The free plan includes 50,000 executions a month, where each run and each step counts as one, and execution pauses at the limit. A rough count for one clean campaign:
+These are **manual source counts, not a bill or a measured Cloud cost**. Count each explicit `step.run`, `step.sleep`, `step.waitForEvent`, `step.sendEvent`, `step.invoke` and `step.score` call that executes, including the scripted retry bodies. Count function runs separately. `group.experiment` and `defer` also schedule work; this table does not claim how the SDK or provider bills that orchestration.
 
-| Rounds | Estimated executions |
-|---|---|
-| 1 to 4 | 22 |
-| 5 and 6 | 26 |
-| 7 and 8 | 27 |
-| 9 and 10 | 30 |
-| 11 and 12 | 16 |
-| Twelve bells (M3) | 24, more if a player waits past 20 seconds |
-| **Total** | **about 145**, more with replayed rounds |
+Reference path: one round attempt each; the first prompt chunk answers correctly; each bell matches in its first chunk; round 5 cancels during sleep and its listener wakes the parent; six accepted jabs, at least two charges, a five-event combo; one wake-parent send per joined round; every job join starts pending and completes after its first wait/read pair; the deferred scorer reads once, waits for a reaction, reads again and records it. Round begins and the four scripted retry bodies (one in round 1, two in round 3, one in round 9) are included. Round 2's onFailure handler is included.
 
-That is roughly 250 to 340 campaigns a month. Measure the real figure at the M1 gate and set the caps in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md) from it.
+| Rounds / shared work | Explicit step operations | Function runs (excluding parent until final row) | Sum of counted operations and runs |
+|---|---:|---:|---:|
+| 1 to 4 | 30 | 3 | 33 |
+| 5 and 6 | 26 | 8 | 34 |
+| 7 and 8 | 26 | 7 | 33 |
+| 9 and 10 | 31 | 9 | 40 |
+| 11 and 12, including deferred scorer | 24 | 2 | 26 |
+| Twelve bells | 24 | 0 | 24 |
+| Parent start, complete and run | 2 | 1 | 3 |
+| **Total reference path** | **163** | **30** | **193** |
+
+For audit: parent operations per round (including `begin`) are 5, 7, 5, 8, 9, 7, 8, 9, 7, 12, 9, 9 (95 total). Child/handler operations per round are 0, 2, 3, 0, 3, 7, 7, 2, 6, 6, 2, 4 (42 total). Bells and parent setup add 26. If all seven job joins are already complete at their first ledger read, subtract fourteen operations: 149 steps, 179 with runs. A reaction already present at the scorer's first read saves another two. More wait chunks, round replays, mercy steps or extra early completion sends increase counts.
+
+Removing the seven child `load` steps saves **24 step operations** on either equivalent reference path: one haymaker, six twins, six jabs, one release, four clones, five entrances, one batch. All seven derive attempt from the event's immutable round key; Snooze strips `:windup` and derives `:haymaker`, while release and batch use `:release` and `:batch`, exactly as their parents do. This also prevents a late child from reading a newer live attempt. Event payloads are unchanged.
+
+The previous “about 145” table was a rough estimate and omitted operations. Do not subtract 24 from it or use either table to set the daily cap. Measure account usage around an isolated real campaign, including the reset date, then allow for slow readers and retries as described in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md).
+
+
+## Stored health and spirit (primetime)
+
+`src/domain/meters.ts` exports `METER_TABLE` and the pure `nextMeters` reducer.
+`appendRuntimeEvent` stores both meters on every event and the campaign in the
+same transaction, only under `m4-primetime` and subsequent rules. Older campaigns
+retain their original round-derived health and unstamped events. Every
+`round.begun`, including a replayed attempt, resets health to 100; spirit carries
+across rounds. No additional workflow execution is needed.
+
+| Round | Stored event that is contact | Opponent bar | Finish (`ROUND_TABLE.finish`) |
+|---|---|---|---|
+| 1 | `step.completed`, `data.step: "wind-up"`, `hits: 1` | −80 once; faults and follow-through retries do nothing | `ko`: K.O. |
+| 2 | None | Stays 100 | `contained`: Contained |
+| 3 | None | Stays 100 | `cleared`: Tip secured |
+| 4 | None on opponent; `step.failed`, `correct: false` hits Mike | Stays 100; spirit −20 | `cleared`: Read him |
+| 5 | None on opponent; `windup.landed`, `damage: 1` hits Mike | Stays 100; spirit −20 | `cleared`: Called off |
+| 6 | `job.finished`, `kind: "twin"`, `status: "done"` (six) | −16 each: 84, 68, 52, 36, 20, 4 | `ko`: K.O. |
+| 7 | `job.started`, `kind: "jab"` (up to six) | −16 each: 84, 68, 52, 36, 20, 4 | `ko`: K.O. |
+| 8 | `job.finished`, `kind: "charge-release"`, `status: "done"` | −80 once | `ko`: K.O. |
+| 9 | `job.finished`, `kind: "clone"`, `status: "done"` (four) | −24 each: 76, 52, 28, 4 | `ko`: K.O. |
+| 10 | `job.finished`, `kind: "entrance"`, `role: "mike"`, `status: "done"` | −80 once; blocker and courtiers do nothing | `ko`: K.O. |
+| 11 | `job.finished`, `kind: "combo-batch"`, `status: "done"` | −80 once | `ko`: K.O. |
+| 12 | None | Stays 100; hug damage is zero | `hug`: Final bell (neutral before the ending) |
+
+Job selectors above are fields of `data`. Successful finishes carry `status:
+"done"`; cancelled and failed finishes never deal contact damage. Jab starts
+carry no status and are the real pacing ticks, so their contact is recorded at
+start. Within a round attempt, contact alone never takes the bar below 4;
+`evidence.written` with `data.status: "observed"` takes it to zero, in exactly
+the K.O. rounds. Missing evidence leaves both meters unchanged, so after a
+missing result the bar stays where the hits left it until the replayed
+attempt's `round.begun` resets it to 100. Contact after a clear cannot refill the
+bar. Non-K.O. observations do not change health.
+
+Spirit never falls below zero. Correct answers, fault retries, skipped/cancelled
+haymakers, mercy and the hug do not alter spirit under these rules. Completion
+still adds the existing 20-point bonus capped at 100; its event stamps the result.
+The old hug reset to 100 is preserved only for older campaigns.
