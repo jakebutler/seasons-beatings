@@ -22,6 +22,14 @@ export function promptReadMs(hint: string | undefined): number {
   return Math.min(6500, 2600 + (hint?.length ?? 0) * 35);
 }
 
+export function cornerReadMs(text: string, pace: "relaxed" | "brisk"): number {
+  return pace === "brisk" ? 3000 : Math.min(8000, Math.max(4000, 2600 + text.length * 35));
+}
+
+export function cornerRingAt(shownAt: number, duration: number, enabledAt: number): number {
+  return Math.max(shownAt + duration, enabledAt);
+}
+
 /**
  * When autoplay rings the alarm: after the countdown has been on screen for
  * a moment, but never inside the last three seconds, so the cancel always

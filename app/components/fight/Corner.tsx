@@ -78,9 +78,11 @@ function NextUp({ round }: { round: number }) {
 export function Corner({
   view,
   corner,
+  onExpand,
 }: {
   view: CampaignView;
   corner: CornerState;
+  onExpand?: () => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   const round = corner.recapRound;
@@ -135,6 +137,7 @@ export function Corner({
       <details ref={details}>
         <summary
           onClick={() => {
+            if (!details.current?.open) onExpand?.();
             try {
               localStorage.setItem(
                 preference,

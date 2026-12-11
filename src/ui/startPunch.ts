@@ -1,4 +1,5 @@
 import type { PunchStartError } from "./types";
+import { setPace } from "./pace";
 
 export async function startPunch(
   mode: "play" | "autoplay",
@@ -28,6 +29,12 @@ export async function startPunch(
       };
     }
     const body = (await res.json()) as { token: string };
+    // The title navigates to a new URL after starting; carry a shared pace
+    // into that fight before the query string is discarded.
+    if (mode === "autoplay" && typeof window !== "undefined") {
+      const pace = new URLSearchParams(window.location.search).get("pace");
+      if (pace === "brisk" || pace === "relaxed") setPace(pace);
+    }
     return { token: body.token };
   } catch (err) {
     return {

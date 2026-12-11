@@ -30,7 +30,9 @@ function Snapshot({
   backToTitle: () => void;
 }) {
   const [rejected, setRejected] = useState(state === "input-rejected");
+  const [bellCalls, setBellCalls] = useState(0);
   return (
+    <div data-fixture-bell-calls={bellCalls}>
     <FightScreen
       view={view}
       connectionLost={state === "connection-lost"}
@@ -41,9 +43,10 @@ function Snapshot({
       onReact={noop}
       onCancel={noop}
       onMash={noop}
-      onRing={noop}
+      onRing={() => setBellCalls((n) => n + 1)}
       throwAnother={backToTitle}
     />
+    </div>
   );
 }
 

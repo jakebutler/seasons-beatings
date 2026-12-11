@@ -52,6 +52,7 @@ export function FightScreen({
   throwAnother,
 }: Props) {
   const [runtimeOpen, setRuntimeOpen] = useState(false);
+  const [holdRequest, setHoldRequest] = useState(0);
   const controlRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef<HTMLDivElement>(null);
   const prevRoundRef = useRef<number | null>(null);
@@ -183,6 +184,7 @@ export function FightScreen({
                     corner={corner}
                     mode={view.mode}
                     pending={pending}
+                    holdRequest={holdRequest}
                     onRing={onRing}
                   />
                 ) : hugDone && !awaitingReaction ? (
@@ -204,7 +206,7 @@ export function FightScreen({
               </div>
             </ActionBar>
             {corner && (
-              <Corner key={corner.forRound} view={view} corner={corner} />
+              <Corner key={corner.forRound} view={view} corner={corner} onExpand={view.mode === "autoplay" ? () => setHoldRequest((n) => n + 1) : undefined} />
             )}
           </Arena>
 

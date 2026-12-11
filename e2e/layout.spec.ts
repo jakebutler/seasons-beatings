@@ -103,6 +103,7 @@ async function expectAligned(page: Page) {
 }
 
 async function screenshot(page: Page, folder: string, name: string) {
+  if (process.env.LAYOUT_AUTOPLAY_SHOTS_ONLY && !name.startsWith("corner-autoplay-")) return;
   // Exclude only the local Next dev indicator and wait for the walk-on pose.
   await page.locator(".stage").evaluateAll(async (stages) => {
     await Promise.all(
@@ -158,6 +159,24 @@ for (const size of sizes) {
         }
         for (const button of await bar.getByRole("button").all()) {
           await expectUncovered(button);
+        }
+        if (state === "corner-autoplay") {
+          const pace = bar.getByRole("group", { name: "Autoplay pace" });
+          const brisk = pace.getByRole("button", { name: "Brisk" });
+          const relaxed = pace.getByRole("button", { name: "Relaxed" });
+          for (const button of [brisk, relaxed]) {
+            await expectUncovered(button);
+            expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          }
+          await expect(relaxed).toHaveAttribute("aria-pressed", "true");
+          const countdown = bar.locator(".corner__auto-bar");
+          expect(Number(await countdown.getAttribute("data-duration-ms"))).toBeGreaterThanOrEqual(4000);
+          await brisk.press("Enter");
+          await expect(countdown).toHaveAttribute("data-duration-ms", "3000");
+          await page.reload();
+          await expect(brisk).toHaveAttribute("aria-pressed", "true");
+          await relaxed.click();
+          await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
         }
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
         console.log(
@@ -238,6 +257,38 @@ for (const size of sizes) {
     }
   });
 }
+
+test("pace URL wins and opening the corner holds autoplay", async ({ page }) => {
+  await page.clock.setFixedTime(fixtureTime);
+  await page.addInitScript(() => localStorage.setItem("seasons-beatings:pace", "relaxed"));
+  await page.goto("/dev/states/corner-autoplay?pace=brisk");
+  const bar = page.getByTestId("action-bar");
+  await expect(bar.getByRole("button", { name: "Brisk" })).toHaveAttribute("aria-pressed", "true");
+  const details = page.locator(".corner details");
+  if (await details.evaluate((el: HTMLDetailsElement) => el.open)) await details.locator("summary").click();
+  await details.locator("summary").click();
+  await expect(bar.getByRole("button", { name: "Resume autoplay" })).toBeVisible();
+  await bar.getByRole("button", { name: "Resume autoplay" }).click();
+  await expect(bar.getByRole("button", { name: "Hold here" })).toBeVisible();
+});
+
+test("autoplay sends the bell once after the deadline", async ({ page }) => {
+  await page.clock.install({ time: fixtureTime });
+  await page.goto("/dev/states/corner-autoplay?pace=brisk");
+  const fixture = page.locator("[data-fixture-bell-calls]");
+  await expect(page.getByRole("button", { name: "Brisk" })).toHaveAttribute("aria-pressed", "true");
+  await page.clock.runFor(2500);
+  await expect(fixture).toHaveAttribute("data-fixture-bell-calls", "0");
+  await page.clock.runFor(8000);
+  await expect(fixture).toHaveAttribute("data-fixture-bell-calls", "1");
+});
+
+test("a shared title pace survives starting autoplay", async ({ page }) => {
+  await page.route("**/api/punch", (route) => route.fulfill({ json: { token: "fixture-token" } }));
+  await page.goto("/?pace=brisk");
+  await page.getByRole("button", { name: "Watch it throw itself (autoplay)" }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("seasons-beatings:pace"))).toBe("brisk");
+});
 
 test("a bar crossing the bottom edge docks until its whole slot fits", async ({
   page,

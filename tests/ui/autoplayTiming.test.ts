@@ -6,9 +6,24 @@ import {
   JAB_WINDOW_MS,
   SNOOZE_SLEEP_MS,
 } from "@/src/inngest/config";
-import { MASH_TAP_MS, cancelAtMs, promptReadMs } from "@/src/ui/useAutoplay";
+import { MASH_TAP_MS, cancelAtMs, cornerReadMs, cornerRingAt, promptReadMs } from "@/src/ui/useAutoplay";
+import { resolvePace } from "@/src/ui/pace";
 
 describe("autoplay timing", () => {
+  it("sets the corner reading time within its bounds", () => {
+    expect(cornerReadMs("short", "relaxed")).toBe(4000);
+    expect(cornerReadMs("x".repeat(1000), "relaxed")).toBe(8000);
+    expect(cornerReadMs("x".repeat(1000), "brisk")).toBe(3000);
+    expect(cornerRingAt(1000, 3000, 9000)).toBe(9000);
+  });
+
+  it("resolves the URL before storage and ignores invalid values", () => {
+    expect(resolvePace(null, null)).toBe("relaxed");
+    expect(resolvePace(null, "brisk")).toBe("brisk");
+    expect(resolvePace("relaxed", "brisk")).toBe("relaxed");
+    expect(resolvePace("invalid", "brisk")).toBe("brisk");
+    expect(resolvePace("invalid", "invalid")).toBe("relaxed");
+  });
   it("leaves a prompt up long enough to read, longer for a longer hint", () => {
     expect(promptReadMs(undefined)).toBeGreaterThanOrEqual(2500);
     expect(promptReadMs("x".repeat(60))).toBeGreaterThan(promptReadMs("x".repeat(10)));

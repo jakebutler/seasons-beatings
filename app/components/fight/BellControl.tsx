@@ -6,8 +6,9 @@ import { BELL_WAIT_MS } from "@/src/domain/bell";
 import type { CornerState } from "@/src/ui/corner";
 import { primitiveLabel } from "@/src/ui/evidenceCopy";
 import { lessonFor } from "@/src/ui/lessons";
+import { cornerReadMs, cornerRingAt } from "@/src/ui/useAutoplay";
+import { setPace, usePace } from "@/src/ui/pace";
 
-const AUTO_RING_MS = 10_000;
 
 type Props = {
   corner: CornerState;
@@ -15,6 +16,7 @@ type Props = {
   pending?: boolean;
   onRing?: () => void;
   waitedMs?: number;
+  holdRequest?: number;
 };
 
 function clock(ms: number): string {
@@ -28,12 +30,21 @@ export function BellControl({
   pending = false,
   onRing,
   waitedMs,
+  holdRequest = 0,
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [held, setHeld] = useState(false);
   // Autoplay counts from the moment this corner reached the screen.
   const [shownAt] = useState(() => Date.now());
-  const lastTry = useRef(0);
+  const sent = useRef(false);
+  const lastHoldRequest = useRef(holdRequest);
+  const pace = usePace();
+  useEffect(() => {
+    if (holdRequest !== lastHoldRequest.current) {
+      lastHoldRequest.current = holdRequest;
+      setHeld(true);
+    }
+  }, [holdRequest]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
@@ -47,15 +58,19 @@ export function BellControl({
     !rung &&
     !pending &&
     now >= bell.enabledAt;
+  const next = ROUND_TABLE.find((r) => r.n === corner.forRound);
+  const nextLine = `Next: round ${corner.forRound} · ${next?.opponentName} · ${primitiveLabel(corner.forRound)}`;
+  const takeaway = corner.recapRound == null ? "Before the first bell" : lessonFor(corner.recapRound)?.takeaway ?? "";
+  const duration = cornerReadMs(takeaway + nextLine, pace);
   const autoRingAt =
-    bell != null ? Math.max(shownAt + AUTO_RING_MS, bell.enabledAt) : null;
+    bell != null ? cornerRingAt(shownAt, duration, bell.enabledAt) : null;
   const auto = mode === "autoplay" && !held;
 
   // Autoplay rings through the same /api/input route a player uses.
   useEffect(() => {
     if (!auto || !canRing || autoRingAt == null || !onRing) return;
-    if (now < autoRingAt || now - lastTry.current < 2000) return;
-    lastTry.current = now;
+    if (now < autoRingAt || sent.current) return;
+    sent.current = true;
     onRing();
   }, [auto, canRing, autoRingAt, now, onRing]);
 
@@ -85,7 +100,7 @@ export function BellControl({
     autoRingAt != null ? Math.max(0, Math.ceil((autoRingAt - now) / 1000)) : 0;
   const autoProgress =
     autoRingAt != null
-      ? Math.min(1, Math.max(0, 1 - (autoRingAt - now) / AUTO_RING_MS))
+      ? Math.min(1, Math.max(0, 1 - (autoRingAt - now) / Math.max(duration, autoRingAt - shownAt)))
       : 0;
 
   let status: string;
@@ -105,7 +120,6 @@ export function BellControl({
   }
 
   const action = lessonFor(corner.forRound)?.bellAction;
-  const next = ROUND_TABLE.find((r) => r.n === corner.forRound);
   return (
     <div
       className="bell-control"
@@ -146,11 +160,18 @@ export function BellControl({
               type="button"
               className="btn btn-gold"
               disabled={!canRing}
-              onClick={onRing}
+              onClick={() => { if (!sent.current) { sent.current = true; onRing?.(); } }}
               data-testid="ring-bell"
             >
               {rung ? "Bell rung" : "Ring now"}
             </button>
+            <div className="corner__pace" role="group" aria-label="Autoplay pace">
+              {(["relaxed", "brisk"] as const).map((choice) => (
+                <button key={choice} type="button" aria-pressed={pace === choice} onClick={() => setPace(choice)}>
+                  {choice === "relaxed" ? "Relaxed" : "Brisk"}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               className="btn btn-secondary"
@@ -169,7 +190,7 @@ export function BellControl({
             </p>
           </div>
           {!rung && !held ? (
-            <div className="corner__auto-bar" aria-hidden>
+            <div className="corner__auto-bar" aria-hidden data-duration-ms={duration}>
               <div style={{ width: `${autoProgress * 100}%` }} />
             </div>
           ) : null}
