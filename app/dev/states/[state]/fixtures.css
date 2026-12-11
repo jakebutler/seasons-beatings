@@ -1,0 +1,32 @@
+.fixture-label,
+.fixture-index {
+  padding: 0.25rem 1rem;
+  background: var(--deep);
+  color: var(--gold);
+  font: 0.75rem/1.4 var(--font-data), monospace;
+}
+
+.fixture-index a {
+  display: inline-block;
+  padding-block: 0.7rem;
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+
+.fixture-label {
+  position: sticky;
+  top: 0;
+  z-index: 21;
+}
+
+.fixture-label ~ .fight-page .stage {
+  scroll-margin-top: 2rem;
+}
+
+.fixture-index summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--cyan);
+  text-decoration: underline;
+}
