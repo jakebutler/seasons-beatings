@@ -72,7 +72,7 @@ The dossier and the corner show two fields, **His edge** and **Your answer**, an
 | Name | Role | Look | Line |
 |---|---|---|---|
 | Mike Retry | Player | Short, scrappy rookie who boxes in his winter woollies: a bobble hat in blue Fair Isle knit with a turned-up cream brim and a big cream pom, a ginger tuft at the nape, a cranberry scarf with two gold-striped tails down his back, a cream cable-knit jumper, cranberry mittens with a retry arrow on each, and trunks in the same blue Fair Isle as the hat. Seen from behind in the ring; from the front the retry arrow is knitted into the jumper. | "Never give up." |
-| Coach Orch | Coach, and the voice of the round 12 experiment | A snowy owl with steel brow tufts that sweep past the head in a V, gold eyes, a dispatcher's headset with the microphone at the beak, a quilted teal vest and a workflow clipboard under one wing. (Until 2026-12-11 an elderly human trainer; redrawn so he no longer reads as Mike's double. Owner to confirm.) | "Kid, watch your throughput." |
+| Coach Orch | Coach, and the voice of the round 12 experiment | A snowy owl with steel brow tufts that sweep past the head in a V, gold eyes, a dispatcher's headset with the microphone at the beak, a quilted teal vest and a workflow clipboard under one wing. (Until 2026-12-11 an elderly human trainer; the owner approved the owl the same day.) | "Kid, watch your throughput." |
 | Ref Scheduler | Referee; throws out banned punches and grants mercy passes | Striped robot referee with a digital clock face and amber accents | "Execution terminated." |
 
 ## Coach pep talks for round 12
