@@ -90,6 +90,10 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
   const hugArt = hug && hasHugFrames();
   const impactSeq = cues.impact?.seq;
   const worldRef = useRef<HTMLDivElement>(null);
+  // The taunt leaves by a CSS animation that an open prompt holds off. Once
+  // it has left it stays gone for the round: a prompt that opens later must
+  // not bring an old line back over the ring.
+  const [tauntLeftRound, setTauntLeftRound] = useState<number | null>(null);
 
   // Poses swap in for a few hundred milliseconds, so fetch this round's
   // drawings, the next opponent's, and the hug frames ahead of round 12,
@@ -234,12 +238,17 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
         </>
       ) : null}
 
-      {taunt && !hug && !finish ? (
+      {taunt && !hug && !finish && tauntLeftRound !== scene.round ? (
         <p
           className="stage__taunt"
           key={scene.round}
           aria-live="polite"
           data-prompt={promptOpen}
+          onAnimationEnd={(e) => {
+            if (e.animationName === "bubble-leave") {
+              setTauntLeftRound(scene.round);
+            }
+          }}
           style={
             {
               "--taunt-duration": `${Math.max(4, taunt.length / 12)}s`,

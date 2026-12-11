@@ -1151,6 +1151,16 @@
   --frame: var(--gold);
 }
 
+/*
+ * A bar taller than the screen (a long hint on a short landscape phone)
+ * scrolls inside itself instead of running off the top. Not while "Back to
+ * the ring" is showing: that tab sits outside the bar and would be clipped.
+ */
+.action-bar[data-docked="true"]:not(:has(.action-bar__back)) {
+  max-height: calc(100dvh - 12px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
 .action-bar__back,
 .corner summary {
   min-height: 44px;
