@@ -14,6 +14,7 @@ The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decision
 | Production budget for the plan | Seven counted campaigns, about 850 executions (PRIMETIME_PLAN section 6) | "At most two campaigns against production" per session |
 | Mike's look | Change his silhouette and colour, and check Coach Orch against the same question; the camera stays. P1, art track | "Owner to look and decide", P2 |
 | The round 12 score name | `recipient-loved-it` is renamed in the function itself, in the first backend deploy of the plan | Leaving it |
+| The merge to `main` | The owner cleared it on 2026-12-11: "you are clear to merge to main when everything is green" | Stopping at the pull request |
 | Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
 | One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
 
@@ -48,6 +49,36 @@ Drawn by Fable 5.2 (`fa0f412`, `6d13135`, `277fc26`, `9e8e033`), code reviewed b
 | The arena's lamp moved to x = 128 | At its old position it was outside the part of the arena a fight shows. On phones narrower than about 360 px it still loses its left few pixels | |
 | Not done: an edge check on scaled (non pixel-perfect) sources | Scaling fills the cell width, so the check would refuse every such source. Every current sprite is pixel-perfect | |
 
+### Autoplay pace (item 7)
+
+Built by Codex Astra 6.2 (`5e74cfc`), reviewed by Opus 5.5 (no blockers, three fixes in `43d97be`).
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Relaxed, the default, waits at each corner for 2.6 s plus 35 ms per character of the coach's line, clamped to 4 to 8 s. Brisk waits 3 s | The wait follows what there is to read, as prompts already do | A flat 10 s at every corner |
+| The pace is a two-way control on the bell, on screen whenever autoplay is counting down, and remembered in `localStorage` | The likely viewer is a judge with nobody presenting; a hidden parameter does nothing for them | |
+| `?pace=brisk` on a shared link is carried in the fight's URL and never written to storage | Review finding: opening someone's link overwrote the visitor's own choice | Writing it to storage |
+| Opening the corner reading holds autoplay, as "Hold here" does | A reader who opens the lesson should not have the bell rung under them | |
+| A bell request that fails re-arms after two seconds; the button reads "Bell sent…" meanwhile and "Hold here" is disabled | Review finding: one failed request left autoplay stuck behind a dead button | |
+| The pace only decides when the browser sends `game/bell.rung` | Nothing in the workflow is skipped or shortened, so every run id on the receipt is still real | |
+| Not done: a radiogroup for the pace control (it is two `aria-pressed` buttons); switching to Brisk after three seconds have passed rings at once | Nits from review, left | |
+
+### First live run of the branch, local stack, 2026-12-11
+
+The dev Convex deployment, `next dev` and the Inngest Dev Server. Production was not touched.
+
+| What | Result |
+|---|---|
+| `pnpm e2e` | 2 passed: autoplay reaches 12 of 12 observed; a refresh mid-run restores the fight |
+| Hands-off autoplay, 1440×760, Relaxed, recorded and watched | Receipt at 3:26. The bell was inside the viewport in all 200 samples |
+| Hands-off autoplay, 375×667, Brisk, recorded and watched, at the same time as the run above | Receipt at 2:48. The bell was inside the viewport in all 110 samples |
+| Meters in both runs | Knockout rounds 1 and 6 to 11 end at 0 and "K.O."; rounds 2 to 5 and 12 stay at 100 with "Contained" or "Cleared"; partial health was visible in rounds 6, 7 and 10 |
+| Title loop, 1280×720 and 375×812, recorded and watched | Plays cleanly. The primary button's bottom edge is at 709 of 720 and 647 of 812, with no scrolling |
+| Seen and left | For a moment as the hug appears the receipt reads "11 of 12 primitives observed", until round 12's evidence event is shown. It is true to the paced feed. The sub-labels under a finish banner are small on a phone |
+| Spike S11: can the Dev Server supply a throttled run's start time? | No. Its `runs` query returns `startedAt` equal to `queuedAt` for every `throttled-jab` run, to the microsecond. Round 7 keeps the clock each run records in its own step |
+
+Not verified by this run: anything on Inngest Cloud or the production Convex deployment, the post-deploy workflow, and two fights at once in production. Those wait for the merge and the owner's seven approved campaigns.
+
 ### The HUD and how a round ends (item 6, screen half)
 
 Built by Codex Astra 6.2 (`a52d3c7`), reviewed by Opus 5.5 (no blockers, two fixes). Verified on labelled fixtures, unit tests and a production build; not yet in a live fight.
@@ -59,7 +90,7 @@ Built by Codex Astra 6.2 (`a52d3c7`), reviewed by Opus 5.5 (no blockers, two fix
 | Round 4 cleared on a mercy pass after a wrong answer reads "Mercy pass", not "Read him" | Review finding: the round's evidence is `observed` on a mercy pass even when the stored answer was wrong, so the label claimed something that did not happen. "Mercy pass" is the HUD's existing word for it | |
 | For a campaign stored before meters, the HUD empties the bar on the clearing evidence only in knockout rounds | Review finding: it said "down" beside an opponent the stage now shows standing | |
 | Round 4 shows Mike's `block` or `dodge` from the stored resolved answer; a wrong answer raises the Mike-hit cue. Round 10's impact comes only from Mike's own entrance finishing | Item E; the poses existed and were never used | |
-| The bell reads "Ring the bell · throw the punch" (rounds 1, 3, 6, 9 have a named action); the corner shows his edge, your answer and the catch for the next opponent | PRIMETIME_PLAN 4.2 | |
+| The bell reads "Ring the bell · throw the punch" (rounds 1, 3, 6, 9 have a named action); the corner shows their edge, your answer and the catch for the next opponent | PRIMETIME_PLAN 4.2 | |
 | The dossier has one scroll area that the keyboard can reach; previous and next are arrows with full names for screen readers on a phone | The tape rows are three times as long as "Weakness" was | |
 | Noted, not changed: the warm pep talk in round 12 says "Nobody's hugged that robot in years" before the move is approved | It is the approved roster line, spoken inside round 12 itself. A stricter reading of "no spoilers" would mean rewording `WARM_PEP`; owner's call | |
 
@@ -69,7 +100,7 @@ Written by Codex Terra 6.1 (`6dd65f6`, `1bb52e5`), reviewed by Opus 5.5 (one blo
 
 | Decision | Why | Replaced |
 |---|---|---|
-| `tape.weakness` is replaced by `tape.edge`, `tape.answer` and an optional `tape.catch`, worded from the framing table in CHARACTER_ROSTER. The dossier shows "His edge", "Your answer" and "The catch" | Owner decision 1 | "Weakness" |
+| `tape.weakness` is replaced by `tape.edge`, `tape.answer` and an optional `tape.catch`, worded from the framing table in CHARACTER_ROSTER. The dossier shows "Their edge", "Your answer" and "The catch" (the owner chose "Their edge" over "His edge" on 2026-12-11, so the label fits every opponent) | Owner decision 1 | "Weakness" |
 | Round 2's two options are ordinary punches, ids `left-hook` and `right-cross`, and the hint is "Pick your punch." The function id `throw-illegal-move` and the step `check-naughty-list` stay | The player picks a punch, not a foul; Cole banned both in advance. The ids are stored on events and shown in the feed, so they change with the labels. Renaming the function would register a new function in Inngest | `low-blow`, `rabbit-punch`, "Coach insists: pick an illegal move." |
 | Round 3's two fault messages are Don's office losing the message. The function id `coach-corner` stays | The retries are still Mike's corner's: that is what invoking it demonstrates | "Coach dropped the playbook" |
 | Round 4's hint is unchanged | It already fits the frame, and autoplay reads "Coach said: …" from it. The parser is now one function, `src/ui/hint.ts`, used by the app and the headless player | Two copies of the parser |

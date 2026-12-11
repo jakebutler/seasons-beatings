@@ -241,7 +241,7 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
                 <dd>{d.tape.signature}</dd>
               </div>
               <div>
-                <dt>His edge</dt>
+                <dt>Their edge</dt>
                 <dd>{d.tape.edge}</dd>
               </div>
               <div>

@@ -446,7 +446,7 @@ for (const size of [sizes[0]!, sizes[1]!, sizes[3]!]) {
     const tape = dialog.locator(".dossier__tape");
     await tape.evaluate((e) => e.scrollIntoView({ block: "center" }));
     const rows = tape.locator("dt");
-    await expect(rows).toHaveText(["Stance", "Signature", "His edge", "Your answer", "The catch"]);
+    await expect(rows).toHaveText(["Stance", "Signature", "Their edge", "Your answer", "The catch"]);
     for (const row of await tape.locator(":scope > div").all()) await expectUncovered(row);
     for (const label of await rows.all()) {
       expect(await label.evaluate((el) => {

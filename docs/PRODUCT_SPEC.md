@@ -24,7 +24,7 @@ No judging criteria, video requirement or team rules are published. The submissi
 3. **The hug.** Round 12 ends with the mystery ultimate move, which is the hug.
 4. **The receipt.** Twelve primitives, each with what was actually observed and the run IDs that prove it. The player rates the ending, and that rating becomes a real score in an Inngest experiment.
 
-A full play takes about three to four minutes. Autoplay takes about 90 seconds.
+Autoplay takes about three and a half minutes on its default pace and under three on Brisk (measured 3:26 and 2:48 on 2026-12-11; see [DEMO_SCRIPT](DEMO_SCRIPT.md)). A hand-played run takes as long as the player takes to read.
 
 ## The twelve rounds
 

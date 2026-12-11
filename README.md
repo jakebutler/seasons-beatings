@@ -6,7 +6,7 @@
 
 The North Pole has adopted enterprise software architecture. Rookie boxer Mike Retry wants to throw one punch. Pressing the button starts one durable workflow that drags that punch through twelve rounds, one for each primitive taught in the course, against twelve opponents who are each a production incident wearing gloves.
 
-Choose *Throw the punch* to play, or *Watch it throw itself* to let autoplay run the whole thing in about 90 seconds.
+Choose *Throw the punch* to play, or *Watch it throw itself* to let autoplay run the whole thing in about three and a half minutes, or under three on the Brisk pace.
 
 ## Nothing is simulated
 

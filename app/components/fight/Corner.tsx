@@ -54,7 +54,7 @@ function NextUp({ round }: { round: number }) {
         ) : null}
       </div>
       <dl>
-        <dt className="corner__label">His edge</dt>
+        <dt className="corner__label">Their edge</dt>
         <dd className="corner__text">{lesson.tape.edge}</dd>
         <dt className="corner__label">Your answer</dt>
         <dd className="corner__text">{lesson.tape.answer}</dd>

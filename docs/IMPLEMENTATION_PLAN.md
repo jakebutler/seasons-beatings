@@ -111,7 +111,7 @@ At this gate the project can be submitted as it stands.
 ### Gate
 
 - A first-time player completes a run without instructions.
-- Autoplay is watchable from start to hug in about 90 seconds, with every round's primitive legible in the runtime panel.
+- Autoplay is watchable from start to hug in about three and a half minutes (under three on Brisk; the first target of 90 seconds predates the bell between rounds), with every round's primitive legible in the runtime panel.
 - The capacity screen appears at the cap and a replay plays from it.
 - One Playwright run of autoplay passes against production.
 

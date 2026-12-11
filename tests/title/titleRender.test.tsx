@@ -135,7 +135,7 @@ describe("open dossier", () => {
       <DossierDialog dossiers={dossiers} index={index} onIndex={() => {}} onClose={() => {}} />,
     );
     const withCatch = render(1);
-    expect(withCatch).toContain("His edge");
+    expect(withCatch).toContain("Their edge");
     expect(withCatch).toContain("Your answer");
     expect(withCatch).toContain("The catch");
     expect(withCatch).not.toMatch(/weakness/i);

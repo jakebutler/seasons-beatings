@@ -21,13 +21,13 @@ Three names changed on 2026-12-09. Fatal Frank became Cole Hardstop, because two
 | 11 | Batch Cassidy | Batching | Rust-orange gift-wrapping robot cowboy with a transparent energy chamber and hydraulic gloves | "Minimum order quantity: five." |
 | 12 | S.A.N.T.A. | Agent evals | White ceramic robotic Santa with obsidian joints, violet circuits, an expressive visor and a championship belt | "Your holiday spirit score is statistically insignificant." |
 
-## The frame: his edge, your answer
+## The frame: their edge, your answer
 
 Agreed with the owner on 2026-12-11 (see [DECISIONS](DECISIONS.md)). One rule for all twelve: **the opponent is the hazard on the other side of the workflow, and the primitive is always Mike's answer to it, never the opponent's power.** In the code this is already true: in every round the primitive is applied to Mike's own work.
 
-The dossier and the corner show two fields, **His edge** and **Your answer**, and **The catch** where the technique costs the player something they will feel. These replace "Weakness". The wording below is the source for `tape.edge`, `tape.answer` and `tape.catch` in `src/ui/lessons.ts`; every other line about an opponent (coach lines, "in the ring", "your move", the bio) has to agree with it.
+The dossier and the corner show two fields, **Their edge** and **Your answer**, and **The catch** where the technique costs the player something they will feel. These replace "Weakness". The wording below is the source for `tape.edge`, `tape.answer` and `tape.catch` in `src/ui/lessons.ts`; every other line about an opponent (coach lines, "in the ring", "your move", the bio) has to agree with it.
 
-| # | Opponent | The hazard, in plain words | His edge | Your answer | The catch |
+| # | Opponent | The hazard, in plain words | Their edge | Your answer | The catch |
 |---|---|---|---|---|---|
 | 1 | Frank N. Checkpoint | A job that dies halfway and starts again from the top | Falls apart mid-fight and makes you start over. Without a save, the punch you already landed would be thrown again | Durable steps, `step.run()`: the wind-up is saved the moment it lands. Only the follow-through is retried, so the hit counts once | |
 | 2 | Cole Hardstop | An error no retry can fix | Every punch is already on his Permanent Record. Throw it four times and it is refused four times; trying again only wears you out | `NonRetriableError` and `onFailure`: call a lost cause after one attempt, let the cleanup run once, and keep the tournament going | You do not win this one. You lose it quickly |

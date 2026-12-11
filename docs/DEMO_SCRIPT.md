@@ -1,20 +1,58 @@
 # Demo and submission
 
-## Judge-facing demo, about two minutes
+## How long it takes
 
-The demo is the app on autoplay. It is a real run every time; nothing is pre-recorded unless the app is at capacity, in which case the replay is labelled as one.
+Measured on 2026-12-11, hands-off, from pressing *Watch it throw itself* to the receipt, against the local Dev Server (two fights running at once):
 
-| Time | On screen | Say |
+| Pace | To the receipt | Round 4 begins | Round 8 begins | Round 12 begins |
+|---|---|---|---|---|
+| Relaxed (the default) | 3:26 | 0:57 | 2:03 | 3:17 |
+| Brisk | 2:48 | 0:45 | 1:37 | 2:39 |
+
+Relaxed waits at each corner for 2.6 seconds plus 35 ms per character of the coach's line, between 4 and 8 seconds. Brisk waits 3 seconds. Neither changes what the workflow does; the pace only decides when the browser sends the bell. Time the same run once against production before quoting these numbers to anyone, because Inngest Cloud adds its own latency to every step.
+
+The demo is always a real run. Nothing is pre-recorded unless the app is at capacity, in which case the replay is labelled as one.
+
+## They drive
+
+The likely case: a judge opens the URL and presses a button with nobody presenting. This is what they see on the default pace.
+
+| By | On screen |
+|---|---|
+| 0:00 | The title: Mike trading blows with four opponents in a loop, the pitch, and *Throw the punch* above the fold. They press *Watch it throw itself* |
+| 0:15 | Round 1 is over. Frank is down, the bar is empty and the runtime panel shows the retried step with its run id |
+| 0:30 | Round 2. Cole throws the banned punch out after one attempt and stays standing: "Contained" |
+| 1:00 | Round 3 has cleared with the tip secured from Don's office, and round 4 is opening on Flurry |
+| 2:00 | Seven rounds done: the wait for an event, the cancelled haymaker, the Twins and the throttled jabs. Round 8, the Kraken, is about to start |
+| 3:00 | Round 10 has ended and Cassidy's batch is filling in round 11 |
+| 3:17 | Round 12, S.A.N.T.A. and the ultimate move |
+| 3:26 | The receipt: twelve primitives, each with what was observed and its run ids, and the question that becomes a score |
+
+A judge who switches to **Brisk** on the bell (it is on screen from the first corner) reaches the receipt at 2:48. A link ending in `?pace=brisk` starts that way without changing what their browser remembers.
+
+If the app is at capacity they get the featured replay instead, headed "Replay of a real run from" and its date. It plays at the same reading pace with 1× and 2× buttons and *Skip to end*, which jumps straight to the receipt.
+
+## I drive
+
+For presenting it yourself in a slot of about four minutes. Start on *Watch it throw itself* and switch to Brisk at the first corner, then use the two buttons on the bell: **Hold here** stops the countdown while you talk (opening the corner reading does the same), and **Ring now** moves on.
+
+| Where | Do | Say |
 |---|---|---|
-| 0:00 | Title | "Throwing a punch is simple. Unless the North Pole adopted enterprise architecture." Press *Watch it throw itself*. |
-| 0:10 | Rounds 1 to 3 | "One button, one workflow. The punch lands, the follow-through fails and retries, and Frank is only hit once. Cole banned both punches, so the chosen punch fails fast. Don's office loses the message twice and the invoked corner retries." |
-| 0:35 | Rounds 4 and 5 | "Flurry waits for an event. Snooze sleeps on a haymaker until we cancel it." |
-| 0:50 | Rounds 6 to 8 | "Two heads, one punch at a time each: concurrency keys. Mash all you like, the jabs are throttled. Mash again and nothing fires until you stop: debounce." |
-| 1:15 | Rounds 9 to 11 | "Four clones, four runs, one retry. The express entrance moves Mike to the front of the King's queue. Cassidy sends short orders back, so five punches arrive as one batch." |
-| 1:40 | Round 12 | "S.A.N.T.A. is an agent eval. An experiment picks the coach's pep talk, and the ultimate move is..." Let the hug play. |
-| 1:55 | Receipt | "Twelve primitives, twelve sets of real run IDs, zero damage from the final move. Tell us if you loved it, and that becomes a score in the experiment." |
+| Title | Press *Watch it throw itself* | "Throwing a punch is simple. Unless the North Pole adopted enterprise architecture." |
+| Round 1, Frank | Hold at the corner after the K.O. | "One button started one workflow. The punch landed, the follow-through failed and was retried, and Frank was only hit once. That is a step." |
+| Round 2, Cole | Hold | "Cole has every punch on his Permanent Record. Retrying would be pointless, so the move fails fast, once, and the fight goes on. He is still standing." |
+| Round 3, Don | Hold | "Don's office loses the message twice. The corner is its own function, invoked by the fight, and it retries until the tip arrives." |
+| Round 4 | Ring now | One line: "Flurry is a wait for an event." |
+| Round 5, Snooze | Hold | "Snooze has a haymaker scheduled six seconds out. We ring the alarm, and the sleeping run really is cancelled before it wakes." |
+| Round 6 | Ring now | |
+| Round 7, Dasher | Hold | "Six jabs sent at once. The throttle lets them through one at a time; watch the bar." |
+| Rounds 8 to 11 | Ring now through each | "Debounce, fan-out with one retry, a priority queue, a batch of five." |
+| Round 12 | Let it play | "S.A.N.T.A. is an agent eval. An experiment picks the coach's pep talk, and the ultimate move is..." |
+| Receipt | Scroll the twelve rows | "Twelve primitives, twelve sets of real run ids. Tell us if you loved it, and that becomes a score in the experiment." |
 
-If time allows, play one round by hand. Round 8 is the best choice: the Kraken punishes mashing in a way anyone understands in five seconds.
+Budget: Brisk with no holds is 2:48, so six holds of about ten seconds each land near 3:50. This script has not been rehearsed by a person; run it once with a stopwatch and cut holds to fit the slot.
+
+If there is time for one round by hand, use round 8 from *Throw the punch*: the Kraken punishes mashing in a way anyone understands in five seconds.
 
 ## Submission form
 
