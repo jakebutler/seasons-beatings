@@ -12,13 +12,18 @@ export const MID = 48;
 /** Colour budget per fighter sprite (ART_DIRECTION: 16 to 32). */
 export const MAX_COLOURS = 32;
 export const ART_MODEL = "claude-fable-5-2";
+/** The day the set was first drawn. */
 export const ART_DATE = "2026-12-10";
+/** The primetime redraws: recorded on every sprite that changed that day. */
+export const ART_REVISED = "2026-12-11";
 
 export type Draw = () => Sprite;
 export type FighterArt = {
   id: string;
   /** One sentence on how the sprite was made, for PROVENANCE.md. */
   method: string;
+  /** The day it was last redrawn, when that is later than ART_DATE. */
+  date?: string;
   poses: Record<string, Draw>;
 };
 

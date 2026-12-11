@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Procedural pixel drawing: the soldier is drawn and finished once, then stamped behind himself as dim outline-only copies for the duplicate ghosts. Source: art/src/fighters/copycat-carl.ts.",
   "pixelPerfect": true,
   "anchor": {

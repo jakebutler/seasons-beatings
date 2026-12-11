@@ -1,6 +1,6 @@
 {
   "model": "claude-fable-5-2",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "method": "Procedural pixel drawing: lit ellipsoids for the mantle, chained capsules for tentacles, hand-placed eyes, teeth and light bulbs along polyline wires. Source: art/src/fighters/mash-kraken.ts.",
   "pixelPerfect": true,
   "anchor": {

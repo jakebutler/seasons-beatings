@@ -21,7 +21,18 @@ const BRASS = material("arena-brass", ["#3a2a1c", "#6b4a26", "#a9792f", "#d9a84a
 
 const LEDS = [PAL.cyan, PAL.success, PAL.retry, PAL.failure].map((c) => flat(c));
 const BULBS = [PAL.cranberry, PAL.gold, "#3aa37f", PAL.cyan].map((c) => flat(c));
-const BULB_DIM = flat("#3d2a2f");
+const BULB_GLINT = flat("#fff6e0");
+const WIRE = flat("#1d4a3c");
+const LAMP_GLOW = flat("#ffe3ae");
+const LAMP_HOT = flat("#fff6e0");
+
+/**
+ * The key lamp hangs here. The fight stage only shows the middle of the arena
+ * (221 pixels on a desktop, 171 on a phone), so the lamp sits inside both
+ * crops, upper left of the ring, where the roster's key light comes from.
+ */
+export const LAMP_X = 128;
+const LAMP_TOP = 6;
 
 const BAYER = [
   [0, 8, 2, 10],
@@ -99,30 +110,90 @@ function roseWindow(s: Sprite, cx: number, cy: number, r: number) {
     const y = Math.round(cy - Math.abs(Math.sin(a) * d) * 0.9 - 2);
     if (s.matAt(x, y) === GLASS) s.px(x, y, ICE, 4);
   }
-  // Snowflake-gear tracery.
-  for (let k = 0; k < 6; k++) {
-    const a = (k * Math.PI) / 3 + Math.PI / 6;
-    s.line(cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, ICE, 0);
-  }
-  s.arc(cx, cy, r * 0.55, 0, 360, ICE, 0);
-  s.ball(cx, cy, 4, 4, ICE, { tone: 1, contour: "none" });
-  s.ball(cx, cy, 2, 2, ICE, { tone: 3, contour: "none" });
+  // Tracery: one mullion and one transom, three pixels wide and dead straight,
+  // so they read as stone bars. Anything thinner or off-axis reads as a crack.
+  const bar = (x0: number, y0: number, w: number, h: number) => {
+    for (let y = y0; y < y0 + h; y++) {
+      for (let x = x0; x < x0 + w; x++) {
+        if (s.matAt(x, y) !== GLASS) continue;
+        // Lit on the left and top faces, shadowed on the right and bottom.
+        const lit = w < h ? x === x0 : y === y0;
+        const dark = w < h ? x === x0 + w - 1 : y === y0 + h - 1;
+        s.px(x, y, ICE, lit ? 2 : dark ? 0 : 1);
+      }
+    }
+  };
+  bar(cx - 1, Math.floor(cy - r), 3, 2 * r);
+  bar(Math.floor(cx - r), cy - 1, 2 * r, 3);
+  // The boss where they cross: a small snowflake-gear hub.
+  s.ball(cx + 0.5, cy + 0.5, 6, 6, ICE, { tone: 0, contour: "none" });
+  s.ball(cx + 0.5, cy + 0.5, 5, 5, ICE, { tone: 1, contour: "none" });
+  s.ball(cx + 0.5, cy + 0.5, 2.5, 2.5, ICE, { tone: 3, contour: "none" });
+  s.px(cx - 1, cy - 1, ICE, 4);
   s.arc(cx, cy, r + 1, 0, 360, ICE, 2);
   s.arc(cx, cy, r + 1, 180, 290, ICE, 3);
 }
 
+/**
+ * One swag of lights: a visible wire and four bulbs, each three pixels wide
+ * and four tall with a glint, so every bulb is a shape and not a speck.
+ */
 function garland(s: Sprite, x0: number, x1: number, y: number, sag: number) {
   const n = x1 - x0;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const yy = Math.round(y + Math.sin(u * Math.PI) * sag);
-    s.px(x0 + i, yy, WALL, 0);
-    if (i % 7 === 3) {
-      const b = BULBS[Math.floor((x0 + i) / 7) % BULBS.length]!;
-      const on = hash(x0 + i, 5) > 0.18;
-      s.px(x0 + i, yy + 1, on ? b : BULB_DIM).px(x0 + i, yy + 2, on ? b : BULB_DIM);
-    }
+  const at = (i: number) => Math.round(y + Math.sin((i / n) * Math.PI) * sag);
+  for (let i = 0; i <= n; i++) s.px(x0 + i, at(i), WIRE);
+  for (let i = 8; i < n; i += 16) {
+    const x = x0 + i;
+    // The lamp hangs where two swags meet; no bulb is drawn behind its shade.
+    if (Math.abs(x - LAMP_X) < 20) continue;
+    const b = BULBS[Math.floor(x / 16) % BULBS.length]!;
+    const top = at(i) + 1;
+    s.px(x, top, WIRE);
+    s.px(x, top + 1, b);
+    s.rect(x - 1, top + 2, 3, 2, b);
+    s.px(x, top + 4, b);
+    s.px(x - 1, top + 2, BULB_GLINT);
   }
+}
+
+/** A wide brass pendant with a hot bulb under it and its light on the wall. */
+function lamp(s: Sprite) {
+  const x = LAMP_X;
+  const y = LAMP_TOP;
+  // The pool it throws on the racks and wall below, widening as it falls.
+  s.shift(
+    (px, py) => {
+      const d = py - (y + 15);
+      if (d < 0 || py >= HORIZON) return false;
+      if (Math.abs(px + 0.5 - x) > 15 + d * 0.5) return false;
+      return dither(px, py, 0.8 - d / 80);
+    },
+    1,
+    [WALL, RACK],
+  );
+  // Cable and cap.
+  s.rect(x - 1, y, 2, 4, RACK, { tone: 0 });
+  s.rect(x - 4, y + 3, 8, 2, BRASS, { tone: 1 });
+  // Shade: lit on the left slope, dark on the right, a bright lip.
+  const shade = [
+    [x - 6, y + 5],
+    [x + 6, y + 5],
+    [x + 16, y + 13],
+    [x - 16, y + 13],
+  ] as const;
+  s.poly(shade, BRASS, { shade: "flat", tone: 2, contour: "none" });
+  s.shift((px, py) => py >= y + 5 && py < y + 13 && px < x - 2 - (py - y - 5) * 0.4, 1, BRASS);
+  s.shift((px, py) => py >= y + 5 && py < y + 13 && px > x + 3 + (py - y - 5) * 0.5, -1, BRASS);
+  s.line(x - 7, y + 5, x - 16, y + 12, BRASS, 4);
+  s.rect(x - 17, y + 13, 34, 2, BRASS, { tone: 3 });
+  s.rect(x + 6, y + 13, 11, 2, BRASS, { tone: 1 });
+  s.rect(x - 17, y + 13, 8, 1, BRASS, { tone: 4 });
+  // The bulb, showing under the lip.
+  s.rect(x - 11, y + 15, 22, 1, LAMP_GLOW);
+  s.rect(x - 8, y + 15, 16, 1, LAMP_HOT);
+  s.rect(x - 7, y + 16, 14, 1, LAMP_GLOW);
+  s.rect(x - 4, y + 16, 8, 1, LAMP_HOT);
+  s.rect(x - 3, y + 17, 6, 1, LAMP_GLOW);
 }
 
 function post(s: Sprite, x: number) {
@@ -143,8 +214,8 @@ export function drawArena(): Sprite {
 
   // Back wall, with a warm pool from the lamp upper left and a cool one right.
   s.rect(0, 0, ARENA_W, HORIZON, WALL, { tone: 1 });
-  s.shift((x, y) => y < HORIZON && dither(x, y, 0.9 - Math.hypot((x - 70) / 150, (y - 8) / 70)), 1, WALL);
-  s.shift((x, y) => y < HORIZON && dither(x, y, 0.75 - Math.hypot((x - 70) / 90, (y - 8) / 45)), 1, WALL);
+  s.shift((x, y) => y < HORIZON && dither(x, y, 0.9 - Math.hypot((x - LAMP_X) / 150, (y - 14) / 70)), 1, WALL);
+  s.shift((x, y) => y < HORIZON && dither(x, y, 0.75 - Math.hypot((x - LAMP_X) / 90, (y - 14) / 45)), 1, WALL);
   s.shift((x, y) => y < HORIZON && y < 14 && dither(x, y, 0.6), -1, WALL);
   // Wall panel seams.
   for (let x = 0; x < ARENA_W; x += 24) s.rect(x, 0, 1, HORIZON, WALL, { tone: 0 });
@@ -162,9 +233,10 @@ export function drawArena(): Sprite {
   s.rect(0, 0, ARENA_W, 6, RACK, { tone: 0 });
   s.rect(0, 6, ARENA_W, 1, ICE, { tone: 1 });
   for (let x = 3; x < ARENA_W; x += 4) {
-    const len = 1 + Math.floor(hash(x, 3) * hash(x, 9) * 12);
-    s.rect(x, 7, 1, len, ICE, { tone: len > 6 ? 2 : 1 });
-    if (len > 4) s.px(x, 7 + len - 1, ICE, 3);
+    // Short, so they stay a fringe on the beam and leave the garland clear.
+    const len = 1 + Math.floor(hash(x, 3) * hash(x, 9) * 6);
+    s.rect(x, 7, 1, len, ICE, { tone: len > 3 ? 2 : 1 });
+    if (len > 3) s.px(x, 7 + len - 1, ICE, 3);
   }
   for (let x = 0; x < ARENA_W; x += 64) garland(s, x, x + 64, 9, 7);
 
@@ -213,10 +285,8 @@ export function drawArena(): Sprite {
   post(s, 28);
   post(s, ARENA_W - 34);
 
-  // Lamp, upper left: the warm key every sprite is lit by.
-  s.rect(66, 6, 2, 6, RACK, { tone: 0 });
-  s.poly([[60, 12], [74, 12], [78, 17], [56, 17]], BRASS, { shade: "flat", tone: 2, contour: "none" });
-  s.rect(58, 17, 18, 1, flat("#ffe3ae"));
+  // Lamp, upper left of the ring: the warm key every sprite is lit by.
+  lamp(s);
 
   return s;
 }

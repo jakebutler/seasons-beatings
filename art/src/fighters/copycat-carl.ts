@@ -3,7 +3,7 @@
  * his chest branches into four, a wind-up key sticks out of his back, and
  * faint copies of him hang in the air on either side.
  */
-import { CELL, FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, CELL, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { Sprite, flat, material, type Material } from "../lib/sprite";
 
 const ICE = material("carl-ice", "#7fd3ea", { shiny: true });
@@ -277,9 +277,11 @@ function down(): Sprite {
   out.blit(body);
   const covered = new Uint8Array(CELL * CELL);
   for (let i = 0; i < covered.length; i++) covered[i] = body.m[i]! >= 0 ? 1 : 0;
-  // The copies come loose and drift up and away.
-  ghost(out, covered, body, -7, -7, GHOST_NEAR);
-  ghost(out, covered, body, 5, -15, GHOST_FAR);
+  // One copy is left, still on its feet behind him: the standing soldier in
+  // outline, a full shoulder to the left so it never crosses his own edge.
+  // (Two offset copies of the seated body crossed each other and read as
+  // noise.)
+  ghost(out, covered, figure("idle"), -18, 0, GHOST_NEAR);
   return out;
 }
 
@@ -333,6 +335,7 @@ function clones(): Sprite {
 
 export const copycatCarl: FighterArt = {
   id: "copycat-carl",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: the soldier is drawn and finished once, then stamped behind himself as dim outline-only copies for the duplicate ghosts.",
   poses: {

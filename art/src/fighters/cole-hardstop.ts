@@ -4,15 +4,17 @@
  * When the referee stops the fight after one attempt he has braced for three
  * more, and topples flat.
  */
-import { FLOOR, M, MAX_COLOURS, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M, MAX_COLOURS } from "../lib/kit";
 import { flat, material, type Pt, type Sprite } from "../lib/sprite";
 
+// Charcoal, one step lighter than the arena's racks and wall in every tone,
+// so his mass separates from the machine room behind him.
 const COAL = material("cole-coal", [
-  "#0d1029",
-  "#1f2338",
-  "#373c55",
-  "#59607e",
-  "#8d95b5",
+  "#161a36",
+  "#2c3150",
+  "#4a5072",
+  "#6f7799",
+  "#a3abc9",
 ]);
 const WRAP = M.cranberry;
 const SIGN = M.gold;
@@ -337,6 +339,7 @@ function defeated(): Sprite {
 
 export const coleHardstop: FighterArt = {
   id: "cole-hardstop",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: faceted polygons lit as rock, hand wraps recoloured in place over the fists, hand-placed ember eyes, cracks and warning emblem.",
   poses: {

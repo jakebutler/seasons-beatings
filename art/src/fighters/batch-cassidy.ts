@@ -4,7 +4,7 @@
  * accepts orders of five. An ivory gift ribbon is slung like a bandolier and
  * his gloves ride on hydraulic pistons.
  */
-import { FLOOR, M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, FLOOR, M } from "../lib/kit";
 import { flat, material, type Sprite } from "../lib/sprite";
 
 const RUST = material("cassidy-rust", "#c9622e");
@@ -126,7 +126,7 @@ function draw(pose: "idle" | "hit" | "defeated" | "attack"): Sprite {
    * punch; feet stay planted.
    */
   const sx = (y: number) =>
-    hit ? Math.round((76 - y) / 9) : atk ? -Math.round((76 - y) / 7) : 0;
+    hit ? Math.round((76 - y) / 9) : atk ? -Math.round((76 - y) / 5.2) : 0;
   /** Defeated: he sits down hard, so everything above the legs drops. */
   const drop = down ? 14 : 0;
 
@@ -308,6 +308,7 @@ function draw(pose: "idle" | "hit" | "defeated" | "attack"): Sprite {
 
 export const batchCassidy: FighterArt = {
   id: "batch-cassidy",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: lit slabs and capsules, the ribbon painted over the torso so it keeps its shading, hand-placed energy cells, spurs and visor eyes.",
   poses: {

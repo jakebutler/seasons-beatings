@@ -3,7 +3,7 @@
  * pajamas and a nightcap, with pillows strapped to his paws and a brass
  * twin-bell alarm clock on a strap at his belly.
  */
-import { M, cell, type FighterArt } from "../lib/kit";
+import { ART_REVISED, cell, type FighterArt, M } from "../lib/kit";
 import { flat, material, type Sprite } from "../lib/sprite";
 
 const PJ = material("snooze-pj", "#9383cf");
@@ -265,6 +265,7 @@ function draw(pose: Pose): Sprite {
 
 export const snoozeBruise: FighterArt = {
   id: "snooze-bruise",
+  date: ART_REVISED,
   method:
     "Procedural pixel drawing: lit ellipsoids for the bear and pajamas, a polka-dot print painted over the cloth so it keeps the shading, hand-placed face, clock hands and bell sparks.",
   poses: {

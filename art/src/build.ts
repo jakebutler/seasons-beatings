@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { drawArena } from "./arena";
-import { ART_DATE, ART_MODEL, CELL, FLOOR, MAX_COLOURS } from "./lib/kit";
+import { ART_DATE, ART_MODEL, ART_REVISED, CELL, FLOOR, MAX_COLOURS } from "./lib/kit";
 import type { Sprite } from "./lib/sprite";
 import { EXTRAS, FIGHTERS } from "./roster";
 import { drawTitle } from "./title";
@@ -17,7 +17,13 @@ const RAW = path.join(process.cwd(), "art", "raw");
 async function emit(
   rel: string,
   sprite: Sprite,
-  o: { method: string; source: string; anchor?: { x: number; y: number }; budget?: number },
+  o: {
+    method: string;
+    source: string;
+    date?: string;
+    anchor?: { x: number; y: number };
+    budget?: number;
+  },
 ) {
   if (o.budget) sprite.budget(o.budget);
   const file = path.join(RAW, `${rel}.png`);
@@ -27,7 +33,7 @@ async function emit(
     JSON.stringify(
       {
         model: ART_MODEL,
-        date: ART_DATE,
+        date: o.date ?? ART_DATE,
         method: `${o.method} Source: ${o.source}.`,
         pixelPerfect: true,
         ...(o.anchor ? { anchor: o.anchor } : {}),
@@ -46,6 +52,7 @@ async function main() {
     for (const [pose, draw] of Object.entries(f.poses)) {
       await emit(`${f.id}/${pose}`, draw(), {
         method: f.method,
+        date: f.date,
         source: `art/src/fighters/${f.id}.ts`,
         anchor: { x: CELL / 2, y: FLOOR + 1 },
         budget: MAX_COLOURS,
@@ -55,6 +62,7 @@ async function main() {
   for (const x of EXTRAS) {
     await emit(x.path, x.draw(), {
       method: x.method,
+      date: x.date,
       source: x.source,
       budget: x.budget,
     });
@@ -63,11 +71,13 @@ async function main() {
     method:
       "Procedural pixel drawing: flat tones with ordered dithering for the light pools, hashed LEDs so the racks never change between builds.",
     source: "art/src/arena.ts",
+    date: ART_REVISED,
   });
   await emit("title/key-art", drawTitle(), {
     method:
       "Composited by code from the game's own sprites at 1:1: the arena, eleven opponents relit as silhouettes that keep their rim light and glows, S.A.N.T.A. and Mike.",
     source: "art/src/title.ts",
+    date: ART_REVISED,
   });
 }
 
