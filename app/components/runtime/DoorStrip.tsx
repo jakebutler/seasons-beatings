@@ -3,12 +3,12 @@ type Props = {
   status: "active" | "completed" | "abandoned";
 };
 
+const MARK = { cleared: "✓", current: "▶", shut: "·" } as const;
+
+/** Twelve doors: cleared, current or shut. State is a mark as well as a colour. */
 export function DoorStrip({ currentRound, status }: Props) {
   return (
-    <ol
-      className="flex w-full gap-1"
-      aria-label="Twelve rounds"
-    >
+    <ol className="door-strip" aria-label="Twelve rounds">
       {Array.from({ length: 12 }, (_, i) => {
         const n = i + 1;
         let state: "cleared" | "current" | "shut" = "shut";
@@ -32,6 +32,9 @@ export function DoorStrip({ currentRound, status }: Props) {
             aria-current={state === "current" ? "step" : undefined}
           >
             <span aria-hidden>{n}</span>
+            <span className="door__mark" aria-hidden>
+              {MARK[state]}
+            </span>
             <span className="sr-only">{state}</span>
           </li>
         );

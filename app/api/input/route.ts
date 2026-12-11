@@ -8,7 +8,7 @@ const InputBody = z
   .object({
     token: z.string().min(40),
     inputId: z.string().uuid(),
-    kind: z.enum(["answer", "cancel", "jab", "charge", "combo", "react"]),
+    kind: z.enum(["answer", "cancel", "jab", "charge", "combo", "react", "bell"]),
     choice: z.string().max(32).optional(),
   })
   .strict();

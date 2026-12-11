@@ -37,6 +37,7 @@ type View = {
         cap: number;
         closesAt?: number;
       }
+    | { type: "bell"; forRound: number; enabledAt: number; closesAt: number }
     | { type: "cancel"; landsAt: number }
     | { type: "react" }
     | { type: string };
@@ -123,6 +124,7 @@ async function main() {
   let partialComboDone = false;
   let reacted = false;
   const mashSent = new Map<string, number>();
+  const bellsRung = new Set<string>();
   const roundResults: Array<{
     round: number;
     status: string;
@@ -194,6 +196,24 @@ async function main() {
         ),
       );
       process.exit(view.status === "completed" ? 0 : 2);
+    }
+
+    if (view.control.type === "bell") {
+      const control = view.control as {
+        type: "bell";
+        forRound: number;
+        enabledAt: number;
+      };
+      const bellKey = `bell:${control.forRound}`;
+      if (!bellsRung.has(bellKey)) {
+        const wait = Math.max(0, control.enabledAt - Date.now());
+        if (wait > 0) await sleep(wait + 50);
+        const res = await postInput(base, token, { kind: "bell" });
+        if (res.status === 202) bellsRung.add(bellKey);
+        console.log(`input kind=bell forRound=${control.forRound} status=${res.status}`);
+      }
+      await sleep(150);
+      continue;
     }
 
     if (view.control.type === "cancel") {

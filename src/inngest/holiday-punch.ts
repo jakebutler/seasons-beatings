@@ -2,6 +2,7 @@ import { inngest } from "./client";
 import { holidayPunchConfig } from "./config";
 import { punchRequested } from "./events";
 import {
+  bell,
   playRound,
   type RoundCtx,
   type RoundModule,
@@ -86,6 +87,8 @@ export const holidayPunch = inngest.createFunction(
     );
 
     for (const round of ROUNDS) {
+      // The workflow really waits here until the player is ready.
+      await bell(ctx, round.n);
       const outcome = await playRound(ctx, round);
       if (outcome === "abandoned") {
         return { status: "abandoned" as const, round: round.n };

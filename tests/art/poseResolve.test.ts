@@ -14,3 +14,18 @@ describe("poseFileKey", () => {
     expect(poseFileKey("santa", "defeated")).toBe("defeated");
   });
 });
+
+describe("spriteFiles", () => {
+  it("lists every drawing a fighter has, variants included, and nothing for a stranger", async () => {
+    const { spriteFiles } = await import("@/src/ui/fightersManifest");
+    expect(spriteFiles("mutex-twins")).toEqual([
+      "/fighters/mutex-twins/argue.png",
+      "/fighters/mutex-twins/defeated.png",
+      "/fighters/mutex-twins/hit-left.png",
+      "/fighters/mutex-twins/hit-right.png",
+      "/fighters/mutex-twins/hit.png",
+      "/fighters/mutex-twins/idle.png",
+    ]);
+    expect(spriteFiles("nobody")).toEqual([]);
+  });
+});

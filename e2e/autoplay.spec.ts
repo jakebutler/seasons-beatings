@@ -10,6 +10,7 @@ test.describe("autoplay campaign", () => {
   });
 
   test("Watch it throw itself reaches 12 of 12 observed", async ({ page }) => {
+    test.setTimeout(480_000);
     await page.goto("/");
     await expect(
       page.getByRole("button", { name: /Watch it throw itself/i }),
@@ -18,10 +19,41 @@ test.describe("autoplay campaign", () => {
     await page.getByRole("button", { name: /Watch it throw itself/i }).click();
     await page.waitForURL(/\/punch\//, { timeout: 30_000 });
 
+    // The workflow waits for a bell before every round. The first one is
+    // left to autoplay's own countdown; the rest are rung here ("Ring now")
+    // so the run does not sit through eleven more countdowns.
+    const firstCorner = page.locator('[data-testid="corner"][data-for-round="1"]');
+    await expect(firstCorner).toBeVisible({ timeout: 30_000 });
+    await expect(firstCorner).toContainText("step.waitForEvent");
+    await expect(firstCorner).toContainText(/Autoplay rings in \d+s/);
+    await expect(page.getByTestId("lesson")).toBeVisible({ timeout: 30_000 });
+
     // Mid-run screenshots per round when the door / round label advances.
     const seen = new Set<number>();
-    const deadline = Date.now() + 200_000;
+    const corners = new Set<number>();
+    const deadline = Date.now() + 330_000;
     while (Date.now() < deadline) {
+      const corner = page.getByTestId("corner");
+      if (await corner.count()) {
+        const forRound = Number(await corner.getAttribute("data-for-round"));
+        const ring = page.getByTestId("ring-bell");
+        if (forRound > 1 && !corners.has(forRound) && (await ring.isEnabled())) {
+          corners.add(forRound);
+          // The recap is the stored evidence of the round just fought.
+          await expect(page.getByTestId("corner-evidence")).not.toContainText(
+            "No evidence is stored",
+          );
+          if (forRound === 2) {
+            await page.screenshot({
+              path: path.join(SHOT_DIR, "corner-02.png"),
+              fullPage: true,
+            });
+          }
+          await ring.click();
+          continue;
+        }
+      }
+
       const label = page.getByText(/Round \d+ of 12/);
       if (await label.count()) {
         const text = await label.first().innerText();
@@ -41,8 +73,13 @@ test.describe("autoplay campaign", () => {
         const copy = await receipt.innerText();
         if (/12 of 12/.test(copy)) break;
       }
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(500);
     }
+
+    // Every round after the first was started by a bell rung from this page.
+    expect([...corners].sort((x, y) => x - y)).toEqual([
+      2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
 
     await expect(page.getByTestId("receipt-observed")).toContainText(
       "12 of 12",
@@ -85,7 +122,9 @@ test.describe("autoplay campaign", () => {
       timeout: 60_000,
     });
 
-    // Wait until we are past the title of round 1 starting.
+    // Ring the first bell and let round 1 get going.
+    await page.getByTestId("ring-bell").click();
+    await expect(page.getByTestId("lesson")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(4000);
     const before = page.url();
     await page.reload();

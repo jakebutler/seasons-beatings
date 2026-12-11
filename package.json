@@ -11,7 +11,9 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "verify:campaign": "tsx scripts/verify-campaign.ts",
+    "art:build": "tsx art/src/build.ts",
     "art:process": "tsx scripts/pixelate.ts",
+    "art": "pnpm art:build && pnpm art:process",
     "e2e": "playwright test"
   },
   "dependencies": {

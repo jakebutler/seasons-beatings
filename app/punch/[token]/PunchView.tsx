@@ -14,10 +14,12 @@ import {
 import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
 import { ControlArea } from "@/app/components/fight/ControlArea";
+import { Corner } from "@/app/components/fight/Corner";
 import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
+import { cornerFor } from "@/src/ui/corner";
 import { startPunch } from "@/src/ui/startPunch";
 import {
   clearContinueToken,
@@ -26,6 +28,8 @@ import {
 import type { CampaignView } from "@/src/ui/types";
 import { useAutoplay } from "@/src/ui/useAutoplay";
 import { useCampaignInput } from "@/src/ui/useCampaignInput";
+import { usePacedView } from "@/src/ui/usePacedView";
+import { useRingInView } from "@/src/ui/useRingInView";
 
 type Props = {
   featuredToken?: string | null;
@@ -44,10 +48,14 @@ export function PunchView({ featuredToken }: Props) {
   const params = useParams<{ token: string }>();
   const token = params.token;
   const router = useRouter();
-  const view = useQuery(
+  const live = useQuery(
     api.campaigns.view,
     token ? { token } : "skip",
   ) as CampaignView | null | undefined;
+  // What the screen shows: the stored feed at reading pace. Everything below
+  // renders from it, and autoplay acts on it, so nothing is answered before
+  // it has been on screen.
+  const view = usePacedView(live);
 
   const { submit, pending, error, rejected, clearError } =
     useCampaignInput(token);
@@ -65,21 +73,26 @@ export function PunchView({ featuredToken }: Props) {
     () => false,
   );
 
-  const maxSeq = useMemo(() => {
+  const liveMaxSeq = useMemo(() => {
+    if (!live) return 0;
+    return live.feed.reduce((m, e) => Math.max(m, e.seq), 0);
+  }, [live]);
+  const shownMaxSeq = useMemo(() => {
     if (!view) return 0;
     return view.feed.reduce((m, e) => Math.max(m, e.seq), 0);
   }, [view]);
 
+  // From the press until an event stored after it reaches the screen.
   const anticipation =
-    anticipateAfterSeq != null && maxSeq <= anticipateAfterSeq;
+    anticipateAfterSeq != null && shownMaxSeq <= anticipateAfterSeq;
 
   useEffect(() => {
     if (token) writeContinueToken(token);
   }, [token]);
 
   useEffect(() => {
-    if (view === null) clearContinueToken();
-  }, [view]);
+    if (live === null) clearContinueToken();
+  }, [live]);
 
   const autoplayOn = view?.mode === "autoplay" && view.status === "active";
   useAutoplay(Boolean(autoplayOn), view ?? null, submit);
@@ -113,8 +126,8 @@ export function PunchView({ featuredToken }: Props) {
   }, [view]);
 
   const markAnticipate = useCallback(() => {
-    setAnticipateAfterSeq(maxSeq);
-  }, [maxSeq]);
+    setAnticipateAfterSeq(liveMaxSeq);
+  }, [liveMaxSeq]);
 
   const onAnswer = useCallback(
     async (choice: string) => {
@@ -134,6 +147,9 @@ export function PunchView({ featuredToken }: Props) {
     },
     [submit, markAnticipate],
   );
+  const onRing = useCallback(async () => {
+    await submit("bell");
+  }, [submit]);
   const onReact = useCallback(
     async (choice: "loved" | "humbug") => {
       await submit("react", choice, { freshId: true });
@@ -159,10 +175,28 @@ export function PunchView({ featuredToken }: Props) {
     );
   }, [view]);
 
+  const corner = useMemo(() => (view ? cornerFor(view) : null), [view]);
+  const cornerRound = corner?.forRound ?? null;
+  useRingInView(cornerRound);
+
+  // The corner is announced once, when it opens.
+  useEffect(() => {
+    if (cornerRound == null || !liveRef.current) return;
+    liveRef.current.textContent =
+      cornerRound === 1
+        ? "The workflow is waiting for the bell before round 1."
+        : `Round ${cornerRound - 1} is over. The workflow is waiting for the bell before round ${cornerRound}.`;
+  }, [cornerRound]);
+
   if (view === undefined) {
     return (
-      <main className="flex flex-1 items-center justify-center p-8">
-        <p className="text-steel" role="status">
+      <main className="fight-loading">
+        <div className="fight-loading__dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+        <p className="font-display text-[0.625rem] uppercase" role="status">
           Loading the punch…
         </p>
       </main>
@@ -198,7 +232,7 @@ export function PunchView({ featuredToken }: Props) {
           onRetry={() => void throwAnother()}
           retryLabel="Throw another"
         />
-        <div className="w-full max-w-3xl">
+        <div className="fight-drawer-body w-full max-w-3xl">
           <RuntimePanel view={view} />
         </div>
       </main>
@@ -206,44 +240,63 @@ export function PunchView({ featuredToken }: Props) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 p-3 md:p-4">
+    <main className="fight-page">
+      <h1 className="sr-only">Season&apos;s Beatings: the fight</h1>
       <div ref={liveRef} className="sr-only" aria-live="polite" aria-atomic="true" />
 
       {connectionLost ? (
-        <div
-          className="rounded border border-failure/60 bg-failure/10 px-3 py-2 text-sm text-failure"
-          role="alert"
-        >
-          Connection lost. Reconnecting when the network returns…
-          <Link href="/" className="ml-2 underline">
-            Title
-          </Link>
+        <div className="pixel-frame fight-alert fight-alert--fail" role="alert">
+          <span>Connection lost. Reconnecting when the network returns…</span>
+          <Link href="/">Title</Link>
         </div>
       ) : null}
 
       {rejected || error ? (
-        <div
-          className="rounded border border-retry/60 bg-retry/10 px-3 py-2 text-sm text-retry"
-          role="alert"
-        >
-          {rejected ? `Input rejected: ${error}` : error}
-          <button
-            type="button"
-            className="ml-3 underline"
-            onClick={clearError}
-          >
+        <div className="pixel-frame fight-alert" role="alert">
+          <span>{rejected ? `Input rejected: ${error}` : error}</span>
+          <button type="button" onClick={clearError}>
             Dismiss
           </button>
-          <Link href="/" className="ml-3 underline">
-            Throw another
-          </Link>
+          <Link href="/">Throw another</Link>
         </div>
       ) : null}
 
-      <div className="grid flex-1 gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-h-0 flex-col gap-3">
-          <Arena view={view} anticipation={anticipation} />
-          {!hugDone ? <RoundPresentation view={view} hugMoment={false} /> : null}
+      <div className="fight-grid">
+        <div className="fight-main">
+          <Arena
+            view={view}
+            anticipation={anticipation}
+            commentary={!corner || hugDone}
+          >
+            {hugDone ? null : corner ? (
+              <Corner
+                key={corner.forRound}
+                view={view}
+                corner={corner}
+                mode={view.mode === "autoplay" ? "autoplay" : "play"}
+                pending={pending}
+                onRing={onRing}
+              />
+            ) : (
+              <div
+                className="panel controls"
+                ref={controlRef}
+                tabIndex={-1}
+                aria-label="Controls"
+              >
+                <ControlArea
+                  control={view.control}
+                  round={view.round}
+                  pending={pending}
+                  onAnswer={onAnswer}
+                  onCancel={onCancel}
+                  onMash={onMash}
+                  onReact={onReact}
+                  anticipation={anticipation}
+                />
+              </div>
+            )}
+          </Arena>
 
           {hugDone ? (
             <>
@@ -256,32 +309,17 @@ export function PunchView({ featuredToken }: Props) {
                 onThrowAnother={() => void throwAnother()}
               />
             </>
-          ) : (
-            <div
-              className="panel p-4"
-              ref={controlRef}
-              tabIndex={-1}
-              aria-label="Controls"
-            >
-              <ControlArea
-                control={view.control}
-                pending={pending}
-                onAnswer={onAnswer}
-                onCancel={onCancel}
-                onMash={onMash}
-                onReact={onReact}
-                anticipation={anticipation}
-              />
-            </div>
+          ) : corner ? null : (
+            <RoundPresentation view={view} hugMoment={false} />
           )}
         </div>
 
-        <div className="hidden min-h-[28rem] lg:block">
+        <div className="fight-side">
           <RuntimePanel view={view} />
         </div>
       </div>
 
-      <div className="lg:hidden">
+      <div className="fight-drawer">
         <button
           type="button"
           className="btn btn-secondary w-full"
@@ -292,7 +330,7 @@ export function PunchView({ featuredToken }: Props) {
           {runtimeOpen ? "Hide runtime panel" : "Show runtime panel"}
         </button>
         {runtimeOpen ? (
-          <div id="runtime-drawer" className="mt-2 max-h-[55dvh] overflow-y-auto">
+          <div id="runtime-drawer" className="fight-drawer-body mt-3">
             <RuntimePanel view={view} />
           </div>
         ) : null}

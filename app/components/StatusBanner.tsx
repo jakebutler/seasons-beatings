@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { REF_ID, portrait } from "@/src/ui/fightersManifest";
+import { PixelSprite } from "./title/PixelSprite";
 
 type Props = {
   title: string;
@@ -21,15 +23,28 @@ export function StatusBanner({
   onRetry,
   retryLabel = "Try again",
 }: Props) {
+  // The referee announces stoppages when his portrait exists.
+  const ref = portrait(REF_ID);
   return (
     <section
-      className="panel mx-auto max-w-xl p-6 text-center"
+      className="status-banner panel"
       role="status"
       aria-live="polite"
     >
-      <h2 className="font-display text-sm text-gold mb-3">{title}</h2>
-      <p className="text-snow/90 mb-5">{body}</p>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="status-banner__bar" aria-hidden>
+        <span className="led led-warn" />
+        <span className="led" />
+        <span className="led" />
+        <span className="status-banner__rule" />
+      </div>
+      {ref ? (
+        <div className="status-banner__ref" aria-hidden>
+          <PixelSprite src={ref.file} width={ref.cell} height={ref.cell} />
+        </div>
+      ) : null}
+      <h2 className="status-banner__title font-display">{title}</h2>
+      <p className="status-banner__body">{body}</p>
+      <div className="status-banner__actions">
         {onRetry ? (
           <button type="button" className="btn btn-primary" onClick={onRetry}>
             {retryLabel}

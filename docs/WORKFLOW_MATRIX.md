@@ -25,6 +25,8 @@ export const holidayPunch = inngest.createFunction(
     await step.run("start", () => store.startCampaign(ctx.campaignId, runId));
 
     for (const round of ROUNDS) {
+      // The run waits here until the player rings the bell (or three minutes pass)
+      await bell(ctx, round.n);
       const outcome = await playRound(ctx, round);
       if (outcome === "abandoned") return { status: "abandoned", round: round.n };
     }
@@ -91,6 +93,17 @@ if (answer === null) return "abandoned";
 ```
 
 The UI enables a prompt's buttons about 800ms after the prompt appears, which covers the gap before the wait is registered in the normal case. M0 S5: once the preceding step's completion was observable, catch rate was 100% even at a 0ms send; sending from the *trigger* time still missed for ~100–200ms. Keep the 800ms enable delay.
+
+### The bell between rounds
+
+Before each round the parent waits for the player. `bell(ctx, n)` in `src/inngest/patterns.ts`:
+
+1. `bell-r{n}-open`: a step calls `bells.openBell`, which stores the bell on the campaign and appends `bell.opened` (filed under the round just fought, so the campaign stays on it).
+2. `bell-r{n}-wait-{chunk}`: `step.waitForEvent("game/bell.rung")`, 20 seconds a chunk, up to nine chunks. The event ID is `game/bell.rung:<bellId>`.
+3. A matched event returns straight away. A chunk that times out runs `bell-r{n}-read-{chunk}` to read the ledger, which catches a ring sent before the wait registered.
+4. After three minutes with no ring, `bell-r{n}-close` appends `bell.timeout` and the round starts anyway.
+
+Rung in the first chunk, a bell costs two executions.
 
 ### Fan-out and join through the job ledger
 
@@ -188,6 +201,7 @@ The free plan includes 50,000 executions a month, where each run and each step c
 | 7 and 8 | 27 |
 | 9 and 10 | 30 |
 | 11 and 12 | 16 |
-| **Total** | **about 120**, more with replayed rounds |
+| Twelve bells (M3) | 24, more if a player waits past 20 seconds |
+| **Total** | **about 145**, more with replayed rounds |
 
-That is roughly 300 to 400 campaigns a month. Measure the real figure at the M1 gate and set the caps in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md) from it.
+That is roughly 250 to 340 campaigns a month. Measure the real figure at the M1 gate and set the caps in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md) from it.

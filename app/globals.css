@@ -1,7 +1,10 @@
 @import "tailwindcss";
+@import "./styles/fight.css";
+@import "./styles/pages.css";
+@import "./styles/title.css";
 
 :root {
-  /* Holiday Industrial Arcade — ART_DIRECTION palette */
+  /* Holiday Industrial Arcade: the ART_DIRECTION palette. */
   --midnight: #111827;
   --slate: #25344a;
   --steel: #4b627d;
@@ -10,16 +13,38 @@
   --evergreen: #246b56;
   --gold: #f5c66a;
   --ivory: #f5e6cb;
+  /* Runtime panel colours. */
   --cyan: #65dde5;
   --success: #a9ed72;
   --retry: #f2a94b;
   --failure: #f16b85;
 
+  /* Derived tones. Steel is too dark for text on midnight, so copy uses
+     these two instead (both pass 4.5:1 on midnight and on the panel). */
+  --ink: #0b0e1f;
+  --deep: #0d1322;
+  --text-dim: #a9bccf;
+  --text-faint: #8ea4bc;
+  --cranberry-dark: #7a2334;
+  --cranberry-light: #d85a64;
+  --evergreen-light: #3a9a7c;
+
   --background: var(--midnight);
   --foreground: var(--snow);
-  --panel: color-mix(in srgb, var(--slate) 88%, black);
-  --panel-border: color-mix(in srgb, var(--steel) 70%, transparent);
+  --panel: #1b273b;
+  --panel-raised: #223149;
+  --panel-border: #3a4d68;
   --focus: var(--gold);
+
+  /* One sprite pixel in CSS pixels. Sprites, the arena and portraits all
+     scale by this, so everything on screen shares one pixel grid. */
+  --px: 2;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --px: 3;
+  }
 }
 
 @theme inline {
@@ -37,16 +62,36 @@
   --color-success: var(--success);
   --color-retry: var(--retry);
   --color-failure: var(--failure);
-  --font-display: var(--font-press-start);
-  --font-sans: var(--font-body);
+  --color-ink: var(--ink);
+  --color-deep: var(--deep);
+  --color-dim: var(--text-dim);
+  --color-faint: var(--text-faint);
+  --color-panel: var(--panel);
+  --color-panel-raised: var(--panel-raised);
+  --color-panel-border: var(--panel-border);
+  --font-display: var(--font-press-start), ui-monospace, monospace;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-data), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html {
+  background: var(--deep);
 }
 
 body {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, #1e2a3d 0%, transparent 55%),
-    linear-gradient(180deg, #0d1320 0%, var(--midnight) 40%, #0a1018 100%);
+    radial-gradient(ellipse 90% 45% at 50% -8%, #1d2b44 0%, transparent 60%),
+    linear-gradient(180deg, #0d1322 0%, var(--midnight) 38%, #0a0f1b 100%);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  /* The body face has one weight; never fake a bold out of pixel shapes. */
+  font-synthesis-weight: none;
+  /* Jersey 20 is small for its size; scale every face to one x-height so
+     Tailwind's text sizes mean the same thing in all three families. */
+  font-size-adjust: 0.52;
   min-height: 100dvh;
 }
 
@@ -59,334 +104,167 @@ h3,
   line-height: 1.5;
 }
 
+.font-data {
+  font-family: var(--font-data), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/*
+ * Pixel frame: a stepped border with notched corners, drawn with shadows so
+ * it never blurs. --frame is the border colour, --frame-w its thickness.
+ */
+.pixel-frame {
+  --frame: var(--panel-border);
+  --frame-w: 3px;
+  box-shadow:
+    0 calc(var(--frame-w) * -1) 0 0 var(--frame),
+    0 var(--frame-w) 0 0 var(--frame),
+    calc(var(--frame-w) * -1) 0 0 0 var(--frame),
+    var(--frame-w) 0 0 0 var(--frame);
+  margin: var(--frame-w);
+}
+
+.panel {
+  --frame: var(--panel-border);
+  --frame-w: 3px;
+  background: var(--panel);
+  box-shadow:
+    0 calc(var(--frame-w) * -1) 0 0 var(--frame),
+    0 var(--frame-w) 0 0 var(--frame),
+    calc(var(--frame-w) * -1) 0 0 0 var(--frame),
+    var(--frame-w) 0 0 0 var(--frame),
+    inset 0 3px 0 0 rgba(220, 234, 242, 0.06),
+    inset 0 -3px 0 0 rgba(11, 14, 31, 0.35);
+  margin: var(--frame-w);
+}
+
 .bar-track {
-  background: color-mix(in srgb, var(--slate) 80%, black);
-  border: 1px solid var(--panel-border);
-  height: 0.65rem;
+  background: var(--ink);
+  border: 2px solid var(--panel-border);
+  height: 0.85rem;
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  transition: width 180ms ease-out;
-}
-
-.door {
-  flex: 1 1 0;
-  min-width: 0;
-  aspect-ratio: 1 / 1.15;
-  border: 1px solid var(--panel-border);
-  display: grid;
-  place-items: center;
-  font-size: 0.55rem;
-  font-family: var(--font-press-start), monospace;
-}
-
-.door-cleared {
-  background: color-mix(in srgb, var(--evergreen) 45%, var(--slate));
-  color: var(--success);
-}
-
-.door-current {
-  background: color-mix(in srgb, var(--cyan) 35%, var(--slate));
-  color: var(--ivory);
-  box-shadow: inset 0 0 0 2px var(--cyan);
-}
-
-.door-shut {
-  background: color-mix(in srgb, var(--slate) 70%, black);
-  color: var(--steel);
-}
-
-.fighter-box {
-  border: 2px solid var(--panel-border);
-  background: color-mix(in srgb, var(--slate) 55%, transparent);
-  min-height: 7rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.75rem;
-  text-align: center;
-}
-
-.fighter-box[data-pose="hit"],
-.fighter-box[data-pose="attack"] {
-  animation: punch-impact 220ms ease-out;
-}
-
-.fighter-box[data-pose="windup"] {
-  animation: windup-pulse 500ms ease-in-out infinite;
-}
-
-.arena-stage {
-  background: color-mix(in srgb, var(--midnight) 88%, var(--slate));
-  border-radius: 0.25rem;
-  padding-inline: 0.75rem;
-}
-
-.arena-stage--art {
-  background-color: var(--midnight);
-}
-
-.fighter-sprite {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
-}
-
-.fighter-sprite__img {
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.fighter-sprite__img--mirror {
-  transform: scaleX(-1);
-}
-
-.fighter-sprite[data-pose="hit"] .fighter-sprite__img {
-  animation: sprite-shake 220ms ease-out;
-}
-
-.fighter-sprite[data-pose="hit"] .fighter-sprite__img--mirror {
-  animation: sprite-shake-mirror 220ms ease-out;
-}
-
-.fighter-sprite[data-pose="windup"] .fighter-sprite__img {
-  animation: sprite-squash 500ms ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.fighter-sprite[data-pose="windup"] .fighter-sprite__img--mirror {
-  animation: sprite-squash-mirror 500ms ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.fighter-sprite[data-pose="attack"] .fighter-sprite__img {
-  animation: sprite-slide 220ms ease-out;
-}
-
-.fighter-sprite[data-pose="attack"] .fighter-sprite__img--mirror {
-  animation: sprite-slide-mirror 220ms ease-out;
-}
-
-.queue-slide {
-  animation: queue-slide 400ms ease-out;
-}
-
-.hug-moment.hug-active {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
-}
-
-.snow-layer {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(2px 2px at 10% 20%, rgba(220, 234, 242, 0.85) 50%, transparent 51%),
-    radial-gradient(2px 2px at 30% 60%, rgba(220, 234, 242, 0.7) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 55% 25%, rgba(245, 230, 203, 0.8) 50%, transparent 51%),
-    radial-gradient(2px 2px at 75% 70%, rgba(220, 234, 242, 0.75) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 90% 40%, rgba(220, 234, 242, 0.65) 50%, transparent 51%);
-  background-size: 100% 100%;
-  animation: snow-fall 4.5s linear infinite;
-  opacity: 0.85;
-}
-
-@keyframes snow-fall {
-  from {
-    transform: translateY(-8%);
-  }
-  to {
-    transform: translateY(8%);
-  }
-}
-
-@keyframes punch-impact {
-  0% {
-    transform: translateX(0);
-  }
-  40% {
-    transform: translateX(6px);
-    filter: brightness(1.2);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-@keyframes windup-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.03);
-  }
-}
-
-@keyframes sprite-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-4px);
-  }
-  75% {
-    transform: translateX(4px);
-  }
-}
-
-@keyframes sprite-shake-mirror {
-  0%,
-  100% {
-    transform: scaleX(-1) translateX(0);
-  }
-  25% {
-    transform: scaleX(-1) translateX(-4px);
-  }
-  75% {
-    transform: scaleX(-1) translateX(4px);
-  }
-}
-
-@keyframes sprite-squash {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.06, 0.92);
-  }
-}
-
-@keyframes sprite-squash-mirror {
-  0%,
-  100% {
-    transform: scale(-1, 1);
-  }
-  50% {
-    transform: scale(-1.06, 0.92);
-  }
-}
-
-@keyframes sprite-slide {
-  0% {
-    transform: translateX(0);
-  }
-  40% {
-    transform: translateX(10px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-@keyframes sprite-slide-mirror {
-  0% {
-    transform: scaleX(-1) translateX(0);
-  }
-  40% {
-    transform: scaleX(-1) translateX(-10px);
-  }
-  100% {
-    transform: scaleX(-1) translateX(0);
-  }
-}
-
-@keyframes queue-slide {
-  from {
-    transform: translateX(-12px);
-    opacity: 0.4;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar-fill,
-  .fighter-box[data-pose="hit"],
-  .fighter-box[data-pose="attack"],
-  .fighter-box[data-pose="windup"],
-  .fighter-sprite[data-pose="hit"] .fighter-sprite__img,
-  .fighter-sprite[data-pose="hit"] .fighter-sprite__img--mirror,
-  .fighter-sprite[data-pose="windup"] .fighter-sprite__img,
-  .fighter-sprite[data-pose="windup"] .fighter-sprite__img--mirror,
-  .fighter-sprite[data-pose="attack"] .fighter-sprite__img,
-  .fighter-sprite[data-pose="attack"] .fighter-sprite__img--mirror,
-  .queue-slide,
-  .snow-layer {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .fighter-sprite__img--mirror {
-    transform: scaleX(-1);
-  }
-
-  .snow-layer {
-    opacity: 0.35;
-  }
+  transition: width 220ms steps(6);
 }
 
 .scrim {
   background: color-mix(in srgb, var(--midnight) 72%, transparent);
 }
 
+/* Arcade button: a slab that sinks when pressed. */
 .btn {
+  --btn-face: var(--panel-raised);
+  --btn-edge: var(--ink);
+  --btn-lip: #141d2e;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.7rem 1.1rem;
-  border: 2px solid var(--steel);
-  background: var(--slate);
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  margin: 3px 3px 7px;
+  border: 0;
+  background: var(--btn-face);
   color: var(--ivory);
-  font-weight: 600;
-  cursor: pointer;
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 -3px 0 0 var(--btn-edge),
+    -3px 0 0 0 var(--btn-edge),
+    3px 0 0 0 var(--btn-edge),
+    0 3px 0 0 var(--btn-lip),
+    -3px 3px 0 0 var(--btn-edge),
+    3px 3px 0 0 var(--btn-edge),
+    0 7px 0 0 var(--btn-edge),
+    inset 0 3px 0 0 rgba(255, 246, 224, 0.14);
+  transition: transform 60ms steps(2);
 }
 
-.btn:disabled {
-  opacity: 0.45;
+.btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.12);
+}
+
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(4px);
+  box-shadow:
+    0 -3px 0 0 var(--btn-edge),
+    -3px 0 0 0 var(--btn-edge),
+    3px 0 0 0 var(--btn-edge),
+    0 3px 0 0 var(--btn-edge),
+    inset 0 3px 0 0 rgba(11, 14, 31, 0.25);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
   cursor: not-allowed;
+  color: var(--text-faint);
+  --btn-face: #1a2436;
+  box-shadow:
+    0 -3px 0 0 var(--btn-edge),
+    -3px 0 0 0 var(--btn-edge),
+    3px 0 0 0 var(--btn-edge),
+    0 3px 0 0 var(--btn-edge);
 }
 
 .btn-primary {
-  background: var(--cranberry);
-  border-color: color-mix(in srgb, var(--cranberry) 60%, white);
-  color: var(--ivory);
-}
-
-.btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  --btn-face: var(--cranberry);
+  --btn-lip: var(--cranberry-dark);
+  color: #fff6e0;
 }
 
 .btn-secondary {
-  background: transparent;
-  border-color: var(--steel);
+  --btn-face: var(--panel-raised);
+  --btn-lip: #141d2e;
 }
 
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--gold);
-  color: var(--gold);
+.btn-gold {
+  --btn-face: var(--gold);
+  --btn-lip: #a9792f;
+  color: var(--ink);
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
+/* A small status light. State is always written out next to it as text. */
+.led {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--steel);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.led-on {
+  background: var(--success);
+}
+
+.led-live {
+  background: var(--cyan);
+}
+
+.led-warn {
+  background: var(--retry);
+}
+
+.led-fail {
+  background: var(--failure);
 }
 
 .sr-only {
@@ -399,4 +277,11 @@ h3,
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill,
+  .btn {
+    transition: none !important;
+  }
 }

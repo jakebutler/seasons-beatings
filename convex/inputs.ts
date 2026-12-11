@@ -8,6 +8,7 @@ import type {
   Round11State,
   RoundState,
 } from "../src/domain/roundState";
+import { bellIsOpen } from "../src/domain/bell";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./_generated/server";
 import { appendRuntimeEvent, requireServiceSecret } from "./service";
@@ -18,7 +19,8 @@ type InputKind =
   | "jab"
   | "charge"
   | "combo"
-  | "react";
+  | "react"
+  | "bell";
 
 type AcceptOk = {
   status: "accepted";
@@ -49,6 +51,7 @@ export const accept = mutation({
       v.literal("charge"),
       v.literal("combo"),
       v.literal("react"),
+      v.literal("bell"),
     ),
     choice: v.optional(v.string()),
   },
@@ -85,6 +88,7 @@ export const accept = mutation({
           choice: priorChoice ?? undefined,
           promptId: (prior.payload as { promptId?: string }).promptId,
           windupId: (prior.payload as { windupId?: string }).windupId,
+          bellId: (prior.payload as { bellId?: string }).bellId,
           inputId: prior.inputId,
           jobId: (prior.payload as { jobId?: string }).jobId,
           roundKey: (prior.payload as { roundKey?: string }).roundKey,
@@ -103,6 +107,41 @@ export const accept = mutation({
 
     const kind = args.kind as InputKind;
     const state = campaign.roundState as RoundState;
+
+    if (kind === "bell") {
+      if (campaign.status !== "active") {
+        return { status: "not-open" };
+      }
+      const bell = campaign.bell;
+      if (!bellIsOpen(bell)) {
+        return { status: "not-open" };
+      }
+      // The ledger is written before the event is sent, so the workflow can
+      // always recover a ring it did not hear.
+      await ctx.db.patch(campaign._id, {
+        bell: { ...bell, rungAt: Date.now(), inputId: args.inputId },
+      });
+
+      await ctx.db.insert("inputs", {
+        campaignId: campaign._id,
+        inputId: args.inputId,
+        round: campaign.round,
+        attempt: campaign.attempt,
+        kind,
+        payload: { bellId: bell.bellId, forRound: bell.forRound },
+        status: "accepted",
+      });
+
+      await appendRuntimeEvent(ctx, {
+        campaignId: campaign._id,
+        round: campaign.round,
+        source: "app",
+        kind: "input.accepted",
+        data: { inputId: args.inputId, kind, forRound: bell.forRound },
+      });
+
+      return bellEvents(campaign._id as string, bell.bellId);
+    }
 
     if (kind === "answer") {
       if (campaign.status !== "active") {
@@ -721,6 +760,19 @@ function getOpenWindow(
   return window;
 }
 
+function bellEvents(campaignId: string, bellId: string): AcceptOk {
+  return {
+    status: "accepted",
+    events: [
+      {
+        name: "game/bell.rung",
+        data: { campaignId, bellId },
+        id: `game/bell.rung:${bellId}`,
+      },
+    ],
+  };
+}
+
 function eventsForReplay(
   campaignId: string,
   kind: InputKind,
@@ -728,12 +780,16 @@ function eventsForReplay(
     choice?: string;
     promptId?: string;
     windupId?: string;
+    bellId?: string;
     inputId: string;
     jobId?: string;
     roundKey?: string;
     count?: number;
   },
 ): AcceptOk | AcceptErr {
+  if (kind === "bell" && payload.bellId) {
+    return bellEvents(campaignId, payload.bellId);
+  }
   if (kind === "answer" && payload.promptId && payload.choice) {
     return {
       status: "accepted",

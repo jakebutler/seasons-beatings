@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: lit slabs and capsules, the ribbon painted over the torso so it keeps its shading, hand-placed energy cells, spurs and visor eyes. Source: art/src/fighters/batch-cassidy.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 
 vi.mock("@/src/ui/fightersManifest", () => ({
+  variantSprite: () => null,
   resolveSprite: (fighterId: string, pose: string) => {
     if (fighterId === "mike-retry" && (pose === "idle" || pose === "attack")) {
       return {

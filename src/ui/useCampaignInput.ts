@@ -8,7 +8,8 @@ export type InputKind =
   | "jab"
   | "charge"
   | "combo"
-  | "react";
+  | "react"
+  | "bell";
 
 /**
  * Submit player input through /api/input. One UUID per click, reused on retry.

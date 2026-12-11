@@ -14,10 +14,23 @@ export function readSidecar(imagePath: string): SidecarMeta | null {
   if (!fs.existsSync(sidecar)) return null;
   try {
     const raw = JSON.parse(fs.readFileSync(sidecar, "utf8")) as SidecarMeta;
+    const anchor =
+      raw.anchor &&
+      typeof raw.anchor.x === "number" &&
+      typeof raw.anchor.y === "number"
+        ? { x: raw.anchor.x, y: raw.anchor.y }
+        : undefined;
     return {
       model: typeof raw.model === "string" ? raw.model : undefined,
       date: typeof raw.date === "string" ? raw.date : undefined,
-      prompt: typeof raw.prompt === "string" ? raw.prompt : undefined,
+      prompt:
+        typeof raw.prompt === "string"
+          ? raw.prompt
+          : typeof raw.method === "string"
+            ? raw.method
+            : undefined,
+      pixelPerfect: raw.pixelPerfect === true,
+      anchor,
     };
   } catch {
     return null;
@@ -189,6 +202,71 @@ export async function padToSquareBaseline(
     .composite([{ input: resized, left, top }])
     .png()
     .toBuffer();
+}
+
+export type PixelPerfectResult = {
+  width: number;
+  height: number;
+  colours: number;
+};
+
+/**
+ * Copy finished pixel art without touching a pixel. Rejects sources that are
+ * not really pixel-perfect: soft alpha, or more colours than the budget.
+ * `maxColors` of 0 skips the colour check (backgrounds).
+ */
+export async function copyPixelPerfect(
+  sourcePath: string,
+  destPath: string,
+  o: { maxColors: number; square?: boolean },
+): Promise<PixelPerfectResult> {
+  const { data, info } = await sharp(sourcePath)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  if (o.square && info.width !== info.height) {
+    throw new Error(
+      `pixel-perfect sprite must be square, got ${info.width}x${info.height}`,
+    );
+  }
+  const colours = new Set<number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3]!;
+    if (a === 0) continue;
+    if (a !== 255) {
+      throw new Error("pixel-perfect source has soft alpha (expected 0 or 255)");
+    }
+    colours.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+  }
+  if (o.maxColors > 0 && colours.size > o.maxColors) {
+    throw new Error(
+      `pixel-perfect source has ${colours.size} colours (max ${o.maxColors})`,
+    );
+  }
+  // Transparent pixels are normalised to rgba(0,0,0,0); opaque ones are
+  // written back exactly as read.
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) {
+      data[i] = 0;
+      data[i + 1] = 0;
+      data[i + 2] = 0;
+    }
+  }
+  // No `effort`/`colours` here: in sharp those switch on palette
+  // quantization, which is exactly what this path must never do.
+  await sharp(data, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .png({ compressionLevel: 9, palette: false })
+    .toFile(destPath);
+  return { width: info.width, height: info.height, colours: colours.size };
+}
+
+export async function imageSize(
+  filePath: string,
+): Promise<{ width: number; height: number }> {
+  const meta = await sharp(filePath).metadata();
+  return { width: meta.width ?? 0, height: meta.height ?? 0 };
 }
 
 export async function processFighterSprite(

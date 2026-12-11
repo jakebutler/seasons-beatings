@@ -1,0 +1,680 @@
+/* Landing page, receipt and status screens. */
+
+/* Jersey 20 ships one weight; nothing on these screens asks for a bolder one. */
+.title-screen .btn,
+.status-banner .btn,
+.receipt .btn {
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------ title screen */
+
+.title-screen {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.title-screen--gate {
+  justify-content: center;
+}
+
+.title-screen__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  max-width: 72rem;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.title-eyebrow {
+  color: var(--cyan);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* The wordmark: a gold face on stepped cranberry and ink. */
+.wordmark {
+  margin: 0.8rem 0 1.5rem;
+  color: var(--gold);
+  /*
+   * Press Start 2P is drawn on an 8 px grid, so the size stays a multiple of
+   * 8 px and the shadow steps by whole font pixels (0.125em). Anything else
+   * lands between pixels and stripes the letters.
+   */
+  font-size: 32px;
+  line-height: 1.375;
+  letter-spacing: 0;
+  text-shadow:
+    0.125em 0.125em 0 var(--cranberry),
+    0.25em 0.25em 0 var(--ink);
+  text-transform: uppercase;
+}
+
+.wordmark span {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .wordmark {
+    font-size: 48px;
+  }
+
+  .wordmark span {
+    display: inline;
+  }
+}
+
+.hero-frame {
+  width: min(100%, calc(256px * var(--px)));
+  background: var(--deep);
+  box-shadow:
+    0 -3px 0 0 var(--panel-border),
+    0 3px 0 0 var(--panel-border),
+    -3px 0 0 0 var(--panel-border),
+    3px 0 0 0 var(--panel-border),
+    0 -6px 0 0 var(--ink),
+    0 6px 0 0 var(--ink),
+    -6px 0 0 0 var(--ink),
+    6px 0 0 0 var(--ink),
+    0 12px 0 -3px rgba(11, 14, 31, 0.6);
+}
+
+.title-pitch {
+  margin-top: 1.4rem;
+  max-width: 34rem;
+  color: var(--snow);
+  font-size: 1.15rem;
+  text-wrap: balance;
+}
+
+.title-pitch span {
+  display: block;
+}
+
+.title-pitch__hook {
+  color: var(--ivory);
+}
+
+.title-actions {
+  display: flex;
+  width: 100%;
+  max-width: 29rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 1rem;
+}
+
+.title-actions .title-actions__primary {
+  min-height: 3.75rem;
+  font-family: var(--font-press-start), ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.title-actions__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+@media (min-width: 480px) {
+  .title-actions__row {
+    flex-direction: row;
+  }
+}
+
+.title-error {
+  margin-top: 1rem;
+  color: var(--failure);
+}
+
+.title-foot {
+  margin-top: 2.5rem;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.title-foot p + p {
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+}
+
+/* Falling snow: two tiled layers of square flakes. */
+.title-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.title-snow__layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+}
+
+.title-snow__layer--far {
+  opacity: 0.28;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' shape-rendering='crispEdges'%3E%3Cg fill='%23dceaf2'%3E%3Crect x='8' y='14' width='2' height='2'/%3E%3Crect x='46' y='4' width='2' height='2'/%3E%3Crect x='88' y='30' width='2' height='2'/%3E%3Crect x='28' y='58' width='2' height='2'/%3E%3Crect x='70' y='76' width='2' height='2'/%3E%3Crect x='104' y='96' width='2' height='2'/%3E%3Crect x='14' y='102' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
+  animation: title-snow-far 17s linear infinite;
+}
+
+.title-snow__layer--near {
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='210' height='210' shape-rendering='crispEdges'%3E%3Cg fill='%23dceaf2'%3E%3Crect x='18' y='24' width='3' height='3'/%3E%3Crect x='96' y='9' width='3' height='3'/%3E%3Crect x='165' y='60' width='3' height='3'/%3E%3Crect x='57' y='111' width='3' height='3'/%3E%3Crect x='135' y='150' width='3' height='3'/%3E%3Crect x='24' y='183' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%23f5e6cb'%3E%3Crect x='186' y='126' width='3' height='3'/%3E%3Crect x='81' y='69' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E");
+  animation: title-snow-near 10s linear infinite;
+}
+
+@keyframes title-snow-far {
+  to {
+    background-position: 0 120px;
+  }
+}
+
+@keyframes title-snow-near {
+  to {
+    background-position: 0 210px;
+  }
+}
+
+/* --------------------------------------------------------- tonight's card */
+
+.fight-card {
+  --card-px: 1;
+  width: 100%;
+  margin-top: 3rem;
+  text-align: left;
+}
+
+.fight-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.fight-card__head h2 {
+  font-size: 0.8rem;
+}
+
+.fight-card__head p {
+  font-size: 0.95rem;
+}
+
+.fight-card__list {
+  display: flex;
+  gap: 0.85rem;
+  margin-inline: -1rem;
+  padding: 9px 1rem 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+}
+
+.fight-card__slot {
+  display: flex;
+  flex: 0 0 7.5rem;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* Each card is a button that opens the opponent's tale of the tape. */
+.fight-card__item {
+  --frame: var(--panel-border);
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.4rem 0.45rem 0.55rem;
+  border: 0;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 -3px 0 0 var(--frame),
+    0 3px 0 0 var(--frame),
+    -3px 0 0 0 var(--frame),
+    3px 0 0 0 var(--frame);
+  transition: transform 80ms steps(2);
+}
+
+.fight-card__item:hover,
+.fight-card__item:focus-visible {
+  --frame: var(--gold);
+  background: var(--panel-raised);
+  transform: translateY(-3px);
+}
+
+.fight-card__item:active {
+  transform: none;
+}
+
+/* A slice of arena behind each fighter: wall above, ring floor below. The
+   four spare rows at the top are headroom for the bounce. */
+.fight-card__art {
+  position: relative;
+  display: flex;
+  height: calc(100px * var(--card-px));
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #111930 0 84%, #2a4068 84% 86%, #203152 86% 100%);
+}
+
+/* The house lights come up on the fighter you are looking at. */
+.fight-card__item:hover .fight-card__art,
+.fight-card__item:focus-visible .fight-card__art {
+  background: linear-gradient(180deg, #1b2a4f 0 84%, #6b9bc9 84% 86%, #2f4a78 86% 100%);
+}
+
+.fight-card__blank {
+  align-self: center;
+  color: var(--steel);
+  font-size: calc(1.1rem * var(--card-px));
+}
+
+.fight-card__round {
+  margin-top: 0.5rem;
+  color: var(--cyan);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.fight-card__name {
+  color: var(--ivory);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.fight-card__item:hover .fight-card__name,
+.fight-card__item:focus-visible .fight-card__name {
+  color: var(--gold);
+}
+
+.fight-card__primitive {
+  margin-top: 0.2rem;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 640px) {
+  .fight-card__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: 1rem 0.85rem;
+    margin-inline: 0;
+    padding: 9px 3px 10px;
+    overflow: visible;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fight-card {
+    --card-px: 2;
+  }
+
+  .fight-card__list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .fight-card__name {
+    font-size: 1.1rem;
+  }
+
+  .fight-card__primitive {
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-card__item {
+    transition: none;
+  }
+
+  .fight-card__item:hover,
+  .fight-card__item:focus-visible {
+    transform: none;
+  }
+}
+
+/* ----------------------------------------------------------- status banner */
+
+.status-banner {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 6px);
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: 0 1.25rem 1.5rem;
+  text-align: center;
+}
+
+.status-banner__bar {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 -1.25rem 1.25rem;
+  padding: 0 0.75rem;
+  background: var(--ink);
+}
+
+.status-banner__rule {
+  height: 2px;
+  flex: 1;
+  margin-left: 0.25rem;
+  background: var(--panel-border);
+}
+
+.status-banner__ref {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.9rem;
+}
+
+.status-banner__title {
+  margin-bottom: 0.8rem;
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+
+.status-banner__body {
+  margin-bottom: 1.25rem;
+  color: var(--snow);
+}
+
+.status-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+/* ----------------------------------------------------------------- receipt */
+
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.receipt__paper {
+  --paper: #f5e6cb;
+  --paper-shade: #ead7b4;
+  --paper-rule: #b9a47c;
+  --paper-ink: #0b0e1f;
+  --paper-dim: #3a4a61;
+  --paper-ok: #1d5a48;
+  --paper-bad: #7a2334;
+  position: relative;
+  margin: 9px 3px 12px;
+  padding: 1.15rem 0.9rem 1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  box-shadow: 6px 6px 0 0 rgba(11, 14, 31, 0.6);
+}
+
+/* Square perforations along the torn top and bottom edges. */
+.receipt__paper::before,
+.receipt__paper::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--paper) 0 6px,
+    transparent 6px 12px
+  );
+  content: "";
+}
+
+.receipt__paper::before {
+  top: -6px;
+}
+
+.receipt__paper::after {
+  bottom: -6px;
+}
+
+.receipt__paper :focus-visible {
+  outline-color: var(--paper-ink);
+}
+
+.receipt__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.receipt__stamp {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #111930 0 84%, #2a4068 84% 86%, #203152 86% 100%);
+  box-shadow:
+    0 0 0 3px var(--paper-ink),
+    3px 3px 0 3px var(--paper-rule);
+}
+
+.receipt__kicker {
+  color: var(--paper-dim);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.receipt__title {
+  margin: 0.45rem 0 0.5rem;
+  color: var(--paper-ink);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.receipt__summary {
+  font-size: 0.86rem;
+}
+
+.receipt__rows {
+  margin-top: 1rem;
+  border-top: 2px dashed var(--paper-ink);
+}
+
+.receipt__row {
+  padding: 0.6rem 0 0.55rem;
+  border-bottom: 2px dashed var(--paper-rule);
+}
+
+.receipt__line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.receipt__num {
+  color: var(--paper-bad);
+}
+
+.receipt__leader {
+  min-width: 0.75rem;
+  flex: 1;
+  transform: translateY(-0.2em);
+  border-bottom: 2px dotted var(--paper-dim);
+}
+
+.receipt__status {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.receipt__status--ok {
+  color: var(--paper-ok);
+}
+
+.receipt__status--missing {
+  color: var(--paper-bad);
+}
+
+.receipt__details {
+  margin-top: 0.2rem;
+}
+
+.receipt__details summary {
+  cursor: pointer;
+}
+
+.receipt__facts {
+  margin-top: 0.3rem;
+  padding: 0.3rem 0.45rem;
+  background: var(--paper-shade);
+  color: var(--paper-dim);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.receipt__runs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  margin-top: 0.35rem;
+  color: var(--paper-dim);
+  font-size: 0.74rem;
+}
+
+.receipt__runs-label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.receipt__run {
+  min-height: 1.75rem;
+  padding: 0.1rem 0.45rem;
+  background: var(--paper-shade);
+  color: var(--paper-ink);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 0 var(--paper-rule);
+}
+
+/* Fingers get a full-size target; a mouse keeps the compact chip. */
+@media (pointer: coarse) {
+  .receipt__run {
+    min-height: 2.75rem;
+    padding-inline: 0.7rem;
+  }
+}
+
+.receipt__run:hover,
+.receipt__run[aria-expanded="true"] {
+  background: var(--paper-ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+.receipt__run-full {
+  margin-top: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  background: var(--paper-shade);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.receipt__finale {
+  padding: 0.8rem 0 0.2rem;
+}
+
+.receipt__variant {
+  color: var(--paper-bad);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.receipt__pep {
+  margin-top: 0.3rem;
+  font-style: italic;
+}
+
+.receipt__ask {
+  margin: 0.8rem 0 0.35rem;
+  font-weight: 600;
+}
+
+.receipt__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.receipt__said {
+  margin-top: 0.6rem;
+  color: var(--paper-ok);
+}
+
+.receipt__tally {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 2px dashed var(--paper-ink);
+}
+
+.receipt__tally--loading {
+  color: var(--paper-dim);
+}
+
+.receipt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+@media (min-width: 560px) {
+  .receipt__paper {
+    padding: 1.4rem 1.4rem 1.2rem;
+    font-size: 0.86rem;
+  }
+
+  .receipt__head {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.25rem;
+    text-align: left;
+  }
+
+  .receipt__title {
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-snow {
+    display: none;
+  }
+}

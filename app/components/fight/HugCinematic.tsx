@@ -1,70 +1,62 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { hasHugFrames, hugFrames } from "@/src/ui/fightersManifest";
+import { useEffect, useState, type CSSProperties } from "react";
+import { hugFrames } from "@/src/ui/fightersManifest";
 
 type Props = {
-  active: boolean;
+  /**
+   * The hug event arrived while this page was open. Only then do the frames
+   * play in order; a hug that was already in the feed is shown on its final
+   * frame, like every other event from before the page loaded.
+   */
+  fresh: boolean;
+  reducedMotion: boolean;
 };
 
-const FRAME_MS = 700;
+const FRAME_MS = 950;
 
 /**
- * Plays the three hug frames in order when art exists; otherwise the gold
- * CSS moment (caller still wraps snow / copy). Remount (key) to restart.
- * Reduced motion: stay on the first frame (no interval).
+ * The three hug frames (open, embrace, mutual), drawn as one 128px slice of
+ * the stage and laid over it 1:1, so the pair stand on the same floor.
+ * Reduced motion: the final frame at once, no sequence.
  */
-export function HugCinematic({ active }: Props) {
+export function HugCinematic({ fresh, reducedMotion }: Props) {
   const frames = hugFrames();
-  const useArt = hasHugFrames();
-  const [index, setIndex] = useState(0);
+  const last = frames.length - 1;
+  const [step, setStep] = useState(0);
+  const animate = fresh && !reducedMotion;
 
   useEffect(() => {
-    if (!active || !useArt) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
+    if (!animate) return;
     const id = window.setInterval(() => {
-      setIndex((i) => Math.min(i + 1, frames.length - 1));
+      setStep((i) => Math.min(i + 1, last));
     }, FRAME_MS);
     return () => window.clearInterval(id);
-  }, [active, useArt, frames.length]);
+  }, [animate, last]);
 
-  if (!active) return null;
-
-  if (!useArt) {
-    return (
-      <>
-        <div className="snow-layer" aria-hidden />
-        <p className="font-display text-sm text-gold">Hug</p>
-        <p className="mt-1 text-xs text-ivory/90">Ultimate move delivered.</p>
-      </>
-    );
-  }
-
-  const frame = frames[Math.min(index, frames.length - 1)]!;
-  const size = frame.cell * 2;
+  const index = animate ? Math.min(step, last) : last;
 
   return (
-    <>
-      <div className="snow-layer" aria-hidden />
-      {/* eslint-disable-next-line @next/next/no-img-element -- pixel frames; avoid next/image resampling */}
-      <img
-        src={frame.file}
-        alt=""
-        width={size}
-        height={size}
-        className="mx-auto"
-        style={{
-          width: Math.min(size, 320),
-          height: "auto",
-          imageRendering: "pixelated",
-        }}
-        draggable={false}
-      />
-      <p className="mt-2 font-display text-sm text-gold">Hug</p>
-      <p className="mt-1 text-xs text-ivory/90">Ultimate move delivered.</p>
-    </>
+    <div className="hug" data-frame={frames[index]?.id}>
+      {frames.map((frame, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- pixel frames; next/image would resample them
+        <img
+          key={frame.id}
+          src={frame.file}
+          alt=""
+          width={frame.cell}
+          height={frame.cell}
+          draggable={false}
+          className="hug__frame"
+          data-active={i === index}
+          style={
+            {
+              "--cell": frame.cell,
+              imageRendering: "pixelated",
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
   );
 }

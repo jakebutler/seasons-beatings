@@ -11,6 +11,8 @@ import {
 } from "@/src/ui/tokenStorage";
 import type { PunchStartError } from "@/src/ui/types";
 import { StatusBanner } from "./StatusBanner";
+import { FightCard } from "./title/FightCard";
+import { HeroStage } from "./title/HeroStage";
 
 type Props = {
   featuredToken?: string | null;
@@ -18,6 +20,15 @@ type Props = {
 
 function subscribeNoop() {
   return () => {};
+}
+
+function Snow() {
+  return (
+    <div className="title-snow" aria-hidden>
+      <div className="title-snow__layer title-snow__layer--far" />
+      <div className="title-snow__layer title-snow__layer--near" />
+    </div>
+  );
 }
 
 export function TitleScreen({ featuredToken }: Props) {
@@ -50,7 +61,8 @@ export function TitleScreen({ featuredToken }: Props) {
 
   if (gate?.kind === "capacity") {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+      <main className="title-screen title-screen--gate">
+        <Snow />
         <StatusBanner
           title="The North Pole is at capacity"
           body="The daily campaign budget is spent. You can still watch a completed real run."
@@ -64,7 +76,8 @@ export function TitleScreen({ featuredToken }: Props) {
 
   if (gate?.kind === "rate") {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+      <main className="title-screen title-screen--gate">
+        <Snow />
         <StatusBanner
           title="Slow down, champ"
           body="This IP has started too many campaigns this hour. Wait a bit, or watch a real run."
@@ -77,38 +90,37 @@ export function TitleScreen({ featuredToken }: Props) {
   }
 
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(37,52,74,0.35) 3px, rgba(37,52,74,0.35) 4px)",
-        }}
-      />
-      <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-        <p className="mb-3 text-xs uppercase tracking-[0.25em] text-cyan">
+    <main className="title-screen">
+      <Snow />
+      <div className="title-screen__inner">
+        <p className="title-eyebrow font-data">
           Inngest&apos;s Most Difficult Holiday Punch
         </p>
-        <h1 className="font-display text-2xl text-gold sm:text-3xl md:text-4xl">
-          Season&apos;s Beatings
+        <h1 className="wordmark">
+          <span>Season&apos;s</span> <span>Beatings</span>
         </h1>
-        <p className="mt-4 max-w-md text-snow/85">
-          One durable workflow. Twelve real primitives. The punch lands as a
-          hug.
+
+        <HeroStage />
+
+        <p className="title-pitch">
+          <span>One durable workflow. Twelve real primitives.</span>{" "}
+          <span className="title-pitch__hook">
+            Find out what it really takes to stop the baddies trying to spoil
+            the holidays.
+          </span>
         </p>
 
-        <div className="mt-8 flex w-full max-w-md flex-col gap-3">
+        <div className="title-actions">
           <button
             type="button"
-            className="btn btn-primary w-full py-3 text-base"
+            className="btn btn-primary title-actions__primary"
             disabled={pending}
             onClick={() => begin("play")}
             autoFocus
           >
             {pending ? "Throwing…" : "Throw the punch"}
           </button>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="title-actions__row">
             <button
               type="button"
               className="btn btn-secondary flex-1"
@@ -139,7 +151,8 @@ export function TitleScreen({ featuredToken }: Props) {
         </div>
 
         {gate?.kind === "network" || gate?.kind === "other" ? (
-          <p className="mt-4 text-failure" role="alert">
+          <p className="title-error" role="alert">
+            <span className="led led-fail" aria-hidden />{" "}
             {gate.message}
             {continueToken ? (
               <>
@@ -159,13 +172,15 @@ export function TitleScreen({ featuredToken }: Props) {
           </p>
         ) : null}
 
-        <p className="mt-10 text-sm text-steel">
-          Independent hackathon entry, not an official Inngest product.
-        </p>
-        <p className="mt-2 text-xs text-steel/80">
-          Autoplay submits through the same input route and is labelled on the
-          fight screen.
-        </p>
+        <FightCard />
+
+        <footer className="title-foot">
+          <p>Independent hackathon entry, not an official Inngest product.</p>
+          <p className="text-faint">
+            Autoplay submits through the same input route and is labelled on
+            the fight screen.
+          </p>
+        </footer>
       </div>
     </main>
   );

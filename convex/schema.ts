@@ -38,6 +38,17 @@ export default defineSchema({
     ),
     /** Tip from round 3, consumed by round 4. */
     coachTip: v.optional(v.union(v.literal("block"), v.literal("dodge"))),
+    /** The bell before the next round (see src/domain/bell.ts). */
+    bell: v.optional(
+      v.object({
+        bellId: v.string(),
+        forRound: v.number(),
+        openedAt: v.number(),
+        rungAt: v.optional(v.number()),
+        inputId: v.optional(v.string()),
+        closedAt: v.optional(v.number()),
+      }),
+    ),
   }).index("by_token", ["token"]),
 
   inputs: defineTable({

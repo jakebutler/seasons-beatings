@@ -26,6 +26,7 @@ async function main() {
     arenaHeight: argNum("--arena-height", DEFAULT_OPTIONS.arenaHeight),
     bgTolerance: argNum("--tolerance", DEFAULT_OPTIONS.bgTolerance),
     maxColors: argNum("--colors", DEFAULT_OPTIONS.maxColors),
+    hugMaxColors: argNum("--hug-colors", DEFAULT_OPTIONS.hugMaxColors),
     baselinePad: argNum("--baseline-pad", DEFAULT_OPTIONS.baselinePad),
   });
 

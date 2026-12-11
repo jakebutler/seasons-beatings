@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: lit ellipsoids for ceramic plates, the belt painted over the belly so it keeps its shading, hand-placed visor eyes and circuit traces. Source: art/src/fighters/santa.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}

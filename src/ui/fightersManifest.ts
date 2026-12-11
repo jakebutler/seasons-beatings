@@ -23,6 +23,7 @@ export type FightersManifest = {
     height: number;
   } | null;
   hug: Array<{ id: string; file: string; cell: number }>;
+  title?: { file: string; width: number; height: number } | null;
 };
 
 export const fightersManifest = manifestJson as FightersManifest;
@@ -60,6 +61,32 @@ export function resolveSprite(
   return first ? entry.poses[first]! : null;
 }
 
+/** A round-specific drawing by its file stem, or null when it is not drawn. */
+export function variantSprite(
+  fighterId: string,
+  variant: string | undefined,
+): PoseEntry | null {
+  if (!variant) return null;
+  return fightersManifest.fighters[fighterId]?.poses[variant] ?? null;
+}
+
+/** True when the fighter has art for exactly this pose (no fallback). */
+export function hasPose(fighterId: string, pose: FighterPose): boolean {
+  const entry = fightersManifest.fighters[fighterId];
+  return Boolean(entry?.poses[poseFileKey(fighterId, pose)]);
+}
+
+/**
+ * Every drawing the stage may swap to while this fighter is in the ring.
+ * A pose is on screen for well under a second, so each file has to be in
+ * the cache before its cue arrives or the frame is simply missed.
+ */
+export function spriteFiles(fighterId: string): string[] {
+  const entry = fightersManifest.fighters[fighterId];
+  if (!entry) return [];
+  return [...new Set(Object.values(entry.poses).map((p) => p.file))].sort();
+}
+
 export function hasHugFrames(): boolean {
   return fightersManifest.hug.length >= 3;
 }
@@ -70,4 +97,16 @@ export function hugFrames() {
 
 export function arenaBackground(): FightersManifest["arena"] {
   return fightersManifest.arena;
+}
+
+export function titleArt(): NonNullable<FightersManifest["title"]> | null {
+  return fightersManifest.title ?? null;
+}
+
+export const COACH_ID = "coach-orch";
+export const REF_ID = "ref-scheduler";
+
+/** Portrait for a support character, or null when the art is missing. */
+export function portrait(id: string): PoseEntry | null {
+  return fightersManifest.fighters[id]?.poses.portrait ?? null;
 }

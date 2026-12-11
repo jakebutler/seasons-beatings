@@ -1,0 +1,10 @@
+{
+  "model": "claude-fable-5-2",
+  "date": "2026-12-10",
+  "method": "Procedural pixel drawing: a lit cookie slab and two ellipsoid heads, icing recoloured in place so it keeps the gingerbread's shading, hand-placed faces, piping and padlock. Source: art/src/fighters/mutex-twins.ts.",
+  "pixelPerfect": true,
+  "anchor": {
+    "x": 48,
+    "y": 91
+  }
+}

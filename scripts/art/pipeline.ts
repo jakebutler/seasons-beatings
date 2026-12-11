@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  copyPixelPerfect,
   ensureDir,
+  imageSize,
   isImageFile,
   listImageFiles,
   processArenaImage,
@@ -20,11 +22,12 @@ import type {
 export const DEFAULT_OPTIONS: ProcessOptions = {
   rawRoot: path.join(process.cwd(), "art", "raw"),
   outRoot: path.join(process.cwd(), "public", "fighters"),
-  cellSize: 128,
-  arenaWidth: 512,
-  arenaHeight: 288,
+  cellSize: 96,
+  arenaWidth: 384,
+  arenaHeight: 128,
   bgTolerance: 28,
   maxColors: 32,
+  hugMaxColors: 64,
   baselinePad: 4,
 };
 
@@ -43,13 +46,15 @@ function collectRawSets(rawRoot: string): {
   fighters: Map<string, string[]>;
   arena: string[];
   hug: string[];
+  title: string[];
 } {
   const fighters = new Map<string, string[]>();
   const arena: string[] = [];
   const hug: string[] = [];
+  const title: string[] = [];
 
   if (!fs.existsSync(rawRoot)) {
-    return { fighters, arena, hug };
+    return { fighters, arena, hug, title };
   }
 
   for (const entry of fs.readdirSync(rawRoot, { withFileTypes: true })) {
@@ -62,12 +67,14 @@ function collectRawSets(rawRoot: string): {
       arena.push(...images);
     } else if (id === "hug") {
       hug.push(...images);
+    } else if (id === "title") {
+      title.push(...images);
     } else {
       fighters.set(id, images);
     }
   }
 
-  return { fighters, arena, hug };
+  return { fighters, arena, hug, title };
 }
 
 function publicUrl(outRoot: string, absPath: string): string {
@@ -84,14 +91,22 @@ function emptyManifest(options: ProcessOptions): FightersManifest {
     fighters: {},
     arena: null,
     hug: [],
+    title: null,
   };
 }
 
-/** Rebuild manifest by scanning public/fighters outputs. */
-export function buildManifestFromOutputs(
+export type AnchorMap = Map<string, { x: number; y: number }>;
+
+/**
+ * Rebuild the manifest by scanning public/fighters outputs. Sizes are read
+ * from the files themselves, so pixel-perfect art keeps whatever cell it was
+ * drawn at. `anchors` maps a public URL to a sidecar anchor.
+ */
+export async function buildManifestFromOutputs(
   outRoot: string,
   options: ProcessOptions,
-): FightersManifest {
+  anchors: AnchorMap = new Map(),
+): Promise<FightersManifest> {
   const manifest = emptyManifest(options);
 
   if (!fs.existsSync(outRoot)) return manifest;
@@ -105,10 +120,24 @@ export function buildManifestFromOutputs(
       const files = listImageFiles(dir);
       const first = files[0];
       if (first) {
+        const size = await imageSize(first);
         manifest.arena = {
           file: publicUrl(outRoot, first),
-          width: options.arenaWidth,
-          height: options.arenaHeight,
+          width: size.width,
+          height: size.height,
+        };
+      }
+      continue;
+    }
+
+    if (id === "title") {
+      const first = listImageFiles(dir)[0];
+      if (first) {
+        const size = await imageSize(first);
+        manifest.title = {
+          file: publicUrl(outRoot, first),
+          width: size.width,
+          height: size.height,
         };
       }
       continue;
@@ -117,10 +146,11 @@ export function buildManifestFromOutputs(
     if (id === "hug") {
       for (const file of listImageFiles(dir)) {
         const frameId = poseIdFromFilename(file);
+        const size = await imageSize(file);
         manifest.hug.push({
           id: frameId,
           file: publicUrl(outRoot, file),
-          cell: options.cellSize,
+          cell: size.width,
         });
       }
       continue;
@@ -129,10 +159,15 @@ export function buildManifestFromOutputs(
     const poses: Record<string, PoseEntry> = {};
     for (const file of listImageFiles(dir)) {
       const pose = poseIdFromFilename(file);
+      const url = publicUrl(outRoot, file);
+      const size = await imageSize(file);
       poses[pose] = {
-        file: publicUrl(outRoot, file),
-        cell: options.cellSize,
-        anchor: { x: Math.floor(options.cellSize / 2), y: options.cellSize },
+        file: url,
+        cell: size.width,
+        anchor: anchors.get(url) ?? {
+          x: Math.floor(size.width / 2),
+          y: size.height,
+        },
       };
     }
     if (Object.keys(poses).length === 0) continue;
@@ -181,8 +216,8 @@ export function renderProvenanceMd(
 ): string {
   const header =
     "# Fighter art provenance\n\n" +
-    "Model, date and prompt for each shipped file. Sidecar JSON under `art/raw/` fills these when present; otherwise leave blank for the owner.\n\n" +
-    "| File | Model | Date | Prompt |\n" +
+    "Model, date and method (or prompt) for each shipped file, copied from the sidecar JSON next to each source under `art/raw/`. Sprites drawn by code name their source file under `art/src/`; run `pnpm art` to regenerate them.\n\n" +
+    "| File | Model | Date | Method or prompt |\n" +
     "|---|---|---|---|\n";
 
   const byFile = new Map<string, ProvenanceRow>();
@@ -240,12 +275,13 @@ export async function runPipeline(
   partial: Partial<ProcessOptions> = {},
 ): Promise<PipelineResult> {
   const options: ProcessOptions = { ...DEFAULT_OPTIONS, ...partial };
-  const { fighters, arena, hug } = collectRawSets(options.rawRoot);
+  const { fighters, arena, hug, title } = collectRawSets(options.rawRoot);
 
   const total =
     [...fighters.values()].reduce((n, a) => n + a.length, 0) +
     arena.length +
-    hug.length;
+    hug.length +
+    title.length;
 
   if (total === 0) {
     return {
@@ -260,6 +296,7 @@ export async function runPipeline(
 
   const rows: ProcessRow[] = [];
   const provenance: ProvenanceRow[] = [];
+  const anchors: AnchorMap = new Map();
 
   const relSource = (abs: string) =>
     path.relative(process.cwd(), abs).split(path.sep).join("/");
@@ -282,14 +319,27 @@ export async function runPipeline(
       const pose = poseIdFromFilename(source);
       const dest = path.join(outDir, `${pose}.png`);
       try {
-        const { cell } = await processFighterSprite(source, dest, options);
+        const meta: SidecarMeta | null = readSidecar(source);
+        let cell: number;
+        if (meta?.pixelPerfect) {
+          const copied = await copyPixelPerfect(source, dest, {
+            maxColors: options.maxColors,
+            square: true,
+          });
+          cell = copied.width;
+        } else {
+          ({ cell } = await processFighterSprite(source, dest, options));
+        }
+        if (meta?.anchor) {
+          anchors.set(publicUrl(options.outRoot, dest), meta.anchor);
+        }
         rows.push({
           source: relSource(source),
           output: relSource(dest),
           status: "processed",
           cell,
+          reason: meta?.pixelPerfect ? "pixel-perfect copy" : undefined,
         });
-        const meta: SidecarMeta | null = readSidecar(source);
         provenance.push({
           file: publicUrl(options.outRoot, dest),
           model: meta?.model ?? "",
@@ -314,19 +364,25 @@ export async function runPipeline(
       const base = poseIdFromFilename(source);
       const dest = path.join(outDir, `${base}.png`);
       try {
-        await processArenaImage(
-          source,
-          dest,
-          options.arenaWidth,
-          options.arenaHeight,
-        );
+        const meta = readSidecar(source);
+        let width = options.arenaWidth;
+        if (meta?.pixelPerfect) {
+          width = (await copyPixelPerfect(source, dest, { maxColors: 0 })).width;
+        } else {
+          await processArenaImage(
+            source,
+            dest,
+            options.arenaWidth,
+            options.arenaHeight,
+          );
+        }
         rows.push({
           source: relSource(source),
           output: relSource(dest),
           status: "processed",
-          cell: options.arenaWidth,
+          cell: width,
+          reason: meta?.pixelPerfect ? "pixel-perfect copy" : undefined,
         });
-        const meta = readSidecar(source);
         provenance.push({
           file: publicUrl(options.outRoot, dest),
           model: meta?.model ?? "",
@@ -351,19 +407,30 @@ export async function runPipeline(
     const hugOpts = {
       ...options,
       cellSize: options.cellSize * 2,
+      maxColors: options.hugMaxColors,
     };
     for (const source of hug) {
       const frame = poseIdFromFilename(source);
       const dest = path.join(outDir, `${frame}.png`);
       try {
-        const { cell } = await processHugFrame(source, dest, hugOpts);
+        const meta = readSidecar(source);
+        let cell: number;
+        if (meta?.pixelPerfect) {
+          const copied = await copyPixelPerfect(source, dest, {
+            maxColors: options.hugMaxColors,
+            square: true,
+          });
+          cell = copied.width;
+        } else {
+          ({ cell } = await processHugFrame(source, dest, hugOpts));
+        }
         rows.push({
           source: relSource(source),
           output: relSource(dest),
           status: "processed",
           cell,
+          reason: meta?.pixelPerfect ? "pixel-perfect copy" : undefined,
         });
-        const meta = readSidecar(source);
         provenance.push({
           file: publicUrl(options.outRoot, dest),
           model: meta?.model ?? "",
@@ -381,11 +448,45 @@ export async function runPipeline(
     }
   }
 
-  const manifest = buildManifestFromOutputs(options.outRoot, options);
-  // Hug cells in manifest should reflect actual hug cell size.
-  for (const frame of manifest.hug) {
-    frame.cell = options.cellSize * 2;
+  if (title.length > 0) {
+    const outDir = path.join(options.outRoot, "title");
+    ensureDir(outDir);
+    for (const source of title) {
+      const base = poseIdFromFilename(source);
+      const dest = path.join(outDir, `${base}.png`);
+      try {
+        const meta = readSidecar(source);
+        // Title art is shown at its native size; it is copied, never scaled.
+        const copied = await copyPixelPerfect(source, dest, { maxColors: 0 });
+        rows.push({
+          source: relSource(source),
+          output: relSource(dest),
+          status: "processed",
+          cell: copied.width,
+          reason: "pixel-perfect copy",
+        });
+        provenance.push({
+          file: publicUrl(options.outRoot, dest),
+          model: meta?.model ?? "",
+          date: meta?.date ?? "",
+          prompt: meta?.prompt ?? "",
+        });
+      } catch (err) {
+        rows.push({
+          source: relSource(source),
+          output: relSource(dest),
+          status: "skipped",
+          reason: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
   }
+
+  const manifest = await buildManifestFromOutputs(
+    options.outRoot,
+    options,
+    anchors,
+  );
 
   ensureDir(options.outRoot);
   fs.writeFileSync(

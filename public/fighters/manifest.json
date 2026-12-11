@@ -1,11 +1,560 @@
 {
   "version": 1,
-  "cellSize": 128,
+  "cellSize": 96,
   "arenaSize": {
-    "width": 512,
-    "height": 288
+    "width": 384,
+    "height": 128
   },
-  "fighters": {},
-  "arena": null,
-  "hug": []
+  "fighters": {
+    "batch-cassidy": {
+      "poses": {
+        "attack": {
+          "file": "/fighters/batch-cassidy/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/batch-cassidy/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/batch-cassidy/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/batch-cassidy/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "coach-orch": {
+      "poses": {
+        "portrait": {
+          "file": "/fighters/coach-orch/portrait.png",
+          "cell": 40,
+          "anchor": {
+            "x": 20,
+            "y": 40
+          }
+        }
+      },
+      "fallback": "portrait"
+    },
+    "cole-hardstop": {
+      "poses": {
+        "defeated": {
+          "file": "/fighters/cole-hardstop/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/cole-hardstop/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/cole-hardstop/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "pound": {
+          "file": "/fighters/cole-hardstop/pound.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "copycat-carl": {
+      "poses": {
+        "clones": {
+          "file": "/fighters/copycat-carl/clones.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/copycat-carl/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/copycat-carl/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/copycat-carl/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "don-delegato": {
+      "poses": {
+        "defeated": {
+          "file": "/fighters/don-delegato/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "delegate": {
+          "file": "/fighters/don-delegato/delegate.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/don-delegato/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/don-delegato/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "flurry-the-listener": {
+      "poses": {
+        "defeated": {
+          "file": "/fighters/flurry-the-listener/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/flurry-the-listener/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/flurry-the-listener/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "telegraph": {
+          "file": "/fighters/flurry-the-listener/telegraph.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "frank-n-checkpoint": {
+      "poses": {
+        "attack": {
+          "file": "/fighters/frank-n-checkpoint/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/frank-n-checkpoint/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/frank-n-checkpoint/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/frank-n-checkpoint/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "king-queue": {
+      "poses": {
+        "decree": {
+          "file": "/fighters/king-queue/decree.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/king-queue/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/king-queue/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/king-queue/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "mash-kraken": {
+      "poses": {
+        "attack": {
+          "file": "/fighters/mash-kraken/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/mash-kraken/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/mash-kraken/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/mash-kraken/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "mike-retry": {
+      "poses": {
+        "block": {
+          "file": "/fighters/mike-retry/block.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "dodge": {
+          "file": "/fighters/mike-retry/dodge.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hug": {
+          "file": "/fighters/mike-retry/hug.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/mike-retry/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "punch": {
+          "file": "/fighters/mike-retry/punch.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "mutex-twins": {
+      "poses": {
+        "argue": {
+          "file": "/fighters/mutex-twins/argue.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/mutex-twins/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit-left": {
+          "file": "/fighters/mutex-twins/hit-left.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit-right": {
+          "file": "/fighters/mutex-twins/hit-right.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/mutex-twins/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/mutex-twins/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "ref-scheduler": {
+      "poses": {
+        "portrait": {
+          "file": "/fighters/ref-scheduler/portrait.png",
+          "cell": 40,
+          "anchor": {
+            "x": 20,
+            "y": 40
+          }
+        }
+      },
+      "fallback": "portrait"
+    },
+    "santa": {
+      "poses": {
+        "hit": {
+          "file": "/fighters/santa/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/santa/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "scan": {
+          "file": "/fighters/santa/scan.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "snooze-bruise": {
+      "poses": {
+        "asleep": {
+          "file": "/fighters/snooze-bruise/asleep.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/snooze-bruise/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/snooze-bruise/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/snooze-bruise/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    },
+    "turbo-dasher": {
+      "poses": {
+        "attack": {
+          "file": "/fighters/turbo-dasher/attack.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "defeated": {
+          "file": "/fighters/turbo-dasher/defeated.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "hit": {
+          "file": "/fighters/turbo-dasher/hit.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        },
+        "idle": {
+          "file": "/fighters/turbo-dasher/idle.png",
+          "cell": 96,
+          "anchor": {
+            "x": 48,
+            "y": 91
+          }
+        }
+      },
+      "fallback": "idle"
+    }
+  },
+  "arena": {
+    "file": "/fighters/arena/north-pole-runtime.png",
+    "width": 384,
+    "height": 128
+  },
+  "hug": [
+    {
+      "id": "open",
+      "file": "/fighters/hug/open.png",
+      "cell": 128
+    },
+    {
+      "id": "embrace",
+      "file": "/fighters/hug/embrace.png",
+      "cell": 128
+    },
+    {
+      "id": "mutual",
+      "file": "/fighters/hug/mutual.png",
+      "cell": 128
+    }
+  ],
+  "title": {
+    "file": "/fighters/title/key-art.png",
+    "width": 384,
+    "height": 112
+  }
 }

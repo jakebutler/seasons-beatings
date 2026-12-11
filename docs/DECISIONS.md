@@ -2,6 +2,141 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-10: M3 round two (owner feedback: the bell, pacing, lessons, title screen)
+
+The owner reviewed the first M3 pass and scored it 7 of 10: the detail was there, the arc was not. Five points: do not give the ending away on the landing page; animate the hero; make the opponent cards open a dossier; the fight moves too fast to read; say plainly what each opponent teaches. Done on the `visuals` branch. The fight-screen work and the title-screen work ran as two agents in one checkout, each committing only its own files.
+
+### The bell (backend change, approved by the owner)
+
+The earlier rule that M3 leaves `convex/`, `src/inngest/` and the API routes alone was lifted for this one change.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Before every round the parent run opens a bell and waits on `step.waitForEvent("game/bell.rung")`. `POST /api/input` accepts `kind: "bell"`. Code: `src/domain/bell.ts`, `convex/bells.ts`, `bell()` in `src/inngest/patterns.ts` | Pacing done only in the browser cannot hold a round back: the workflow would open the next prompt, mash window or six-second haymaker while the player was still reading. The wait has to be real, and it is one more honest use of `waitForEvent` | Rounds starting back to back with no pause |
+| The wait is nine 20-second chunks (three minutes). A matched event returns at once with no ledger read; a chunk that times out reads the ledger, so a ring that was sent before the wait registered is still found | "Events wake, the ledger decides", at the lowest cost: a prompt reads the ledger after every wake, the bell only after a miss | |
+| If nobody rings in three minutes, `closeBell` writes `bell.timeout` and the round starts anyway | A judge who pauses on stream should not lose the run. An empty tab is still caught by the next prompt's 90-second idle timeout | Abandoning the campaign at the bell |
+| `bell.opened` is filed under the round just fought, so the campaign stays on that round (its opponent, its evidence) while it waits | The screen recaps round N−1 and introduces round N from the same stored state | |
+| Cost: two executions per bell when rung in the first chunk (open step, wait step), 24 per campaign, about 20% on top of the old ~120 | Measured from step counts, not from a bill | |
+| `RULES_VERSION` is `m3-bell`; the view query returns the latest 400 feed events (was 200) | A clean run with twelve bells is about 175 events; the old window would have cut the start of the run off the replay | |
+| **Production needs a Convex deploy and an Inngest sync before the new UI works there**, and `DAILY_CAMPAIGN_CAP` should drop by about a fifth to keep the same monthly spend | The new UI rings a bell the deployed workflow does not have yet. Not done: deploying is the owner's call | |
+
+### Reading pace
+
+| Decision | Why |
+|---|---|
+| `FeedPacer` (`src/ui/pacing.ts`) holds the newest feed seq on screen and releases the next stored event only after the last one has had its beat: about 1.8 s for a failed attempt or a round starting, 2 s for a cleared round, half a second for a punch, a tenth for bookkeeping. `presentView` (`src/ui/sliceView.ts`) is the live view cut back to that seq, using the same slicing as the replay | A retry and its success could land in the same second. Nothing is invented, reordered or dropped: the screen is the stored feed, a beat or two late |
+| A mash window or the alarm is shown the instant it opens, skipping whatever was queued before it. Prompts wait their turn | Those two run on the workflow's clock (4 to 10 s). A prompt waits 90 s |
+| A queue longer than 8 events plays at double speed, longer than 16 at four times, and more than 60 is shown at once | The screen must not fall far behind, and a replay seek is not a stream |
+| Autoplay acts on the paced view and waits before each answer (2.6 s plus 35 ms per character of the hint, at most 6.5 s); it rings round 5's alarm about 2.5 s in, never inside the last 3 s | Nothing is answered before a viewer could have read it. The inputs still go through `/api/input` |
+| In autoplay the corner rings the bell after a visible 10-second countdown, with "Ring now" and "Hold here" | A watcher gets time to read and can take as long as they like. A hands-off autoplay run measured 264 s; two minutes of that are the twelve countdowns |
+| Replays use the same pacer. Quiet stretches longer than 8 s (someone reading in the corner) are played as 8 s and the banner says "waits over 8s are shortened". The corner prints the wait that was really stored | A replay should not make a viewer sit through someone else's coffee break, and should say so when it skips |
+
+### The corner and the lesson
+
+| Decision | Why |
+|---|---|
+| While the bell waits, the mechanic panel and controls are replaced by the corner (`app/components/fight/Corner.tsx`): the last round's stored evidence in plain English, its one-line lesson, then the next opponent, what it teaches, the API name, a one-sentence definition and what the player will do | This is the link the owner asked for between what happened and what it means. The evidence line is `evidencePlainEnglish` over the stored facts; only the lesson and the definition are fixed copy |
+| The corner says the run is paused on `step.waitForEvent("game/bell.rung")` and when it will start by itself | The pause is the primitive, so it is labelled as one |
+| During a round the mechanic panel opens with "Lesson N of 12", the API, the definition and "Watch for" | The owner circled this panel: it named the primitive but never said what it was |
+| Lesson copy is in `src/ui/lessons.ts`, written from WORKFLOW_MATRIX and the function configs. A test fails if any of it mentions the ending | One source for the fight screen and the title dossiers |
+| A cleared opponent stays down, with the K.O. label and an empty bar reading "down", until the next opponent walks on. This comes from the round's stored evidence, not from a timer | With the bell the campaign sits on the finished round; without this the opponent stood back up after 1.5 s |
+| Round 12's coach line no longer says the mystery move is a hug | Same reason as the landing page |
+| The controls and the corner sit directly under the ring, ahead of the coach and the mechanic panel. The corner scrolls itself into view when it opens, and the ring comes back when the round starts | A recording at 1280×800 showed the corner and the answer buttons below the fold. Checked again at 1280×720 and 375×812 |
+| When there is nothing to press, the slot under the ring names the primitive on show and prints the lesson's "watch for" line | "Watching the workflow…" told a viewer nothing about what the character was demonstrating |
+
+### Title screen
+
+| Decision | Why |
+|---|---|
+| Pitch: "One durable workflow. Twelve real primitives. Find out what it really takes to stop the baddies trying to spoil the holidays." The page metadata matches | The owner's wording. A test fails if "hug" or "embrace" appears in title markup or dossier data |
+| The hero plays a looping exchange between Mike and Frank, Turbo Dasher, Mash Kraken and Batch Cassidy: attacks, blocks, dodges, hits and knockdowns. It carries a "Demo" chip and shows no K.O. text, round, number or timing | Those four rounds really are won with punches. It is a drawing of the game, not a run, and is labelled so |
+| `attractSceneAt(tMs)` in `src/ui/attractLoop.ts` is a pure timeline; the component sets one timer per beat. All 20 sprites stay mounted and the loop starts only after every one decodes; a failure, or reduced motion, leaves the still key art | No blank frames, no layout shift |
+| Twelve new drawings: Mike's `block` and `dodge`, `attack` for the four loop opponents, and a signature frame for Cole, Don, Flurry, the Twins, King Queue and S.A.N.T.A. Snooze reuses `asleep`, Carl reuses `clones` | Every card has a drawn move on hover; none is CSS-only |
+| Each card is a button that opens a native `<dialog>`, "Tale of the tape": the fighter on the arena, taunt, stance, signature, weakness, the primitive's definition, what it is used for, how the round stages it, and the function config the round really runs with | The owner asked for dossiers that say what the skill is and what it is for |
+| S.A.N.T.A.'s dossier shows his real config, including the score names | Hiding them would mean showing a config that is not the real one |
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Deployed campaigns | None. 0 of the 2 allowed have been used; production does not have the bell yet |
+| Checks | `pnpm check` (222 tests in 32 files), the production build with the placeholder Convex URL, and `pnpm e2e` (2 passed) on the final code. The e2e run leaves the first bell to autoplay's countdown and rings the other eleven itself |
+| Recordings reviewed as frame strips | A hands-off autoplay run at 1280×720 (264 s, 12 of 12 observed, every sprite loaded before it was shown), its replay at 375×812 (201 s), and five rounds played by hand at 375×812 with one corner left open for 14 s to confirm nothing moves until the bell. I read strips of frames, one every one to six seconds; I did not watch the videos at full frame rate |
+| Screenshots | `docs/screenshots/m3/round2/` |
+| Round 7 can come back `missing` on a loaded dev machine | Seen once in an e2e run while two agents and a recording shared the laptop: the Dev Server started the first three jabs 250 ms and 430 ms apart after a two-second stall, so `startsSpread` was false and the evidence said so. The six taps were all accepted in time. Not a UI fault; autoplay's taps were tightened anyway so the last one lands a second before the window closes |
+
+## 2026-12-10: M3 visuals (art, UI restyle, Coach and Ref)
+
+Done overnight on the `visuals` branch by Claude Fable 5.2 with the owner away. Nothing under `convex/`, `src/inngest/` or `app/api/` changed.
+
+### Art: method and style
+
+| Decision | Why | Replaces |
+|---|---|---|
+| Claude Fable 5.2 draws all production art in code: one TypeScript file per character under `art/src/`, regenerated with `pnpm art` | The owner asked for it. Code is the only way a text model produces exact pixels, and it makes every asset reproducible and diffable | The owner generating images with Nano Banana |
+| A small procedural renderer ("pixel sculpting"): shapes filled with a material, each material a five-tone ramp, every pixel's tone chosen from its surface normal against one shared light. No anti-aliasing | Hand-typed pixel grids drift between characters. With one light and one set of passes the warm key, cool rim, navy shadow and outline are the same on every sprite by construction | Image generation, then background removal, downscale and quantize |
+| Shared passes: cool rim on right-facing silhouette edges, selective outline (ink below and right, the neighbour's deep shadow above and left), then a 32-colour budget that folds the rarest colour into its nearest | ART_DIRECTION asks for a cool right rim, selective outlines and 16 to 32 colours | |
+| Fighter cell is **96×96** with feet on row 90 and the anchor at (48, 91); arena **384×128**; hug frames **128×128**; portraits 40×40; title art 384×112 | Tested at game size: at 3× a 96 cell is 288 px, which fills the stage beside the runtime panel at 1280 px; at 2× the 375 px layout shows 171 logical pixels of arena, enough for both fighters. A 128 cell needed 1× or 1.5× on phones | 128 cell, 512×288 arena, 256 hug frames (M3 prep) |
+| Sprites show at **2× below 640 px and 3× from 640 px** (`--px`), always an integer | Integer scale is required for crisp pixels; two breakpoints cover 375 px to desktop | |
+| Mike stands 16 logical pixels lower on the stage than the opponent | He is seen from behind at three-quarters, so he is nearer the camera. ART_DIRECTION's "shared baseline" is kept among the opponents, who all stand on the same row. Deviation from the doc, on purpose | One baseline for both sides |
+| Opponents are drawn facing the viewer and are not mirrored in CSS | Asymmetric details (Frank's cartridges, the Twins' glove colours, key lights) must not flip, or the light would come from the wrong side | CSS `scaleX(-1)` on front-facing sprites (M3 prep) |
+| Style lock first: Mike, Frank, S.A.N.T.A. and the arena composed together at desktop and phone size before the other eleven opponents were drawn | The brief and ART_DIRECTION both require it; it is where the 96 cell and the scale were chosen | |
+| Stretch art drawn after the floor: a defeated pose for the eleven opponents who are knocked out, Carl's four clones, the Twins' heads hit separately, Snooze asleep | The fight screen uses each of them, chosen from stored data (see UI) | CSS-rotated idle sprite for knockouts |
+| S.A.N.T.A. has no defeated pose | He is hugged, never knocked out | |
+| The title key art relights the eleven other opponents as navy silhouettes that keep their rim light and glowing parts | Twelve fully lit characters in 384 pixels was unreadable; this keeps S.A.N.T.A. and Mike as the subject | |
+| The two extra arenas were not drawn | Stretch, last in order, and one consistent arena was worth more than three thin ones | |
+
+### Art pipeline
+
+| Decision | Why |
+|---|---|
+| A sidecar may set `pixelPerfect: true`. The pipeline then copies the file byte for byte and only validates it: hard alpha, square fighter cell, colour budget | The old path removed the background, rescaled and re-quantized every file, which would have moved and recoloured finished pixels. The pipeline was fixed, not bypassed; unflagged files still take the old path |
+| The copy writes PNG with `palette: false` | sharp's `effort` option silently turns on palette quantization and changed pixels. A test now compares every output pixel with its source |
+| Hug frames get a 64-colour budget; fighters and portraits 32; arena and title art none | A hug frame holds two characters, each within its own 32 |
+| The manifest records each file's real size and the sidecar's anchor, and has a `title` entry | The UI positions sprites from the manifest instead of assuming one cell size |
+| Sidecars carry `method` as well as `prompt`; PROVENANCE's last column is "Method or prompt" | Code-drawn art has no prompt |
+| `pnpm art:build`, `pnpm art:process`, `pnpm art` | One command regenerates everything |
+| Tests: `tests/art/pixelPerfect.test.ts` (8 cases) | The brief asked for a test with any pipeline fix |
+
+### UI
+
+| Decision | Why |
+|---|---|
+| Three typefaces, all SIL Open Font License 1.1, self-hosted through `next/font`: **Press Start 2P** (display), **Jersey 20** (body and controls), **IBM Plex Mono** (runtime data) | Open-licensed and self-hosted, as required. The mono face keeps run ids, step ids and timings easy to read at small sizes |
+| Jersey 20 has one weight, so `font-synthesis-weight: none` and `font-size-adjust: 0.52` are set on the body | Pixelify Sans closed its capital C at 600 and 700 ("Cole" read as "Oole"); DotGothic16 left a gap after a lower-case l. A browser-synthesised bold smears a pixel face |
+| The wordmark is sized in multiples of 8 px with shadow steps of 0.125em | Press Start 2P is drawn on an 8-pixel grid; other sizes put the stepped shadow between font pixels and stripe the letters |
+| Stage feedback is driven only by feed events that Convex has committed. A `StageDirector` turns each new event into a short cue (impact, Mike hit, RETRY chip, K.O., hug); events already present at page load are a baseline and are not animated | Nothing is simulated: no cue exists without a stored event, and a refresh does not replay hits that the viewer did not see happen |
+| The RETRY chip shows the attempt number and the step name from the event's own data, and is dropped when its round clears or the round changes | Never a retry that did not happen. The step name matters because not every retry is Mike's own (round 3's are the coach's helper function, round 9's a clone) |
+| A round-cleared label holds for 1.5 s on the outgoing opponent when that round's `evidence.written` arrives with status `observed`. Evidence written as `missing` (a round that timed out) shows nothing | The round's end is a real event; the hold lets it register before the next opponent enters. The independent review caught that the first version cleared on any evidence event |
+| The label reads **K.O.** only when the feed holds a punch that landed in that round; otherwise it reads **Cleared** | Rounds 2, 3, 4, 5 and 10 clear without any landed punch (a disqualification, a wait, a cancelled sleep). Calling those knockouts would show a hit that did not happen |
+| Round-specific drawings are picked from stored data: Snooze is asleep from `windup.opened` until the wind-up is cancelled or lands; the Twins' hit head is the lane of the job whose `job.finished` just arrived; Carl is his four clones while any clone job is `running` | The art existed and each state is already in the feed or the job ledger, so it works live and in replay |
+| In replay, spirit and health for past moments read "not stored per event" | See backend gaps; the alternative was inventing values |
+| The receipt is a paper receipt in ivory on the dark page; every figure on it is the stored evidence, unchanged | Matches the art's palette; the content and the `receipt-observed` hooks did not change |
+| Coach Orch has a fixed commentary slot under the stage with his portrait; Ref Scheduler appears beside him when a referee line exists, and on the status screens | Lines come from `src/ui/lines.ts`; no new copy was written for them |
+| All motion is disabled under `prefers-reduced-motion`; final states (K.O. label, hug's last frame) still show | Accessibility |
+| Text colours `--text-dim` `#a9bccf` and `--text-faint` `#8ea4bc` replace steel `#4B627D` for text | Steel on the panel colour fails WCAG AA contrast; it stays for borders and tracks |
+
+### Backend data gaps found (not changed; UI shows only what exists)
+
+| Gap | Effect on the UI |
+|---|---|
+| Opponent health is `round(100 − (round − 1) × 100 / 12)`, computed in `convex/campaigns.ts` from the round number | The health bar shows campaign progress, not damage. It does not move when a punch lands and never reaches zero inside a round. The bar is shown as stored; the K.O. comes from the round-end event |
+| No feed event stores spirit or health | Replay cannot show the meters at a past moment; it says so |
+| `job.started` and `job.finished` events carry a job id but not the job kind | The UI looks the kind up in `view.jobs` by id. It works, but replay depends on the job list as well as the feed |
+| Rounds 2, 3, 4, 5, 10 and 12 have no event that means "a punch landed" | Those rounds go from idle to K.O. (or to the hug) with no impact animation, because there is nothing real to hang one on |
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Deployed campaigns | None run. The budget was two; preview deployments are not configured (no Convex deploy key), and production still serves the old UI, so a deployed run would not have shown this work. All screenshots are from real local campaigns against the Dev Server |
+| Screenshots | `scripts/screenshots.ts` plays one real autoplay campaign per viewport and captures as it goes; before and after sets are in `docs/screenshots/m3/` |
+| Independent review | A fresh reviewer saw only the diff and the screenshots. It found one blocker (a K.O. could show for a round whose evidence was `missing`) and four smaller points; all are fixed above, with tests built on the real event shape (`{ status, facts }`). One point needed no change: the runtime panel is already sticky beside the receipt, and only a full-page screenshot shows the column empty |
+| Removed | A stage branch that showed a knockout when health reached zero. Health never reaches zero (see below), so it could not run |
+| Video pass (after the PR opened) | A full live autoplay campaign was recorded at 1280px, and its replay at 375px, with a log of every sprite the stage put on screen. Every sprite rendered at an exact integer scale (3× and 2×) with `image-rendering: pixelated`. The pass found two defects the stills had hidden, both fixed: (1) a pose's PNG was only fetched when first shown, so a 480ms hit could be late or missed on a real network; the stage now preloads both fighters, the next opponent and, from round 11, the hug frames. (2) In round 9 the first clone finishes within a few frames of the round change, so Mike punched while Carl was still walking on; the walk-on now ends the moment a punch lands |
+| Drawings an autoplay run never shows | The `hit` drawings of Cole, Don, Flurry, Snooze, King Queue and S.A.N.T.A. (no punch lands in rounds 2, 3, 4, 5, 10 or 12, and the stage does not invent one), the twins' combined `hit` (the per-head drawings are used), Snooze's `idle` (he is asleep for the whole wait), and Mike's single `hug` pose (the three hug frames are used). They stay in the manifest as fallbacks |
+| Local daily cap | The dev deployment shares the 40-starts-per-UTC-day cap. A long local session hits it (`POST /api/punch` returns 429 `capacity`); start the dev server with `DAILY_CAMPAIGN_CAP=500 pnpm dev` to keep working. Nothing in the app or its env files was changed for this |
+
 ## 2026-12-10: M3 prep (art pipeline)
 
 | Decision | Why |
@@ -257,7 +392,7 @@ Measured on the Inngest Dev Server (local) and, where noted, on Inngest Cloud vi
 
 Spikes S1–S10 are answered above. Still open:
 
-- Whether the agent or the owner runs art generation. Default: the owner.
+- ~~Whether the agent or the owner runs art generation.~~ Settled 2026-12-10: the agent draws it in code (see M3 visuals).
 - The submission cutoff timezone. Unstated by Inngest; we submit on Dec 22 regardless.
 
 ## 2026-12-09: design audit and restructure

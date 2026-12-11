@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Press_Start_2P, Source_Sans_3 } from "next/font/google";
+import { IBM_Plex_Mono, Jersey_20, Press_Start_2P } from "next/font/google";
 import { ConvexClientProvider } from "./components/ConvexClientProvider";
 import "./globals.css";
 
@@ -10,15 +10,28 @@ const display = Press_Start_2P({
   display: "swap",
 });
 
-const body = Source_Sans_3({
-  variable: "--font-body",
+// All three families are under the SIL Open Font License 1.1 and are
+// self-hosted by next/font at build time (no runtime request to Google).
+// Jersey 20 ships one weight; globals.css turns off synthetic bold so the
+// pixel shapes are never smeared, and evens out its small x-height.
+const ui = Jersey_20({
+  variable: "--font-ui",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const data = IBM_Plex_Mono({
+  variable: "--font-data",
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Season's Beatings",
-  description: "One punch through twelve workflow rounds, delivered as a hug.",
+  description:
+    "One punch through twelve workflow rounds. Find out what it really takes to stop the baddies trying to spoil the holidays.",
 };
 
 export default function RootLayout({
@@ -29,7 +42,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${body.variable} h-full antialiased`}
+      className={`${display.variable} ${ui.variable} ${data.variable} h-full`}
     >
       <body className="min-h-full flex flex-col text-snow">
         <ConvexClientProvider>{children}</ConvexClientProvider>
