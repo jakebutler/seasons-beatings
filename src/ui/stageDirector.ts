@@ -56,7 +56,9 @@ export function classifyFeedEvent(
 ): FeedCue | null {
   const base = { seq: e.seq, round: e.round };
   const jobId = typeof e.data?.jobId === "string" ? e.data.jobId : undefined;
-  const jobKind = jobId ? jobKinds.get(jobId) : undefined;
+  const jobKind = typeof e.data?.kind === "string"
+    ? e.data.kind
+    : jobId ? jobKinds.get(jobId) : undefined;
 
   switch (e.kind) {
     case "hug.committed":

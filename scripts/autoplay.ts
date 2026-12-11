@@ -172,7 +172,7 @@ async function main() {
       // Wait briefly for deferred score after reaction.
       if (view.status === "completed" && reacted) {
         const scores = view.scores ?? [];
-        const hasDeferred = scores.some((s) => s.name === "recipient-loved-it");
+        const hasDeferred = scores.some((s) => s.name === "player-loved-the-ending");
         if (!hasDeferred && Date.now() - started < timeoutMs - 2000) {
           await sleep(500);
           continue;

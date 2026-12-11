@@ -5,6 +5,11 @@ import {
 } from "../src/ui/evidenceCopy";
 
 describe("evidencePlainEnglish", () => {
+  it("names the app clock while retaining historical facts support", () => {
+    const facts = { tapsAccepted: 2, starts: [0, 1050], gaps: [1050] };
+    expect(evidencePlainEnglish(7, { ...facts, clock: "app" }, "observed")).toContain("on the app clock");
+    expect(evidencePlainEnglish(7, facts, "observed")).toContain("1050ms");
+  });
   it("explains round 1 without engineer jargon", () => {
     const line = evidencePlainEnglish(
       1,

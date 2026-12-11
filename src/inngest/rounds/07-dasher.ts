@@ -5,7 +5,7 @@ import {
   type Round7Facts,
 } from "../../domain/evidence";
 import { jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import { JAB_CAP, type Round7State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { JAB_WINDOW_MS, throttledJabConfig } from "../config";
@@ -23,10 +23,7 @@ export const throttledJab = inngest.createFunction(
   },
   async ({ event, step, runId }) => {
     const { campaignId, roundKey: rk, jobId } = event.data;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
+    const attempt = attemptFromRoundKey(rk);
     const execKey = jobWorkKey(jobId);
 
     const done = await step.run("jab", async () => {
@@ -188,7 +185,7 @@ export const round7Dasher: RoundModule = {
           campaignId: ctx.campaignId,
           primitive: 7,
           status: "missing",
-          facts: { tapsAccepted: 0, idle: true },
+          facts: { clock: "app", tapsAccepted: 0, idle: true },
           runIds: [ctx.runId],
           meta: ctx.meta(`${prefix}-evidence-idle`, attempt, 1),
         }),
@@ -207,6 +204,7 @@ export const round7Dasher: RoundModule = {
       .filter((t): t is number => typeof t === "number");
     const gaps = measuredGaps(starts);
     const facts: Round7Facts = {
+      clock: "app",
       tapsAccepted,
       starts,
       gaps,
@@ -235,7 +233,7 @@ export const round7Dasher: RoundModule = {
       }),
     );
 
-    if (!summary.roundComplete) {
+    if (!summary.roundComplete || (!round7Observed(facts) && !mercy)) {
       return "retry";
     }
     return "cleared";

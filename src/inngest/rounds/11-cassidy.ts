@@ -1,6 +1,6 @@
 import { round11Observed, type Round11Facts } from "../../domain/evidence";
 import { batchAggregateKey, jobWorkKey } from "../../domain/executionKeys";
-import { roundKey } from "../../domain/rounds";
+import { attemptFromRoundKey, roundKey } from "../../domain/rounds";
 import { COMBO_CAP, type Round11State } from "../../domain/roundState";
 import { inngest } from "../client";
 import { COMBO_WINDOW_MS, wrapComboConfig } from "../config";
@@ -22,12 +22,8 @@ export const wrapCombo = inngest.createFunction(
     const first = events[0]!;
     const campaignId = first.data.campaignId;
     const rk = first.data.roundKey;
-    const campaign = await step.run("load", () =>
-      store.getCampaign({ campaignId }),
-    );
-    const attempt = campaign?.attempt ?? 1;
-    const state = campaign?.roundState as Round11State | undefined;
-    const jobId = state?.batchJobId ?? `${rk}:batch`;
+    const attempt = attemptFromRoundKey(rk);
+    const jobId = `${rk}:batch`;
     const execKey = jobWorkKey(jobId);
     const inputIds = events.map((e) => e.data.inputId);
     const eventCount = events.length;
@@ -256,8 +252,7 @@ export const round11Cassidy: RoundModule = {
     }
 
     // Partial batch (fewer than five) without a full flush → retry.
-    // Do not write evidence yet: evidence:r11 is idempotent and a "missing"
-    // row from the partial attempt would lock out the clearing write.
+    // Keep partial attempts out of the receipt; the complete attempt writes evidence.
     if (!summary.roundComplete || accepted < COMBO_CAP) {
       return "retry";
     }

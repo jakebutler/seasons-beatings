@@ -136,6 +136,17 @@ export function roundKey(campaignId: string, round: number, attempt: number): st
   return `${campaignId}:r${round}:a${attempt}`;
 }
 
+/** Read the immutable event's replay attempt, never the campaign's live attempt. */
+export function attemptFromRoundKey(key: string): number {
+  const match = /^.+:r([1-9]\d*):a([1-9]\d*)$/.exec(key);
+  const round = Number(match?.[1]);
+  const attempt = Number(match?.[2]);
+  if (!match || !Number.isSafeInteger(attempt) || round > 12) {
+    throw new Error(`Invalid round key: ${key}`);
+  }
+  return attempt;
+}
+
 export function promptIdFor(
   campaignId: string,
   round: number,

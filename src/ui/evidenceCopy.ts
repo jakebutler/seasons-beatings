@@ -139,7 +139,7 @@ export function evidencePlainEnglish(
           gaps.length > 0
             ? ` Pace between starts: ${gaps.map((g) => `${Math.round(g)}ms`).join(", ")}.`
             : "";
-        return `${taps} taps accepted${starts != null ? `; ${starts} jabs landed` : ""}. Starts spread at throttle pace.${pace}`;
+        return `${taps} taps accepted${starts != null ? `; ${starts} jabs landed` : ""}. Starts spread at throttle pace${facts.clock === "app" ? " on the app clock" : ""}.${pace}`;
       }
       break;
     }

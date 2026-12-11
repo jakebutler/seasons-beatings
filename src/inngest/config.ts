@@ -238,7 +238,7 @@ export const ROUND_FUNCTION_CARDS: Record<
     config: {
       experiment: santaConfig.experiment,
       variants: santaConfig.variants,
-      scores: ["cleared-without-mercy", "recipient-loved-it"],
+      scores: ["cleared-without-mercy", "player-loved-the-ending"],
     },
   },
 };

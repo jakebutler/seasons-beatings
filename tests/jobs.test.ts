@@ -258,3 +258,28 @@ describe("cancel / land race", () => {
     expect(second.status).toBe("not-open");
   });
 });
+
+describe("self-contained job feed events", () => {
+  beforeEach(() => { process.env.SERVICE_SECRET = SECRET; });
+  afterEach(() => { delete process.env.SERVICE_SECRET; });
+
+  it("includes stored kind, lane and role on start and the final result role on finish", async () => {
+    const t = convexTest(schema, modules);
+    const campaignId = await seed(t, 10);
+    await t.mutation(api.jobs.create, { secret: SECRET, campaignId, jobId: "entrance", roundKey: `${campaignId}:r10:a1`, kind: "entrance", lane: "ring", result: { role: "mike" }, expectedRound: 10, expectedAttempt: 1, meta });
+    await t.mutation(api.jobs.start, { secret: SECRET, campaignId, jobId: "entrance", expectedRound: 10, expectedAttempt: 1, meta });
+    await t.mutation(api.jobs.finish, { secret: SECRET, campaignId, jobId: "entrance", status: "done", result: { role: "courtier" }, expectedRound: 10, expectedAttempt: 1, meta });
+    const view = await t.query(api.campaigns.view, { token: "token-jobs-10-1-aaaaaaaaaaaaaaaaaaaa" });
+    expect(view?.feed.find((e) => e.kind === "job.started")?.data).toMatchObject({ kind: "entrance", lane: "ring", role: "mike" });
+    expect(view?.feed.find((e) => e.kind === "job.finished")?.data).toMatchObject({ kind: "entrance", lane: "ring", role: "courtier" });
+  });
+
+  it("preserves a stored role when finish supplies no result", async () => {
+    const t = convexTest(schema, modules);
+    const campaignId = await seed(t);
+    await t.mutation(api.jobs.create, { secret: SECRET, campaignId, jobId: "stored", roundKey: `${campaignId}:r6:a1`, kind: "twin", result: { role: "left" }, expectedRound: 6, expectedAttempt: 1, meta });
+    await t.mutation(api.jobs.finish, { secret: SECRET, campaignId, jobId: "stored", status: "done", expectedRound: 6, expectedAttempt: 1, meta });
+    const view = await t.query(api.campaigns.view, { token: "token-jobs-6-1-aaaaaaaaaaaaaaaaaaaa" });
+    expect(view?.feed.find((e) => e.kind === "job.finished")?.data).toMatchObject({ kind: "twin", role: "left" });
+  });
+});

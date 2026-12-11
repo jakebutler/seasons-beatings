@@ -473,3 +473,20 @@ describe("StageDirector", () => {
     expect(t.pendingCount()).toBe(0);
   });
 });
+
+describe("event-first job classification", () => {
+  it("classifies new events without a job lookup and prefers the event over stale lookup data", () => {
+    const kinds = new Map([["jab-1", "haymaker"]]);
+    const e = ev(1, 7, "job.started", { data: { jobId: "jab-1", kind: "jab" } });
+    expect(classifyFeedEvent(e, new Map())).toMatchObject({ type: "impact", jobId: "jab-1" });
+    expect(classifyFeedEvent(e, kinds)?.type).toBe("impact");
+    expect(classifyFeedEvent(ev(2, 6, "job.finished", { data: { jobId: "twin-1", kind: "twin", status: "done" } }), new Map())?.type).toBe("impact");
+  });
+  it("falls back to the job ledger for historical events", () => {
+    expect(classifyFeedEvent(ev(1, 7, "job.started", { data: { jobId: "jab-1" } }), new Map([["jab-1", "jab"]]))?.type).toBe("impact");
+  });
+  it("clears only on the repaired observation after a missing attempt", () => {
+    const feed = [ev(1, 7, "evidence.written", { data: MISSING }), ev(2, 7, "evidence.written", { data: OBSERVED })];
+    expect(cuesAfter(feed, undefined, 0)).toEqual([{ type: "cleared", seq: 2, round: 7 }]);
+  });
+});

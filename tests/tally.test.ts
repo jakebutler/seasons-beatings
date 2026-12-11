@@ -94,3 +94,21 @@ describe("campaigns.reactionTally", () => {
     });
   });
 });
+
+describe("renamed deferred score receipt", () => {
+  it("persists the scorer's new name idempotently", async () => {
+    process.env.SERVICE_SECRET = SECRET;
+    try {
+      const t = convexTest(schema, modules);
+      const token = "token-renamed-score-aaaaaaaaaaaaaaaaaaaaa";
+      const { campaignId } = await t.mutation(api.campaigns.create, { secret: SECRET, token, mode: "play", seed: "s" });
+      const args = { secret: SECRET, campaignId, name: "player-loved-the-ending", value: true,
+        meta: { fn: "score-reaction", runId: "scorer", step: "record-deferred-score", attempt: 1, roundAttempt: 1 } };
+      await t.mutation(api.rounds.santa.recordScore, args);
+      expect((await t.mutation(api.rounds.santa.recordScore, args)).applied).toBe(false);
+      const view = await t.query(api.campaigns.view, { token });
+      expect(view?.scores).toEqual([expect.objectContaining({ name: args.name, value: true })]);
+      expect(view?.feed.filter((e) => e.kind === "score.recorded")).toHaveLength(1);
+    } finally { delete process.env.SERVICE_SECRET; }
+  });
+});

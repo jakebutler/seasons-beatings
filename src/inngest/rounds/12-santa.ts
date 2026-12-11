@@ -52,7 +52,7 @@ export const scoreReaction = createScorer(
       return null;
     }
 
-    const score = { name: "recipient-loved-it", value: loved };
+    const score = { name: "player-loved-the-ending", value: loved };
 
     await step.run("record-deferred-score", () =>
       store.recordScore({
@@ -155,7 +155,7 @@ export const round12Santa: RoundModule = {
     }
 
     if (answer.choice !== "approve" && !mercy) {
-      // No evidence write on retry — evidence:r12 is idempotent.
+      // Keep an unapproved move out of the receipt; the approved attempt writes evidence.
       return "retry";
     }
 
