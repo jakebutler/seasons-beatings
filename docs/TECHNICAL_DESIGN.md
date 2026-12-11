@@ -184,8 +184,10 @@ Completion patches its existing spirit bonus before appending, so the event
 captures the bonus. The hug no longer resets spirit for meter-enabled campaigns.
 
 The additive schema leaves old rows valid. The rules gate shares the
-`m4-primetime` boundary with evidence replay; old campaigns are never partially
-stamped. Live views use stored health when present and keep the old formula
+`m4-primetime` boundary with evidence replay, and both ship in the same deploy:
+no campaign was ever created under `m4-primetime` without stamping, so no
+campaign has a partial history. If stamping is ever changed after release, give
+it a new rules version of its own. Live views use stored health when present and keep the old formula
 otherwise. Replay reads the latest visible snapshot, as specified in
 [EVENT_CONTRACTS](EVENT_CONTRACTS.md#meter-snapshots-and-replay); the pure reducer
 runs in the backend, never as a browser outcome calculator. Contact rules and

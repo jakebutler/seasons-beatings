@@ -14,7 +14,7 @@ import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
 import { bellWaits, cornerFor } from "@/src/ui/corner";
 import { REPLAY_MAX_GAP_MS, replayTimeline } from "@/src/ui/replayTimeline";
-import { sliceView } from "@/src/ui/sliceView";
+import { metersFromFeed, sliceView } from "@/src/ui/sliceView";
 import type { CampaignView } from "@/src/ui/types";
 import { usePacedView } from "@/src/ui/usePacedView";
 import { ActionBar } from "@/app/components/fight/ActionBar";
@@ -191,7 +191,10 @@ function ReplayPlayer({
           <Arena
             view={sliced}
             anticipation={false}
-            meters={sliced.feed.length === view.feed.length}
+            meters={
+              sliced.feed.length === view.feed.length ||
+              metersFromFeed(sliced.feed) != null
+            }
             commentary={!corner}
           >
             <ActionBar>

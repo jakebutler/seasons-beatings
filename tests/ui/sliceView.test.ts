@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   liveControlSeq,
+  metersFromFeed,
   presentView,
   sliceView,
   urgentControlSeq,
@@ -86,6 +87,38 @@ describe("presentView", () => {
       evidence: [row],
     });
     expect(presentView(view, 1).evidence).toEqual([row]);
+  });
+
+  it("shows the meters stored on the newest event on screen, zero included", () => {
+    const view = makeView({
+      round: 7,
+      spirit: 80,
+      opponent: { id: "turbo-dasher", name: "Turbo Dasher", health: 100 },
+      feed: [
+        ev(1, 6, "round.begun", { data: { attempt: 1 }, health: 100, spirit: 100 }),
+        ev(2, 6, "job.finished", { data: { kind: "twin", status: "done" }, health: 84, spirit: 100 }),
+        ev(3, 6, "evidence.written", { data: { status: "observed", facts: {} }, health: 0, spirit: 100 }),
+        ev(4, 6, "bell.opened", { data: { forRound: 7 }, health: 0, spirit: 100 }),
+        ev(5, 7, "round.begun", { data: { attempt: 1 }, health: 100, spirit: 80 }),
+      ],
+      evidence: [observed(6)],
+    });
+    const hit = presentView(view, 2);
+    expect(hit.opponent).toMatchObject({ id: "mutex-twins", health: 84 });
+    expect(hit.spirit).toBe(100);
+    expect(presentView(view, 4).opponent.health).toBe(0);
+    expect(metersFromFeed(view.feed.slice(0, 3))).toEqual({ health: 0, spirit: 100 });
+  });
+
+  it("keeps the live spirit for a fight stored before events carried meters", () => {
+    const view = makeView({
+      round: 2,
+      spirit: 100,
+      feed: [ev(1, 1, "round.begun"), ev(2, 1, "bell.opened"), ev(3, 2, "round.begun")],
+    });
+    expect(metersFromFeed(view.feed)).toBeNull();
+    expect(presentView(view, 1).spirit).toBe(100);
+    expect(presentView(view, 1).opponent.health).toBe(view.opponent.health);
   });
 
   it("keeps the player's control live once the event that opened it is on screen", () => {

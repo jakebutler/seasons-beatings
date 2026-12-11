@@ -17,6 +17,21 @@ The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decision
 | Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
 | One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
 
+### Meters stored with the events (item 6, backend half)
+
+Built by Codex Sol 6.1 (`b6d1e3f`), reviewed by Opus 5.5 (no blockers). Verified by unit and convex-test only (386 pass). The HUD and the finish labels are a later package.
+
+| Decision | Why | Replaced |
+|---|---|---|
+| Health and spirit are computed in `appendRuntimeEvent` by a pure table (`src/domain/meters.ts`) and stamped on each event and on the campaign | One place instead of ten mutations; no new step, so no new execution; every caller reaches it after its idempotency check, so a retried step cannot land a hit twice | Health derived from the round number; spirit never changing |
+| The numbers | Six contacts take 16 each, four take 24 each, a single contact takes 80. Contact alone never goes below 4; observed evidence takes the bar to 0, in exactly the K.O. rounds (1 and 6 to 11). A wrong answer in round 4 and a landed haymaker in round 5 each cost Mike 20 spirit | |
+| The hug no longer resets spirit to 100 | A reset would hide the spirit Mike really lost. The completion bonus (+20, capped at 100) stays. Campaigns under older rules keep the reset | Spirit set to 100 at the hug |
+| Round 12's finish label before the ending is "Final bell" | Nothing before the round may name the ending | |
+| One rules version, `m4-primetime`, covers evidence replay and meters | They ship in one deploy and no campaign has been created under `m4-primetime` on any deployment. Raised in review: if they shipped separately, a campaign in flight would be stamped from halfway | A second version bump |
+| The replay and the paced screen read the meters from the newest event on screen | Otherwise the bar would show the live value, ahead of the hits being shown | Live campaign values; "not stored per event" in replays (kept for older campaigns) |
+| `applyComboBatch` checks its event key | Found by the builder: it relied on round state that a later step replaces | |
+| Left alone: `applyComboBatch` has no round guard | From before the plan. A first call arriving after round 12 has begun could overwrite round 12's state. Not seen; the batch closes well inside round 11 | |
+
 ### Backend correctness and cost (items A, B, 3, 4, 13, 14)
 
 Built by Codex Sol 6.1 (`c4c2730`, `e7d199d`, `7d45c9c`), reviewed by Opus 5.5 (no blockers), review fixes in `cf9f674`. Verified by unit tests only (344 pass). Not yet run against the Dev Server or production.

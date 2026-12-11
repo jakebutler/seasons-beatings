@@ -241,9 +241,11 @@ across rounds. No additional workflow execution is needed.
 Job selectors above are fields of `data`. Successful finishes carry `status:
 "done"`; cancelled and failed finishes never deal contact damage. Jab starts
 carry no status and are the real pacing ticks, so their contact is recorded at
-start. The bar keeps at least 4 health until `evidence.written` with
-`data.status: "observed"` takes it to zero in exactly the K.O. rounds. Missing
-evidence leaves both meters unchanged. Contact after a clear cannot refill the
+start. Within a round attempt, contact alone never takes the bar below 4;
+`evidence.written` with `data.status: "observed"` takes it to zero, in exactly
+the K.O. rounds. Missing evidence leaves both meters unchanged, so after a
+missing result the bar stays where the hits left it until the replayed
+attempt's `round.begun` resets it to 100. Contact after a clear cannot refill the
 bar. Non-K.O. observations do not change health.
 
 Spirit never falls below zero. Correct answers, fault retries, skipped/cancelled
