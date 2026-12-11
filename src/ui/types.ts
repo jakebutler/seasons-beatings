@@ -97,6 +97,8 @@ export type CampaignView = {
 export type FighterPose =
   | "idle"
   | "windup"
+  | "block"
+  | "dodge"
   | "attack"
   | "hit"
   | "defeated"

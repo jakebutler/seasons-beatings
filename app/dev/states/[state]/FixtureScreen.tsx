@@ -6,11 +6,12 @@ import { useState, useSyncExternalStore } from "react";
 import { FightScreen } from "@/app/components/fight/FightScreen";
 import { TitleGate } from "@/app/components/TitleScreen";
 import {
-  campaignFixture,
+  sceneStates,
   fightStates,
   statusStates,
   type FixtureState,
-} from "@/src/ui/fixtures";
+} from "@/src/ui/fixtures/states";
+import type { CampaignView } from "@/src/ui/types";
 
 import "./fixtures.css";
 
@@ -21,12 +22,13 @@ const server = () => false;
 
 function Snapshot({
   state,
+  view,
   backToTitle,
 }: {
   state: Exclude<FixtureState, "capacity" | "rate-limit">;
+  view: CampaignView;
   backToTitle: () => void;
 }) {
-  const [view] = useState(() => campaignFixture(state, Date.now()));
   const [rejected, setRejected] = useState(state === "input-rejected");
   return (
     <FightScreen
@@ -45,11 +47,16 @@ function Snapshot({
   );
 }
 
-export function FixtureScreen({ state }: { state: FixtureState }) {
+export function FixtureScreen({
+  state,
+  view,
+}: {
+  state: FixtureState;
+  view: CampaignView | null;
+}) {
+  const ready = useSyncExternalStore(subscribe, client, server);
   const router = useRouter();
   const backToTitle = () => router.push("/");
-  // Start fixture clocks when a browser opens the page, including after a cached navigation.
-  const ready = useSyncExternalStore(subscribe, client, server);
   return (
     <>
       <p className="fixture-label">Fixture, not a run</p>
@@ -59,13 +66,14 @@ export function FixtureScreen({ state }: { state: FixtureState }) {
           onBack={backToTitle}
         />
       ) : (
-        ready && <Snapshot state={state} backToTitle={backToTitle} />
+        ready &&
+        view && <Snapshot view={view} state={state} backToTitle={backToTitle} />
       )}
       <details className="fixture-index">
         <summary>Browse fixture states</summary>
         <nav aria-label="Fixture states">
           <ul>
-            {[...fightStates, ...statusStates].map((name) => (
+            {[...fightStates, ...sceneStates, ...statusStates].map((name) => (
               <li key={name}>
                 <Link href={`/dev/states/${name}`} prefetch={false}>
                   {name}

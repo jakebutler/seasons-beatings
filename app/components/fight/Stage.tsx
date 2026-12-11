@@ -83,6 +83,10 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
   const arena = arenaBackground();
   const reducedMotion = usePrefersReducedMotion();
   const hug = scene.mode === "hug";
+  const finish = scene.finish;
+  const finishDetail = finish?.kind === "contained"
+    ? "Move thrown out. The fight goes on."
+    : finish?.kind === "cleared" ? finish.label : `${scene.opponent.name} · round ${scene.round} cleared`;
   const hugArt = hug && hasHugFrames();
   const impactSeq = cues.impact?.seq;
   const worldRef = useRef<HTMLDivElement>(null);
@@ -230,7 +234,7 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
         </>
       ) : null}
 
-      {taunt && !hug && !scene.ko ? (
+      {taunt && !hug && !finish ? (
         <p
           className="stage__taunt"
           key={scene.round}
@@ -248,14 +252,14 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
 
       {/* One persistent live region, so a label that mounts is still announced. */}
       <p className="sr-only" role="status">
-        {scene.ko
-          ? `${scene.opponent.name}: round ${scene.round} cleared.`
+        {finish
+          ? `${scene.opponent.name}: round ${scene.round} ${finish.kind === "contained" ? "contained" : "cleared"}. ${finish.kind === "ko" ? finish.label : finishDetail}`
           : cues.retry && !hug
             ? `Retry: attempt ${cues.retry.attempt}${cues.retry.failed ? " failed" : ""}${cues.retry.step ? `, step ${cues.retry.step}` : ""}.`
             : ""}
       </p>
 
-      {cues.retry && !hug && !scene.ko ? (
+      {cues.retry && !hug && !finish ? (
         <p className="stage__retry" key={cues.retry.seq} aria-hidden>
           <RetryArrow />
           <b>RETRY</b>
@@ -267,18 +271,10 @@ export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
         </p>
       ) : null}
 
-      {scene.ko ? (
-        <p
-          className="stage__ko"
-          aria-hidden
-          data-landed={scene.koLanded ? "true" : "false"}
-          key={`ko-${scene.round}`}
-        >
-          {scene.koLanded ? "K.O." : "Cleared"}
-          <small>
-            {scene.opponent.name} · round {scene.round}
-            {scene.koLanded ? " cleared" : ""}
-          </small>
+      {finish ? (
+        <p className="stage__finish" data-kind={finish.kind} aria-hidden key={scene.round}>
+          {finish.kind === "cleared" ? "Cleared" : finish.label}
+          <small>{finishDetail}</small>
         </p>
       ) : null}
     </div>

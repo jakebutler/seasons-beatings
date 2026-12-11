@@ -565,7 +565,7 @@
   pointer-events: none;
 }
 
-.stage__ko {
+.stage__finish {
   position: absolute;
   inset-inline: 0;
   top: calc(var(--px) * 6px);
@@ -586,12 +586,15 @@
   pointer-events: none;
 }
 
-.stage__ko[data-landed="false"] {
-  font-size: calc(var(--px) * 10px);
+.stage__finish:not([data-kind="ko"]) {
+  color: var(--ivory);
+  text-shadow: 2px 2px var(--ink), -1px -1px var(--ink);
+  animation: none;
+  font-size: calc(var(--px) * 8px);
   text-transform: uppercase;
 }
 
-.stage__ko small {
+.stage__finish small {
   display: block;
   text-transform: none;
   margin-top: calc(var(--px) * 3px);
@@ -1189,9 +1192,21 @@
   gap: 0.25rem;
 }
 
+.bell-control__action {
+  white-space: nowrap;
+}
+
 .bell-control__next {
   color: var(--ivory);
   line-height: 1.2;
+}
+
+@media (max-width: 479px) {
+  .bell-control > button:has(.bell-control__action) {
+    padding-inline: 0.55rem;
+    gap: 0.35rem;
+    font-size: 1rem;
+  }
 }
 
 .keycap {
@@ -2097,7 +2112,7 @@
   .stage__actor,
   .stage__bob,
   .stage__burst,
-  .stage__ko,
+  .stage__finish,
   .stage__retry,
   .stage__retry svg,
   .stage__gold,

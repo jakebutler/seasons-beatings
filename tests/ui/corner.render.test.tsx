@@ -69,9 +69,16 @@ describe("Corner", () => {
       <BellControl corner={corner()} mode="play" onRing={() => {}} />,
     );
     expect(html).toContain("step.waitForEvent(&quot;game/bell.rung&quot;)");
-    expect(html).toContain("Ring the bell");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Ring the bell · send the question");
     expect(html).not.toContain("disabled");
   });
+
+  it.each([[1, " · throw the punch"], [2, ""], [6, " · throw six"], [9, " · split the punch"]] as const)(
+    "names the action that starts round %i", (forRound, suffix) => {
+      const html = renderToStaticMarkup(<BellControl corner={corner({ forRound })} mode="play" />);
+      expect(html.replace(/<[^>]+>/g, "")).toContain(`Ring the bell${suffix}Space`);
+    },
+  );
 
   it("does not claim evidence that is not stored", () => {
     const html = renderToStaticMarkup(

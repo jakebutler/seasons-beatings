@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
-import { fightStates, statusStates } from "../src/ui/fixtures";
+import { fightStates, statusStates } from "../src/ui/fixtures/states";
 
 const sizes = [
   { width: 1440, height: 760 },
@@ -23,15 +23,21 @@ async function show(page: Page, state: string) {
   if (!paused.has(page)) {
     if (state === "alarm" || state === "mash") {
       // Freeze the actual four- and six-second windows, including their expiry timers.
-      await page.clock.install({ time: fixtureTime });
-      await page.clock.pauseAt(new Date(fixtureTime.getTime() + 60_000));
+      await page.clock.install({ time: new Date(fixtureTime.getTime() - 60_000) });
+      await page.clock.pauseAt(fixtureTime);
       paused.add(page);
     } else {
       await page.clock.setFixedTime(fixtureTime);
     }
   }
   await page.goto(`/dev/states/${state}`);
-  if (paused.has(page)) await page.clock.runFor(350); // Let React hydrate the snapshot.
+  if (paused.has(page)) {
+    // A streamed Suspense boundary can arrive after the first animation frame.
+    await expect.poll(async () => {
+      await page.clock.runFor(32);
+      return page.getByTestId("action-bar").isVisible();
+    }).toBe(true);
+  }
   await expect(
     page.getByText("Fixture, not a run", { exact: true }),
   ).toBeVisible();
@@ -327,5 +333,80 @@ for (const reason of ["capacity", "rate"] as const) {
     await expect(
       page.getByRole("button", { name: "Throw the punch" }),
     ).toBeVisible();
+  });
+}
+
+const sceneChecks = [
+  { state: "twins-midfight", health: 52, opponent: "idle" },
+  { state: "ko", health: 0, opponent: "defeated", banner: "K.O." },
+  { state: "contained", health: 100, opponent: "idle", banner: "Contained", detail: "Move thrown out. The fight goes on." },
+  { state: "cleared", health: 100, opponent: "idle", banner: "Cleared", detail: "Tip secured" },
+  { state: "dodge", health: 100, opponent: "idle", mike: "dodge" },
+];
+
+for (const { state, health, opponent, banner, detail, mike } of sceneChecks) {
+  test(`stored scene · ${state}`, async ({ page }) => {
+    await page.setViewportSize(sizes[1]!);
+    await show(page, state);
+    await expect(page.getByRole("progressbar", { name: /health$/ })).toHaveAttribute("aria-valuenow", String(health));
+    await expect(page.locator(".stage__slot--opponent")).toHaveAttribute("data-pose", opponent);
+    await expect(page.locator(".stage__slot--mike")).toHaveAttribute("data-pose", mike ?? "idle");
+    if (state === "twins-midfight") {
+      const fill = page.locator(".bar-fill--health");
+      await expect(fill).toHaveCSS("transition-property", "width");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(fill).toHaveCSS("transition-duration", "0s");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    }
+    if (banner) await expect(page.locator(".stage__finish")).toContainText(banner);
+    if (detail) await expect(page.locator(".stage__finish small")).toHaveText(detail);
+    await screenshot(page, "layout", `${state}-1280x720`);
+  });
+}
+
+test("the first bell and its keycap fit on a phone", async ({ page }) => {
+  await page.setViewportSize(sizes[3]!);
+  await show(page, "first-bell");
+  const bell = page.getByRole("button", { name: "Ring the bell · throw the punch" });
+  await expectUncovered(bell);
+  await expectUncovered(bell.locator("kbd"));
+  expect(await bell.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await screenshot(page, "layout", "first-bell-375x667");
+});
+
+for (const size of [sizes[0]!, sizes[1]!, sizes[3]!]) {
+  test(`round 2 dossier · ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Cole Hardstop/ }).click();
+    await page.evaluate(() => document.fonts.ready);
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
+    const dialog = page.getByRole("dialog");
+    const body = dialog.getByRole("region");
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(body).toBeFocused();
+    await body.press("End");
+    await expect(dialog.locator(".dossier__note")).toBeInViewport({ ratio: 1 });
+    const tape = dialog.locator(".dossier__tape");
+    await tape.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const rows = tape.locator("dt");
+    await expect(rows).toHaveText(["Stance", "Signature", "His edge", "Your answer", "The catch"]);
+    for (const row of await tape.locator(":scope > div").all()) await expectUncovered(row);
+    for (const label of await rows.all()) {
+      expect(await label.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      })).toBe(1);
+    }
+    await expectUncovered(close);
+    const next = dialog.getByRole("button", { name: /Next opponent: round 3, Don Delegato/ });
+    if (size.width === 375) await expect(next.locator(".dossier__step-name")).toBeHidden();
+    await screenshot(page, "layout", `dossier-2-${size.width}x${size.height}`);
+    await next.click();
+    await expect(dialog.getByRole("heading", { name: "Don Delegato" })).toBeInViewport();
+    await close.click();
   });
 }

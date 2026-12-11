@@ -5,6 +5,7 @@ import { ROUND_TABLE } from "@/src/domain/rounds";
 import { BELL_WAIT_MS } from "@/src/domain/bell";
 import type { CornerState } from "@/src/ui/corner";
 import { primitiveLabel } from "@/src/ui/evidenceCopy";
+import { lessonFor } from "@/src/ui/lessons";
 
 const AUTO_RING_MS = 10_000;
 
@@ -103,6 +104,7 @@ export function BellControl({
     status = "The workflow is opening the bell…";
   }
 
+  const action = lessonFor(corner.forRound)?.bellAction;
   const next = ROUND_TABLE.find((r) => r.n === corner.forRound);
   return (
     <div
@@ -122,7 +124,15 @@ export function BellControl({
           onClick={onRing}
           data-testid="ring-bell"
         >
-          {rung ? "Bell rung" : "Ring the bell"}{" "}
+          <span>
+            {rung ? "Bell rung" : "Ring the bell"}
+            {!rung && action && (
+              <>
+                {" "}
+                · <span className="bell-control__action">{action}</span>
+              </>
+            )}
+          </span>
           <kbd className="keycap" aria-hidden>
             Space
           </kbd>

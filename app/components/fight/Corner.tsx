@@ -40,9 +40,7 @@ function NextUp({ round }: { round: number }) {
         <div className="min-w-0">
           <p className="corner__kicker">Next · round {round} of 12</p>
           <h4 className="corner__title">{def.opponentName}</h4>
-          <p className="corner__teaches">
-            Your answer · <b>{primitiveLabel(round)}</b>
-          </p>
+          <p className="corner__teaches">{primitiveLabel(round)}</p>
         </div>
         {art ? (
           <div className="corner__sprite" aria-hidden>
@@ -55,12 +53,24 @@ function NextUp({ round }: { round: number }) {
           </div>
         ) : null}
       </div>
+      <dl>
+        <dt className="corner__label">His edge</dt>
+        <dd className="corner__text">{lesson.tape.edge}</dd>
+        <dt className="corner__label">Your answer</dt>
+        <dd className="corner__text">{lesson.tape.answer}</dd>
+        {lesson.tape.catch && (
+          <>
+            <dt className="corner__label">The catch</dt>
+            <dd className="corner__text">{lesson.tape.catch}</dd>
+          </>
+        )}
+      </dl>
+      <p className="corner__label">Your move</p>
+      <p className="corner__move">{lesson.yourMove}</p>
       <p className="corner__api-row">
         <code className="corner__api">{lesson.api}</code>
       </p>
       <p className="corner__text">{lesson.definition}</p>
-      <p className="corner__label">Your move</p>
-      <p className="corner__move">{lesson.yourMove}</p>
     </div>
   );
 }

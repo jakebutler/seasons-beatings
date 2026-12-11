@@ -1,5 +1,6 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
+import { MIKE_ID, resolveSprite } from "@/src/ui/fightersManifest";
 import { NO_CUES, type StageCues } from "@/src/ui/stageDirector";
 import { hugCommitted, roundIsCleared, stageScene } from "@/src/ui/stageScene";
 import { ev, makeView } from "./fixtures";
@@ -14,7 +15,7 @@ describe("stageScene", () => {
       mike: "idle",
       opponent: { id: "frank-n-checkpoint", pose: "idle" },
       round: 1,
-      ko: false,
+      finish: null,
     });
   });
 
@@ -22,7 +23,7 @@ describe("stageScene", () => {
     const s = stageScene(makeView(), cues({ impact: { seq: 4 } }), false);
     expect(s.mike).toBe("attack");
     expect(s.opponent.pose).toBe("hit");
-    expect(s.ko).toBe(false);
+    expect(s.finish).toBeNull();
   });
 
   it("the opponent's landed attack puts Mike in hit", () => {
@@ -50,20 +51,16 @@ describe("stageScene", () => {
       round: 2,
       opponent: { id: "cole-hardstop", name: "Cole Hardstop", health: 92 },
     });
-    const s = stageScene(view, cues({ cleared: { seq: 9, round: 1, landed: true } }), false);
+    const s = stageScene(view, cues({ cleared: { seq: 9, round: 1 } }), false);
     expect(s.opponent).toEqual({
       id: "frank-n-checkpoint",
       name: "Frank N. Checkpoint",
       pose: "defeated",
     });
     expect(s.round).toBe(1);
-    expect(s.ko).toBe(true);
-    expect(s.koLanded).toBe(true);
+    expect(s.finish?.kind).toBe("ko");
     expect(s.mike).toBe("idle");
-    expect(
-      stageScene(view, cues({ cleared: { seq: 9, round: 1, landed: false } }), false)
-        .koLanded,
-    ).toBe(false);
+
   });
 
   it("keeps a cleared opponent down while the workflow waits for the bell", () => {
@@ -80,8 +77,7 @@ describe("stageScene", () => {
     const s = stageScene(view, NO_CUES, false);
     expect(s.opponent.pose).toBe("defeated");
     expect(s.opponent.id).toBe("frank-n-checkpoint");
-    expect(s.ko).toBe(true);
-    expect(s.koLanded).toBe(true);
+    expect(s.finish?.kind).toBe("ko");
     expect(roundIsCleared(view)).toBe(true);
 
     // Evidence that was not observed is not a knockout.
@@ -94,6 +90,27 @@ describe("stageScene", () => {
     expect(roundIsCleared(last)).toBe(false);
   });
 
+  it.each([[2, "contained"], [3, "cleared"], [4, "cleared"], [5, "cleared"]] as const)(
+    "leaves the round %i opponent standing after observed evidence", (round, kind) => {
+      const view = makeView({ round, evidence: [{ primitive: round, status: "observed", facts: {}, runIds: [] }] });
+      expect(stageScene(view, NO_CUES, false)).toMatchObject({
+        finish: { kind }, opponent: { pose: "idle" }, mike: "idle",
+      });
+    },
+  );
+
+  it.each(["block", "dodge"] as const)("shows a resolved %s on this attempt, including after observation", (choice) => {
+    const feed = [ev(5, 4, "step.completed", { step: "r4-a1-resolve", roundAttempt: 1,
+      data: { choice, correct: true, wokeBy: "event", eventId: "game/prompt.answered:fixture:r4:a1" },
+    })];
+    expect(stageScene(makeView({ round: 4, feed }), NO_CUES, false).mike).toBe(choice);
+    expect(resolveSprite(MIKE_ID, choice)?.file).toBe(`/fighters/mike-retry/${choice}.png`);
+    const view = makeView({ round: 4, feed, evidence: [{ primitive: 4, status: "observed", facts: {}, runIds: [] }] });
+    expect(stageScene(view, NO_CUES, false).mike).toBe(choice);
+    expect(stageScene({ ...view, attempt: 2 }, NO_CUES, false).mike).toBe("idle");
+    expect(stageScene(makeView({ round: 4, feed: [ev(1, 4, "input.accepted", {data: { choice }})] }), NO_CUES, false).mike).toBe("idle");
+  });
+
   it("never invents a K.O.: without a cleared cue the opponent stands, whatever the health bar says", () => {
     for (const health of [1, 0]) {
       const s = stageScene(
@@ -103,7 +120,7 @@ describe("stageScene", () => {
         NO_CUES,
         false,
       );
-      expect(s.ko).toBe(false);
+      expect(s.finish).toBeNull();
       expect(s.opponent.pose).toBe("idle");
     }
   });
@@ -173,7 +190,7 @@ describe("stageScene", () => {
     const view = makeView({ round: 12, feed: [ev(1, 12, "hug.committed")] });
     expect(hugCommitted(view)).toBe(true);
     const s = stageScene(view, cues({ impact: { seq: 2 } }), true);
-    expect(s).toMatchObject({ mode: "hug", mike: "hug", ko: false });
+    expect(s).toMatchObject({ mode: "hug", mike: "hug", finish: null });
     expect(s.opponent.pose).toBe("hug");
     expect(hugCommitted(makeView({ round: 12 }))).toBe(false);
     expect(hugCommitted(makeView({ status: "completed" }))).toBe(true);

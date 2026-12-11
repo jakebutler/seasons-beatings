@@ -1,3 +1,4 @@
+import { metersFromFeed } from "@/src/ui/sliceView";
 import { roundIsCleared } from "@/src/ui/stageScene";
 import type { CampaignView } from "@/src/ui/types";
 
@@ -26,11 +27,10 @@ export function Hud({ view, meters = true }: Props) {
       ? `attempt ${view.attempt}`
       : null;
 
-  // The stored number tracks the campaign, not damage, so it never reaches
-  // zero inside a round. Once the round's evidence is stored as observed the
-  // opponent is down, and the bar says so.
-  const down = roundIsCleared(view);
-  const health = down ? 0 : view.opponent.health;
+  const stamped = metersFromFeed(view.feed) != null;
+  const legacyDown = !stamped && roundIsCleared(view);
+  const health = legacyDown ? 0 : view.opponent.health;
+  const down = stamped ? health === 0 : legacyDown;
 
   return (
     <header className="hud">
@@ -105,6 +105,7 @@ export function Hud({ view, meters = true }: Props) {
             aria-label={`${view.opponent.name} health`}
           >
             <div
+              key={view.opponent.id}
               className="bar-fill bar-fill--health"
               style={{ width: `${clamp(health)}%` }}
             />

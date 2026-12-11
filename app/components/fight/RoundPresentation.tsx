@@ -95,7 +95,7 @@ function Round1Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
 function Round2Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
   const events = roundFeed(feed, 2);
   const failed = events.find((e) => e.kind === "step.failed");
-  const dq = events.find((e) => e.kind === "onFailure.disqualified");
+  const cleanup = events.find((e) => e.kind === "onFailure.disqualified");
   const attempt = failed?.attempt ?? failed?.data?.executionAttempt;
 
   return (
@@ -110,18 +110,13 @@ function Round2Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
                 {attempt} attempt of 4 allowed
               </strong>
             </>
-          ) : (
-            <>
-              {" "}
-              <strong className="text-gold">1 attempt of 4 allowed</strong>
-            </>
-          )}
+          ) : null}
         </p>
       ) : (
-        <p className="text-faint">Waiting for the naughty-list check…</p>
+        <p className="text-faint">Waiting for the Permanent Record check…</p>
       )}
-      {dq ? (
-        <p className="text-sm text-retry">onFailure rang the DQ bell.</p>
+      {cleanup ? (
+        <p className="text-sm text-retry">onFailure ran the cleanup. The fight goes on.</p>
       ) : null}
     </div>
   );
@@ -142,9 +137,10 @@ function Round3Presentation({ feed }: { feed: RuntimeFeedEvent[] }) {
   return (
     <div className="space-y-2 text-sm" aria-live="polite">
       <p>
-        Coach&apos;s corner attempt{" "}
-        <strong className="countdown">{Math.max(1, childAttempts)}</strong>
-        {faults.length > 0 ? (
+        {childAttempts > 0 ? <>Mike&apos;s corner · attempt{" "}
+          <strong className="countdown">{childAttempts}</strong>
+        </> : "Waiting for Don’s office…"}
+        {faults.length > 0 && !done ? (
           <span className="text-retry"> · retrying on its own</span>
         ) : null}
       </p>

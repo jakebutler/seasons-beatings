@@ -1,5 +1,6 @@
 import type { CampaignView, RuntimeFeedEvent } from "@/src/ui/types";
 
+import { nextMeters } from "@/src/domain/meters";
 import { BELL_WAIT_MS } from "@/src/domain/bell";
 import { ROUND_TABLE } from "@/src/domain/rounds";
 import {
@@ -8,7 +9,15 @@ import {
   ULTIMATE_APPROVE,
   WARM_PEP,
 } from "@/src/domain/roundState";
-import { JAB_WINDOW_MS, SNOOZE_SLEEP_MS } from "@/src/inngest/config";
+import {
+  JAB_WINDOW_MS,
+  SNOOZE_SLEEP_MS,
+  twinPunchConfig,
+} from "@/src/inngest/config";
+
+import type { CampaignState } from "./states";
+
+export * from "./states";
 
 export function ev(
   seq: number,
@@ -49,38 +58,8 @@ export function makeView(over: Partial<CampaignView> = {}): CampaignView {
   };
 }
 
-export const fightStates = [
-  "corner-play",
-  "corner-autoplay",
-  "prompt",
-  "mash",
-  "alarm",
-  "watch",
-  "receipt",
-] as const;
-export const statusStates = [
-  "abandoned-idle",
-  "abandoned-outage",
-  "connection-lost",
-  "input-rejected",
-  "capacity",
-  "rate-limit",
-] as const;
-export type FixtureState =
-  (typeof fightStates)[number] | (typeof statusStates)[number];
-type CampaignState = Exclude<FixtureState, "capacity" | "rate-limit">;
-
-export function isFixtureState(state: string): state is FixtureState {
-  return [...fightStates, ...statusStates].some((name) => name === state);
-}
-
 const frankFacts = { windUpExecutions: 1, followThroughAttempts: 2, hits: 1 };
-const cloneIds = [
-  "fixture-c1",
-  "fixture-c2",
-  "fixture-c3",
-  "fixture-c4",
-];
+const cloneIds = ["fixture-c1", "fixture-c2", "fixture-c3", "fixture-c4"];
 const immediateScore = { name: "cleared-without-mercy", value: true };
 const evidenceFacts: Record<string, unknown>[] = [
   frankFacts,
@@ -134,6 +113,12 @@ export function campaignFixture(
   now: number,
 ): CampaignView {
   const rounds: Record<CampaignState, number> = {
+    "first-bell": 1,
+    "twins-midfight": 6,
+    ko: 1,
+    contained: 2,
+    cleared: 3,
+    dodge: 4,
     "corner-play": 1,
     "corner-autoplay": 1,
     prompt: 12,
@@ -155,7 +140,7 @@ export function campaignFixture(
     opponent: {
       id: def.opponentId,
       name: def.opponentName,
-      health: Math.round(100 - ((round - 1) * 100) / 12),
+      health: 100,
     },
     evidence: evidenceFacts
       .slice(0, state === "receipt" ? 12 : round - 1)
@@ -174,6 +159,8 @@ export function campaignFixture(
     data?: Record<string, unknown>,
     step?: string,
     attempt = 1,
+    fn = "holiday-punch",
+    runId = view.runId,
   ) {
     view.feed.push(
       ev(view.feed.length + 1, round, kind, {
@@ -182,16 +169,156 @@ export function campaignFixture(
         step,
         roundAttempt: 1,
         attempt,
-        fn: "holiday-punch",
-        runId: view.runId,
+        fn,
+        runId,
       }),
     );
   }
-  record("round.begun", now - 5000, { attempt: 1 });
+  function observe() {
+    const row = {
+      primitive: round,
+      status: "observed" as const,
+      facts: evidenceFacts[round - 1]!,
+      runIds: ["fixture"],
+    };
+    record("evidence.written", now - 1500, row);
+    view.evidence.push(row);
+  }
+  function openBell(forRound: number) {
+    record("bell.opened", openedAt, {
+      forRound,
+      bellId: `fixture:bell:r${forRound}`,
+      openedAt,
+    });
+    view.control = {
+      type: "bell",
+      forRound,
+      openedAt,
+      enabledAt: openedAt + 800,
+      closesAt: openedAt + BELL_WAIT_MS,
+    };
+  }
+  if (state !== "first-bell") record("round.begun", now - 5000, { attempt: 1 });
   switch (state) {
+    case "first-bell":
+      openBell(1);
+      break;
+    case "twins-midfight": {
+      const roundKey = "fixture:r6:a1";
+      for (let i = 0; i < 6; i++) {
+        const lane = i % 2 === 0 ? "left" : "right";
+        const jobId = `${roundKey}:${lane}:${Math.floor(i / 2) + 1}`;
+        const done = i < 3;
+        const runId = done ? `fixture-twin-${i + 1}` : undefined;
+        const endedAt = done ? now - 2500 + 350 * i : undefined;
+        const startedAt =
+          endedAt != null ? endedAt - twinPunchConfig.workMs : undefined;
+        view.jobs!.push({
+          roundKey,
+          jobId,
+          kind: "twin",
+          lane,
+          runId,
+          status: done ? "done" : "pending",
+          startedAt,
+          endedAt,
+          attempts: done ? 1 : 0,
+        });
+        if (endedAt != null) {
+          record(
+            "job.finished",
+            endedAt,
+            { jobId, kind: "twin", lane, status: "done", endedAt, attempts: 1 },
+            "work",
+            1,
+            twinPunchConfig.id,
+            runId,
+          );
+        }
+      }
+      break;
+    }
+    case "dodge":
+      view.coachTip = "dodge";
+      view.evidence[2]!.facts = { ...view.evidence[2]!.facts, tip: "dodge" };
+      record(
+        "step.completed",
+        now - 4000,
+        { telegraph: "low", tip: "dodge", waitStartedAt: now - 4000 },
+        "r4-a1-telegraph",
+      );
+      record(
+        "step.completed",
+        now,
+        {
+          choice: "dodge",
+          correct: true,
+          wokeBy: "event",
+          eventId: "game/prompt.answered:fixture:r4:a1",
+        },
+        "r4-a1-resolve",
+      );
+      break;
+    case "contained":
+      record(
+        "step.failed",
+        now - 3500,
+        { choice: "left-hook", executionAttempt: 1 },
+        "check-naughty-list",
+        1,
+        "throw-illegal-move",
+        "fixture-r",
+      );
+      record(
+        "onFailure.disqualified",
+        now - 2500,
+        {
+          choice: "left-hook",
+          childRunId: "fixture-r",
+          onFailureRunId: "fixture-cleanup",
+          onFailure: true,
+        },
+        "record-dq",
+        1,
+        "throw-illegal-move",
+        "fixture-r",
+      );
+      observe();
+      break;
+    case "cleared":
+      view.coachTip = "block";
+      record(
+        "fault.tripped",
+        now - 4500,
+        { executionAttempt: 1 },
+        "consult-playbook",
+        1,
+        "coach-corner",
+        "fixture-h",
+      );
+      record(
+        "fault.tripped",
+        now - 3300,
+        { executionAttempt: 2 },
+        "consult-playbook",
+        2,
+        "coach-corner",
+        "fixture-h",
+      );
+      record(
+        "step.completed",
+        now - 2000,
+        { tip: "block", childAttempts: 3 },
+        "consult-playbook",
+        3,
+        "coach-corner",
+        "fixture-h",
+      );
+      observe();
+      break;
+    case "ko":
     case "corner-play":
     case "corner-autoplay": {
-      const facts = frankFacts;
       record(
         "step.completed",
         now - 4000,
@@ -205,26 +332,8 @@ export function campaignFixture(
         "r1-a1-follow-through",
         2,
       );
-      record("evidence.written", now - 1500, {
-        primitive: 1,
-        status: "observed",
-        facts,
-      });
-      view.evidence = [
-        { primitive: 1, status: "observed", facts, runIds: ["fixture"] },
-      ];
-      record("bell.opened", openedAt, {
-        forRound: 2,
-        bellId: "fixture:bell:r2",
-        openedAt,
-      });
-      view.control = {
-        type: "bell",
-        forRound: 2,
-        openedAt,
-        enabledAt: openedAt + 800,
-        closesAt: openedAt + BELL_WAIT_MS,
-      };
+      observe();
+      if (state !== "ko") openBell(2);
       break;
     }
     case "prompt":
@@ -308,5 +417,12 @@ export function campaignFixture(
       record("campaign.abandoned", now, { reason: view.abandonedReason });
       break;
   }
+  let meters = { health: 100, spirit: 100 };
+  for (const event of view.feed) {
+    meters = nextMeters(meters, event);
+    Object.assign(event, meters);
+  }
+  view.spirit = meters.spirit;
+  view.opponent.health = meters.health;
   return view;
 }

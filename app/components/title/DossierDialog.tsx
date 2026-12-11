@@ -43,6 +43,27 @@ function Arrow({ dir }: { dir: "prev" | "next" }) {
   );
 }
 
+function TapeAnswer({ answer, api }: { answer: string; api: string }) {
+  // Match the API as written in the lesson, including compound APIs joined by " + ".
+  const tokens = api
+    .split(" + ")
+    .map((part) => part.match(/^\w+\.\w+\(\)/)?.[0] ?? part);
+  const escaped = tokens.map((part) =>
+    part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return answer
+    .split(new RegExp(`(${escaped.join("|")})`, "g"))
+    .map((part, i) =>
+      tokens.includes(part) ? (
+        <code className="font-data" key={i}>
+          {part}
+        </code>
+      ) : (
+        part
+      ),
+    );
+}
+
 /**
  * The tale of the tape for one opponent, in a native modal dialog: the
  * browser traps focus, makes the page behind it inert and closes on Escape.
@@ -53,7 +74,7 @@ function Arrow({ dir }: { dir: "prev" | "next" }) {
 export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const sheet = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const arena = arenaBackground();
   const open = index != null;
@@ -79,7 +100,7 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
 
   // A new opponent starts at the top of the sheet.
   useEffect(() => {
-    if (index != null) sheet.current?.scrollTo({ top: 0 });
+    if (index != null) body.current?.scrollTo({ top: 0 });
   }, [index]);
 
   if (index == null) {
@@ -131,7 +152,7 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
       onKeyDown={onKeyDown}
       onClick={onBackdrop}
     >
-      <div className="dossier__sheet" ref={sheet}>
+      <div className="dossier__sheet">
         <header className="dossier__bar">
           <p id="dossier-kicker" className="dossier__kicker font-display">
             Tale of the tape
@@ -174,7 +195,13 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
           Round {d.round} of {dossiers.length}: {d.name}, {d.primitive}.
         </p>
 
-        <div className="dossier__body" key={d.fighterId}>
+        <div
+          className="dossier__body"
+          ref={body}
+          tabIndex={0}
+          role="region"
+          aria-labelledby="dossier-name"
+        >
           <div className="dossier__title">
             <h2 id="dossier-name" className="dossier__name">
               {d.name}
@@ -219,7 +246,9 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
               </div>
               <div>
                 <dt>Your answer</dt>
-                <dd>{d.tape.answer}</dd>
+                <dd>
+                  <TapeAnswer answer={d.tape.answer} api={d.api} />
+                </dd>
               </div>
               {d.tape.catch && (
                 <div>
@@ -275,27 +304,25 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
             type="button"
             className="btn btn-secondary dossier__step"
             onClick={() => step(-1)}
+            aria-label={`Previous opponent: round ${prev.round}, ${prev.name}`}
             aria-keyshortcuts="ArrowLeft"
           >
             <Arrow dir="prev" />
-            <span className="sr-only">Previous opponent: round </span>
             <span className="dossier__step-round font-data" aria-hidden>
               R{prev.round}
             </span>
-            <span className="sr-only">{prev.round}, </span>
             <span className="dossier__step-name">{prev.name}</span>
           </button>
           <button
             type="button"
             className="btn btn-secondary dossier__step dossier__step--next"
             onClick={() => step(1)}
+            aria-label={`Next opponent: round ${next.round}, ${next.name}`}
             aria-keyshortcuts="ArrowRight"
           >
-            <span className="sr-only">Next opponent: round </span>
             <span className="dossier__step-round font-data" aria-hidden>
               R{next.round}
             </span>
-            <span className="sr-only">{next.round}, </span>
             <span className="dossier__step-name">{next.name}</span>
             <Arrow dir="next" />
           </button>

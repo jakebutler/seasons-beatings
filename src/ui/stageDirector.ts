@@ -77,6 +77,8 @@ export function classifyFeedEvent(
         failed: true,
         step: e.step,
       };
+    case "step.failed":
+      return e.round === 4 && e.data?.correct === false ? { type: "mike-hit", ...base } : null;
     case "windup.landed":
       return { type: "mike-hit", ...base };
     case "job.started": {
@@ -89,6 +91,9 @@ export function classifyFeedEvent(
         : null;
     }
     case "job.finished":
+      if (e.round === 10 && e.data?.kind === "entrance" && e.data.role === "mike" && e.data.status === "done") {
+        return { type: "impact", ...base, jobId };
+      }
       return e.data?.status === "done" && jobKind && LANDS_ON_FINISH.has(jobKind)
         ? { type: "impact", ...base, jobId }
         : null;
@@ -132,18 +137,6 @@ export function latestImpact(
   return impacts[impacts.length - 1] ?? null;
 }
 
-/** Whether the stored feed holds a punch that landed in `round`. */
-export function roundHadImpact(
-  feed: readonly RuntimeFeedEvent[],
-  jobs: readonly CampaignJob[] | undefined,
-  round: number,
-): boolean {
-  const kinds = jobKindIndex(jobs);
-  return feed.some(
-    (e) => e.round === round && classifyFeedEvent(e, kinds)?.type === "impact",
-  );
-}
-
 export type StageCues = {
   /** A punch landed on the opponent. Keyed by seq so repeats re-trigger. */
   impact: { seq: number; jobId?: string } | null;
@@ -156,12 +149,8 @@ export type StageCues = {
     failed: boolean;
     step?: string;
   } | null;
-  /**
-   * Evidence for this round was just written as observed: the opponent is
-   * done. `landed` says whether the feed holds a punch that landed in the
-   * round, so the stage only calls it a knockout when one did.
-   */
-  cleared: { seq: number; round: number; landed: boolean } | null;
+  /** Newly observed evidence may hold the outgoing round briefly. */
+  cleared: { seq: number; round: number } | null;
   /** The hug arrived after this page loaded, so its cinematic may play. */
   hugFresh: boolean;
 };
@@ -298,7 +287,6 @@ export class StageDirector {
           next.cleared = {
             seq: cue.seq,
             round: cue.round,
-            landed: roundHadImpact(input.feed, input.jobs, cue.round),
           };
           next.impact = null;
           next.retry = null;

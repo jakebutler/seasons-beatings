@@ -14,6 +14,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      LAYOUT_FIXTURE_TIME: "2026-12-11T12:00:00Z",
       NEXT_PUBLIC_CONVEX_URL: "https://placeholder.convex.cloud",
     },
   },
