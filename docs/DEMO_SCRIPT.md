@@ -2,14 +2,16 @@
 
 ## How long it takes
 
-Measured on 2026-12-11, hands-off, from pressing *Watch it throw itself* to the receipt, against the local Dev Server (two fights running at once):
+Measured on production on 2026-12-11 (Inngest Cloud), hands-off, from pressing *Watch it throw itself* to the receipt:
 
 | Pace | To the receipt | Round 4 begins | Round 8 begins | Round 12 begins |
 |---|---|---|---|---|
-| Relaxed (the default) | 3:26 | 0:57 | 2:03 | 3:17 |
-| Brisk | 2:48 | 0:45 | 1:37 | 2:39 |
+| Relaxed (the default), one fight running | 3:28 | 0:56 | 2:08 | 3:20 |
+| Brisk, a second fight running at the same time | 2:50 | 0:47 | 1:39 | 2:40 |
 
-Relaxed waits at each corner for 2.6 seconds plus 35 ms per character of the coach's line, between 4 and 8 seconds. Brisk waits 3 seconds. Neither changes what the workflow does; the pace only decides when the browser sends the bell. Time the same run once against production before quoting these numbers to anyone, because Inngest Cloud adds its own latency to every step.
+The other fight of the Brisk pair took 3:10: with two fights at once, one of them waited about six seconds longer in each of rounds 6 and 7 and about nine in round 10. Expect more of that if several viewers start together. The local Dev Server gave 3:26 and 2:48.
+
+Relaxed waits at each corner for 2.6 seconds plus 35 ms per character of the coach's line, between 4 and 8 seconds. Brisk waits 3 seconds. Neither changes what the workflow does; the pace only decides when the browser sends the bell.
 
 The demo is always a real run. Nothing is pre-recorded unless the app is at capacity, in which case the replay is labelled as one.
 
@@ -23,12 +25,12 @@ The likely case: a judge opens the URL and presses a button with nobody presenti
 | 0:15 | Round 1 is over. Frank is down, the bar is empty and the runtime panel shows the retried step with its run id |
 | 0:30 | Round 2. Cole throws the banned punch out after one attempt and stays standing: "Contained" |
 | 1:00 | Round 3 has cleared with the tip secured from Don's office, and round 4 is opening on Flurry |
-| 2:00 | Seven rounds done: the wait for an event, the cancelled haymaker, the Twins and the throttled jabs. Round 8, the Kraken, is about to start |
-| 3:00 | Round 10 has ended and Cassidy's batch is filling in round 11 |
-| 3:17 | Round 12, S.A.N.T.A. and the ultimate move |
-| 3:26 | The receipt: twelve primitives, each with what was observed and its run ids, and the question that becomes a score |
+| 2:00 | Dasher has just gone down in round 7. Behind it: the wait for an event, the cancelled haymaker and the Twins. Round 8, the Kraken, is next |
+| 3:00 | Round 10 has ended and round 11, Cassidy's batch, is opening |
+| 3:20 | Round 12, S.A.N.T.A. and the ultimate move |
+| 3:28 | The receipt: twelve primitives, each with what was observed and its run ids, and the question that becomes a score |
 
-A judge who switches to **Brisk** on the bell (it is on screen from the first corner) reaches the receipt at 2:48. A link ending in `?pace=brisk` starts that way without changing what their browser remembers.
+A judge who switches to **Brisk** on the bell (it is on screen from the first corner) reaches the receipt at about 2:50. A link ending in `?pace=brisk` starts that way without changing what their browser remembers.
 
 If the app is at capacity they get the featured replay instead, headed "Replay of a real run from" and its date. It plays at the same reading pace with 1× and 2× buttons and *Skip to end*, which jumps straight to the receipt.
 
@@ -50,7 +52,7 @@ For presenting it yourself in a slot of about four minutes. Start on *Watch it t
 | Round 12 | Let it play | "S.A.N.T.A. is an agent eval. An experiment picks the coach's pep talk, and the ultimate move is..." |
 | Receipt | Scroll the twelve rows | "Twelve primitives, twelve sets of real run ids. Tell us if you loved it, and that becomes a score in the experiment." |
 
-Budget: Brisk with no holds is 2:48, so six holds of about ten seconds each land near 3:50. This script has not been rehearsed by a person; run it once with a stopwatch and cut holds to fit the slot.
+Budget: Brisk with no holds is about 2:50, so six holds of about ten seconds each land near 3:50. This script has not been rehearsed by a person; run it once with a stopwatch and cut holds to fit the slot.
 
 If there is time for one round by hand, use round 8 from *Throw the punch*: the Kraken punishes mashing in a way anyone understands in five seconds.
 
