@@ -33,8 +33,8 @@ Each round's mechanic is its primitive. The Inngest mechanism and the evidence f
 | # | Opponent | Primitive | What the player does and sees |
 |---|---|---|---|
 | 1 | Frank N. Checkpoint | Durable steps | Watches. The punch lands, then the follow-through fails and retries. Frank is hit once, not twice. |
-| 2 | Cole Hardstop | Fail fast | Picks one of two illegal moves the coach insists on. The referee disqualifies it at once, with no retries. Cole had braced for three more and topples over. |
-| 3 | Don Delegato | Invoke | Watches. Mike delegates strategy to Coach Orch, whose corner flakes twice on its own retry budget and then returns a tip. |
+| 2 | Cole Hardstop | Fail fast | Picks one of two punches Cole has already banned. The referee throws it out after one attempt. Cole stays standing and the fight goes on. |
+| 3 | Don Delegato | Invoke | Watches. Mike asks Coach Orch's corner. Don's office loses the message twice, and the corner retries on its own budget before returning a tip. |
 | 4 | Flurry the Listener | Wait for event | Flurry telegraphs a snowball and waits. The player picks block or dodge using the coach's tip. A wrong choice costs the attempt. |
 | 5 | Snooze Bruise | Sleep and cancel | Snooze winds up a haymaker that lands after six seconds of sleep. The player rings his alarm clock to cancel it. |
 | 6 | Mutex Twins | Concurrency keys | Watches. Six punches go out, three per head. Each head takes one at a time while the two heads are hit in parallel. |
@@ -42,7 +42,7 @@ Each round's mechanic is its primitive. The Inngest mechanism and the evidence f
 | 8 | Mash Kraken | Debounce | Mashes charge. Nothing fires until the player stops for two seconds, and then only the last charge counts. |
 | 9 | Copycat Carl | Fan-out | Watches. Carl splits into four clones, the punch fans out into four runs, one fails and retries on its own. |
 | 10 | King Queue | Priority | Chooses standard or express shipping for a punch stuck behind the King's courtiers. Express jumps the queue. |
-| 11 | Batch Cassidy | Batching | Taps punch five times. Cassidy only accepts orders of five, so the five punches arrive as one batch. |
+| 11 | Batch Cassidy | Batching | Taps punch five times. Cassidy sends short orders back, so the five punches arrive as one batch. |
 | 12 | S.A.N.T.A. | Agent evals | Hears one of two coach pep talks (a live experiment), approves the mystery ultimate move, hugs, then rates the ending. |
 
 ## Winning, losing and idling

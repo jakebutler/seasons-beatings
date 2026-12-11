@@ -59,8 +59,8 @@ describe("Corner", () => {
     expect(html).toContain("Don Delegato");
     expect(html).toContain("Invoke");
     expect(html).toContain("step.invoke()");
-    expect(lessonFor(3)!.yourMove).toMatch(/^Nothing to press\. Watch the corner/);
-    expect(html).toContain("Nothing to press. Watch the corner");
+    expect(lessonFor(3)!.yourMove).toMatch(/^Ring the bell to send the question/);
+    expect(html).toContain("Ring the bell to send the question");
     expect(html).toContain("/fighters/don-delegato/idle.png");
   });
 

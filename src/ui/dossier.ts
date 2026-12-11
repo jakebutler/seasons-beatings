@@ -58,7 +58,7 @@ export type Dossier = {
   definition: string;
   useFor: string[];
   inTheRing: string;
-  tape: { stance: string; signature: string; weakness: string; bio: string };
+  tape: { stance: string; signature: string; edge: string; answer: string; catch?: string; bio: string };
   /** The config this round's function really runs with. */
   fn: { title: string; json: string } | null;
   loop: DossierLoop;

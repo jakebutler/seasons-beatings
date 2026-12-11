@@ -214,9 +214,19 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
                 <dd>{d.tape.signature}</dd>
               </div>
               <div>
-                <dt>Weakness</dt>
-                <dd>{d.tape.weakness}</dd>
+                <dt>His edge</dt>
+                <dd>{d.tape.edge}</dd>
               </div>
+              <div>
+                <dt>Your answer</dt>
+                <dd>{d.tape.answer}</dd>
+              </div>
+              {d.tape.catch && (
+                <div>
+                  <dt>The catch</dt>
+                  <dd>{d.tape.catch}</dd>
+                </div>
+              )}
             </dl>
           </div>
 

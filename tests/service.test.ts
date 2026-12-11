@@ -131,7 +131,7 @@ describe("service mutations", () => {
       promptId: "prompt-x",
       expectedRound: 2,
       expectedAttempt: 1,
-      options: [{ id: "low-blow", label: "Low blow" }],
+      options: [{ id: "left-hook", label: "Left hook" }],
       baseState: {
         kind: "hardstop",
         onFailureRecorded: false,
@@ -152,7 +152,7 @@ describe("service mutations", () => {
       token,
       inputId: "44444444-4444-4444-8444-444444444444",
       kind: "answer",
-      choice: "low-blow",
+      choice: "left-hook",
     });
 
     const filled = await t.mutation(api.prompts.readAnswer, {
@@ -160,7 +160,7 @@ describe("service mutations", () => {
       campaignId,
       promptId: "prompt-x",
     });
-    expect(filled.answer?.choice).toBe("low-blow");
+    expect(filled.answer?.choice).toBe("left-hook");
   });
 
   it("evidence write is idempotent", async () => {

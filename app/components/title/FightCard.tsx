@@ -22,7 +22,7 @@ export function FightCard() {
         </h2>
         <p className="text-dim">
           Twelve rounds, one workflow run. Each opponent is a workflow
-          primitive wearing gloves. Pick one to read the tale of the tape.
+          production incident wearing gloves. Pick one to read the tale of the tape.
         </p>
       </div>
       <ol

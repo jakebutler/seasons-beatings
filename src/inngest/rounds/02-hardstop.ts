@@ -103,7 +103,7 @@ export const throwIllegalMove = inngest.createFunction(
       });
     });
     throw new NonRetriableError(
-      `Illegal move on the naughty list: ${data.choice}`,
+      `Punch on Cole's Permanent Record: ${data.choice}`,
     );
   },
 );
@@ -116,7 +116,7 @@ export const round2Hardstop: RoundModule = {
       round: 2,
       attempt,
       options: ILLEGAL_MOVES,
-      hint: "Coach insists: pick an illegal move.",
+      hint: "Pick your punch.",
       baseState: {
         kind: "hardstop",
         onFailureRecorded: false,

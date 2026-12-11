@@ -66,7 +66,7 @@ export function evidencePlainEnglish(
       const follow = num(facts.followThroughAttempts);
       const hits = num(facts.hits);
       if (wind != null && follow != null && hits != null) {
-        return `Frank was hit ${hits === 1 ? "once" : `${hits} times`}. The follow-through failed and was retried (${follow} attempts), and the wind-up ran ${wind === 1 ? "only once" : `${wind} times`} — it did not run again.`;
+        return `Frank was hit ${hits === 1 ? "once" : `${hits} times`}. The follow-through failed and was retried (${follow} attempts), and the wind-up ran ${wind === 1 ? "only once" : `${wind} times`}.`;
       }
       break;
     }
@@ -114,7 +114,7 @@ export function evidencePlainEnglish(
       const cleared = bool(facts.clearedByCancel);
       if (dmg != null && cleared != null) {
         return cleared
-          ? `The haymaker sleep was cancelled. The cancelled run dealt ${dmg} damage; applied damage was ${applied ?? 0}.`
+          ? `The haymaker sleep was cancelled. The cancelled run dealt ${dmg} damage; applied damage was ${applied ?? "unknown"}.`
           : `Cancel did not clear the round. Cancelled-run damage ${dmg}; applied ${applied ?? "?"}.`;
       }
       break;
@@ -124,7 +124,7 @@ export function evidencePlainEnglish(
       const noOverlap = bool(facts.noOverlapWithinLane);
       const cross = bool(facts.someCrossLaneOverlap);
       if (jobs != null && noOverlap != null && cross != null) {
-        return `${jobs} punches across two heads. Each head took one at a time (${noOverlap ? "no overlap in a lane" : "lane overlap detected"}), and the two heads ${cross ? "overlapped in time" : "did not overlap"}.`;
+        return `${jobs} punches across two heads. ${noOverlap ? "No overlap in a lane" : "Lane overlap detected"}, and the two heads ${cross ? "overlapped in time" : "did not overlap"}.`;
       }
       break;
     }
@@ -139,7 +139,7 @@ export function evidencePlainEnglish(
           gaps.length > 0
             ? ` Pace between starts: ${gaps.map((g) => `${Math.round(g)}ms`).join(", ")}.`
             : "";
-        return `${taps} taps accepted${starts != null ? `; ${starts} jabs landed` : ""}. Starts spread at throttle pace${facts.clock === "app" ? " on the app clock" : ""}.${pace}`;
+        return `${taps} taps accepted${starts != null ? `; ${starts} jab runs started` : ""}. Starts spread at throttle pace${facts.clock === "app" ? " on the app clock" : ""}.${pace}`;
       }
       break;
     }
@@ -157,7 +157,7 @@ export function evidencePlainEnglish(
       const unique = num(facts.uniqueResults);
       const runs = Array.isArray(facts.runIds) ? facts.runIds.length : undefined;
       if (second != null && unique != null) {
-        return `Four clones fan out (${runs ?? "?"} runs). ${second} clone retried on its own; ${unique} unique results.`;
+        return `Four punches fan out (${runs ?? "?"} runs). ${second} clone retried on its own; ${unique} unique results.`;
       }
       break;
     }

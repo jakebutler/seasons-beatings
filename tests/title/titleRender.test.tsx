@@ -14,6 +14,8 @@ vi.mock("next/link", () => ({
 
 import { metadata } from "@/app/layout";
 import { TitleScreen } from "@/app/components/TitleScreen";
+import { DossierDialog } from "@/app/components/title/DossierDialog";
+import { buildDossiers } from "@/src/ui/dossier";
 import { FightCard } from "@/app/components/title/FightCard";
 import { HeroStage } from "@/app/components/title/HeroStage";
 import { ATTRACT_CAST } from "@/src/ui/attractLoop";
@@ -115,5 +117,22 @@ describe("FightCard, as served", () => {
   it("serves a closed, empty dialog and no spoiler", () => {
     expect(html).toMatch(/<dialog class="dossier" aria-label="Tale of the tape"><\/dialog>/);
     expect(html).not.toMatch(SPOILER);
+    expect(html).not.toMatch(/weakness/i);
+  });
+});
+
+
+describe("open dossier", () => {
+  it("shows the edge, answer and optional catch without weakness", () => {
+    const dossiers = buildDossiers();
+    const render = (index: number) => renderToStaticMarkup(
+      <DossierDialog dossiers={dossiers} index={index} onIndex={() => {}} onClose={() => {}} />,
+    );
+    const withCatch = render(1);
+    expect(withCatch).toContain("His edge");
+    expect(withCatch).toContain("Your answer");
+    expect(withCatch).toContain("The catch");
+    expect(withCatch).not.toMatch(/weakness/i);
+    expect(render(0)).not.toContain("The catch");
   });
 });

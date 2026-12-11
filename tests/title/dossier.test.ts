@@ -53,16 +53,16 @@ describe("buildDossiers", () => {
   it("copies the lesson's lists instead of sharing them", () => {
     const [first] = buildDossiers(none);
     first!.useFor.push("mutated");
-    first!.tape.weakness = "mutated";
+    first!.tape.answer = "mutated";
     expect(LESSONS[1]!.useFor).not.toContain("mutated");
-    expect(LESSONS[1]!.tape.weakness).not.toBe("mutated");
+    expect(LESSONS[1]!.tape.answer).not.toBe("mutated");
   });
 
   it("never gives away the ending, in any field of any dossier", () => {
     const text = JSON.stringify([buildDossiers(none), SIGNATURE_MOVES]);
     expect(text.toLowerCase()).not.toMatch(/\bhug|embrace/);
     const santa = buildDossiers(none)[11]!;
-    expect(santa.tape.weakness).toBe("Classified");
+    expect(santa.tape.answer).toBe("Classified");
   });
 
   it("takes its sprites from the resolver it is given", () => {
