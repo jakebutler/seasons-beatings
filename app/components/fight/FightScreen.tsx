@@ -13,6 +13,7 @@ import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
+import { useRingInView } from "@/src/ui/useRingInView";
 import { cornerFor } from "@/src/ui/corner";
 
 type Props = {
@@ -59,6 +60,10 @@ export function FightScreen({
     hugDone && Boolean(view.finale && !view.finale.reaction);
   const corner = cornerFor(view);
   const cornerRound = corner?.forRound;
+  const fightMain = useRingInView(
+    cornerRound,
+    view.status === "active" ? view.round : null,
+  );
   const control = view.control;
   const actionPending = corner
     ? corner.bell != null && corner.rungAt == null && !corner.timedOut
@@ -159,7 +164,7 @@ export function FightScreen({
       ) : null}
 
       <div className="fight-grid">
-        <div className="fight-main">
+        <div className="fight-main" ref={fightMain}>
           <Arena
             view={view}
             anticipation={anticipation}
@@ -181,11 +186,7 @@ export function FightScreen({
                     onRing={onRing}
                   />
                 ) : hugDone && !awaitingReaction ? (
-                  <p>
-                    {view.finale?.reaction
-                      ? `You said: ${view.finale.reaction === "loved" ? "Aww" : "Bah humbug"}`
-                      : "Hug delivered."}
-                  </p>
+                  <p>Hug delivered.</p>
                 ) : (
                   <ControlArea
                     control={

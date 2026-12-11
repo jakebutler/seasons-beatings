@@ -92,7 +92,7 @@ export function ControlArea({
   if (control.type === "prompt") {
     const enabled = now >= control.enabledAt && !pending;
     return (
-      <div>
+      <div className="control-prompt">
         {control.hint ? <p className="mb-3 text-cyan">{control.hint}</p> : null}
         {!enabled && now < control.enabledAt ? (
           <p className="mb-2 text-sm text-faint">Buttons enable shortly…</p>

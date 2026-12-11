@@ -13,10 +13,16 @@ export function ActionBar({
   expiresAt?: number;
   children: ReactNode;
 }) {
-  const { sentinel, bar, docked, height } = useDocked(actionPending, expiresAt);
+  const { slot, bar, docked, pastSlot, height } = useDocked(
+    actionPending,
+    expiresAt,
+  );
   return (
-    <div className="action-slot" style={docked ? { height } : undefined}>
-      <div ref={sentinel} aria-hidden />
+    <div
+      ref={slot}
+      className="action-slot"
+      style={docked ? { height } : undefined}
+    >
       <div
         ref={bar}
         className="panel action-bar"
@@ -24,7 +30,7 @@ export function ActionBar({
         data-docked={docked}
       >
         {children}
-        {docked && (
+        {docked && pastSlot && (
           <button
             className="action-bar__back"
             type="button"

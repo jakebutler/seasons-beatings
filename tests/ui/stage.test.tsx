@@ -54,6 +54,13 @@ describe("Stage", () => {
     expect(html).not.toContain("K.O.");
   });
 
+  it("allows more reading time for a longer taunt", () => {
+    const html = renderToStaticMarkup(
+      <Stage scene={scene()} cues={NO_CUES} taunt={"x".repeat(72)} />,
+    );
+    expect(html).toContain("--taunt-duration:6s");
+  });
+
   it("prints the retry attempt carried by the cue", () => {
     const html = renderToStaticMarkup(
       <Stage

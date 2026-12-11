@@ -72,13 +72,14 @@ type Props = {
   cues: StageCues;
   /** The opponent's taunt, when it should be on screen. */
   taunt: string | null;
+  promptOpen?: boolean;
 };
 
 /**
  * The ring. 128 logical pixels tall at `--px`; the arena is cropped from the
  * centre, and both fighters stand on fixed floor lines by their anchors.
  */
-export function Stage({ scene, cues, taunt }: Props) {
+export function Stage({ scene, cues, taunt, promptOpen = false }: Props) {
   const arena = arenaBackground();
   const reducedMotion = usePrefersReducedMotion();
   const hug = scene.mode === "hug";
@@ -230,7 +231,17 @@ export function Stage({ scene, cues, taunt }: Props) {
       ) : null}
 
       {taunt && !hug && !scene.ko ? (
-        <p className="stage__taunt" key={scene.round} aria-live="polite">
+        <p
+          className="stage__taunt"
+          key={scene.round}
+          aria-live="polite"
+          data-prompt={promptOpen}
+          style={
+            {
+              "--taunt-duration": `${Math.max(4, taunt.length / 12)}s`,
+            } as CSSProperties
+          }
+        >
           <span className="sr-only">{scene.opponent.name}: </span>“{taunt}”
         </p>
       ) : null}

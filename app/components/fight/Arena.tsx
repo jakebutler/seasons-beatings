@@ -43,7 +43,12 @@ export function Arena({
     <section className="flex flex-col gap-3" aria-label="Arena">
       <Hud view={view} meters={meters} />
 
-      <Stage scene={scene} cues={cues} taunt={tauntFor(view)} />
+      <Stage
+        scene={scene}
+        cues={cues}
+        taunt={tauntFor(view)}
+        promptOpen={view.control.type === "prompt"}
+      />
 
       {children}
 

@@ -2,15 +2,19 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-/** Observe the bar's original position even while the bar itself is fixed. */
+/** The slot stays in flow, including while its bar is fixed. */
 export function useDocked(actionPending: boolean, expiresAt?: number) {
-  const sentinel = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const [outside, setOutside] = useState(false);
+  const [position, setPosition] = useState<
+    "visible" | "above" | "partial-or-below"
+  >("visible");
   const [height, setHeight] = useState(0);
   const [expiredAt, setExpiredAt] = useState<number>();
   const docked =
-    actionPending && outside && (expiresAt == null || expiredAt !== expiresAt);
+    actionPending &&
+    position !== "visible" &&
+    (expiresAt == null || expiredAt !== expiresAt);
 
   // A timed window can close before the next Convex update arrives.
   useEffect(() => {
@@ -22,33 +26,39 @@ export function useDocked(actionPending: boolean, expiresAt?: number) {
     return () => window.clearTimeout(timer);
   }, [expiresAt]);
 
-  useEffect(() => {
-    if (!sentinel.current) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setOutside(!entry.isIntersecting),
-    );
-    observer.observe(sentinel.current);
-    return () => observer.disconnect();
-  }, []);
-
   useLayoutEffect(() => {
-    const element = bar.current;
-    const slot = element?.parentElement;
-    if (!element || !slot) return;
-    const matchWidth = () =>
-      slot.style.setProperty("--dock-width", `${slot.clientWidth}px`);
-    matchWidth();
-    const widthObserver = new ResizeObserver(matchWidth);
-    widthObserver.observe(slot);
-    const measure = () => setHeight(element.getBoundingClientRect().height);
+    const inFlow = slot.current;
+    const control = bar.current;
+    if (!inFlow || !control) return;
+    const locate = () => {
+      const rect = inFlow.getBoundingClientRect();
+      if (rect.bottom <= 0) setPosition("above");
+      else if (rect.top >= 0 && rect.bottom <= window.innerHeight)
+        setPosition("visible");
+      else setPosition("partial-or-below");
+    };
+    const measure = () => {
+      const { width } = inFlow.getBoundingClientRect();
+      inFlow.style.setProperty("--dock-width", `${width}px`);
+      setHeight(control.getBoundingClientRect().height);
+      locate();
+    };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
+    const resize = new ResizeObserver(measure);
+    resize.observe(inFlow);
+    resize.observe(control);
+    const visibility = new IntersectionObserver(locate, { threshold: [0, 1] });
+    visibility.observe(inFlow);
+    // A scroll jump can skip the whole slot between observer notifications.
+    window.addEventListener("scroll", locate, { passive: true });
+    window.addEventListener("resize", locate);
     return () => {
-      observer.disconnect();
-      widthObserver.disconnect();
+      resize.disconnect();
+      visibility.disconnect();
+      window.removeEventListener("scroll", locate);
+      window.removeEventListener("resize", locate);
     };
   }, []);
 
-  return { sentinel, bar, docked, height };
+  return { slot, bar, docked, pastSlot: position === "above", height };
 }
