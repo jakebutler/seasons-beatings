@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-11: Primetime plan accepted
+
+The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decisions it asked for. Work is on the `primetime` branch; nothing reaches `main` (and so production) without the owner's word.
+
+| Decision | Detail | Replaces |
+|---|---|---|
+| The frame for all twelve opponents | The opponent is the hazard on the other side of the workflow; the primitive is always Mike's answer, never the opponent's power. Accepted with the corrections in PRIMETIME_PLAN 4.2 (taunts for rounds 1 and 10, round 2's prompt, round 3's fault text, rounds 7, 9 and 11, the pitch line) | "Each opponent is a workflow primitive wearing gloves" |
+| Round 2 ends "Contained" | Mike does not beat Cole. The move is thrown out after one attempt, Cole stays standing and the fight goes on | "Cole had braced for three more and topples over" |
+| Rounds with no punch keep a full bar | In rounds 2, 3, 4, 5 and 12 nothing lands on the opponent, so the health bar does not move and the finish label says how the round ended. No counter-punch steps are added | WEAK_SPOTS item 6 "the bar falls with each stored hit in every round" |
+| Production budget for the plan | Seven counted campaigns, about 850 executions (PRIMETIME_PLAN section 6) | "At most two campaigns against production" per session |
+| Mike's look | Change his silhouette and colour, and check Coach Orch against the same question; the camera stays. P1, art track | "Owner to look and decide", P2 |
+| The round 12 score name | `recipient-loved-it` is renamed in the function itself, in the first backend deploy of the plan | Leaving it |
+| Who does the work | Implementation by Codex models (Sol 6.1, Astra 6.2, Terra 6.1, Luna 6), chosen by task; code review by Opus 5.5 | |
+| One integration branch | Packages are built on their own branches and merged into `primetime` after review; one pull request to `main` | PRIMETIME_PLAN section 5, "one pull request per package" |
+
 ## 2026-12-10: M3 shipped to production
 
 | Fact or decision | Detail |
