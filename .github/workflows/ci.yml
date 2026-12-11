@@ -25,7 +25,9 @@ jobs:
           NEXT_PUBLIC_CONVEX_URL: https://placeholder.convex.cloud
 
   layout:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.57 has no Chromium build for the Ubuntu 26.04 image
+    # that ubuntu-latest now resolves to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

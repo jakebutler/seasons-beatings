@@ -77,6 +77,8 @@ The dev Convex deployment, `next dev` and the Inngest Dev Server. Production was
 | Seen and left | For a moment as the hug appears the receipt reads "11 of 12 primitives observed", until round 12's evidence event is shown. It is true to the paced feed. The sub-labels under a finish banner are small on a phone |
 | Spike S11: can the Dev Server supply a throttled run's start time? | No. Its `runs` query returns `startedAt` equal to `queuedAt` for every `throttled-jab` run, to the microsecond. Round 7 keeps the clock each run records in its own step |
 
+The pull request's first CI run failed in the `layout` job: `ubuntu-latest` is now Ubuntu 26.04, and Playwright 1.57 refuses to install Chromium there. The two jobs that install a browser (`layout` in CI and the post-deploy check, which would have failed the same way on its first run) are pinned to `ubuntu-24.04`.
+
 Not verified by this run: anything on Inngest Cloud or the production Convex deployment, the post-deploy workflow, and two fights at once in production. Those wait for the merge and the owner's seven approved campaigns.
 
 ### The HUD and how a round ends (item 6, screen half)

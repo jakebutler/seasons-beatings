@@ -31,7 +31,9 @@ jobs:
       || (github.event_name == 'deployment_status'
         && github.event.deployment_status.state == 'success'
         && startsWith(github.event.deployment.environment, 'Production'))
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.57 has no Chromium build for the Ubuntu 26.04 image
+    # that ubuntu-latest now resolves to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Wait until the production alias serves this commit
