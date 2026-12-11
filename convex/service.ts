@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import { nextMeters } from "../src/domain/meters";
+import { stampsRuntimeMeters } from "../src/domain/rounds";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 
@@ -54,9 +56,13 @@ export async function appendRuntimeEvent(
   }
 
   const seq = campaign.seq + 1;
+  const meters = stampsRuntimeMeters(campaign.rulesVersion)
+    ? nextMeters({ health: campaign.health ?? 100, spirit: campaign.spirit }, args)
+    : {};
   await ctx.db.insert("runtimeEvents", {
     campaignId: args.campaignId,
     seq,
+    ...meters,
     round: args.round,
     at: Date.now(),
     source: args.source,
@@ -69,7 +75,7 @@ export async function appendRuntimeEvent(
     data: args.data,
     key: args.key,
   });
-  await ctx.db.patch(args.campaignId, { seq });
+  await ctx.db.patch(args.campaignId, { seq, ...meters });
   return { seq };
 }
 

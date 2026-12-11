@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { BELL_WAIT_MS, bellIsOpen, type BellState } from "../src/domain/bell";
-import { ROUND_TABLE } from "../src/domain/rounds";
+import { ROUND_TABLE, stampsRuntimeMeters } from "../src/domain/rounds";
 import type { InputWindow, RoundState } from "../src/domain/roundState";
 import { mutation, query } from "./_generated/server";
 import {
@@ -464,7 +464,9 @@ export const view = query({
       opponent: {
         id: def?.opponentId ?? "unknown",
         name: def?.opponentName ?? "Unknown",
-        health: Math.round(healthFromRound),
+        health: stampsRuntimeMeters(campaign.rulesVersion) && campaign.health != null
+          ? campaign.health
+          : Math.round(healthFromRound),
       },
       control,
       feed: events.map((e) => ({
@@ -478,6 +480,8 @@ export const view = query({
         step: e.step,
         attempt: e.attempt,
         roundAttempt: e.roundAttempt,
+        ...(e.health != null ? { health: e.health } : {}),
+        ...(e.spirit != null ? { spirit: e.spirit } : {}),
         data: e.data as Record<string, unknown> | undefined,
       })),
       evidence: evidenceRows.map((e) => ({

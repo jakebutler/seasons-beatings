@@ -69,3 +69,26 @@ Test reports say which results came from the Dev Server and which from Cloud.
 - `tests/campaigns.test.ts` and `tests/tally.test.ts`: `m4-primetime` only for new campaigns; renamed score idempotency and receipt persistence; existing name-agnostic reaction tally checks.
 
 Deployment integration remains an owner-authorized follow-up: additive settings schema deploy, in-flight resume smoke, actual Cloud usage measurement and the Inngest-clock spike. Offline tests do not prove provider scheduling, billing or delivery.
+
+
+## Stored meter regressions (offline)
+
+- `tests/domain/meters.test.ts`: all twelve table rows; K.O. finish/evidence
+  agreement; actual stored wind-up, job, wrong-answer and haymaker shapes;
+  distinct integer partial hits; 4-health contact floor; failed/cancelled jobs;
+  Mike-only entrance; missing evidence; unknown/malformed data; spirit floor;
+  resets on every round; rules-version gate. A clean twelve-round sequence
+  stays at 100 spirit, ends K.O. rounds at 0 health and all other rounds at 100,
+  and produces the same meter snapshots on replay.
+- `tests/meters.test.ts` with `convex-test`: same keyed hit twice applies once;
+  each job contact type is stamped from real mutation output and repeated
+  starts/finishes apply once; round replay resets health; failed/cancelled
+  finishes and missing evidence do not clear; observed repair clears; each old
+  rules version stays unstamped with the exact old view; stored campaign values
+  reach the view; wrong-answer/haymaker damage is idempotent; hug preserves
+  spirit under primetime rules and retains the old reset otherwise; completion
+  bonus is stamped once. Combo aggregate retries after roundState replacement
+  use their durable event key and do not append again or overwrite the new state.
+
+These tests validate deterministic local storage and replay contracts. They do
+not invoke an Inngest server or prove Cloud scheduling or delivery.

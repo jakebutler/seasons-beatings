@@ -170,3 +170,23 @@ Secrets never go in the repo, in chat or in event payloads.
 - The campaign token is a bearer credential in a URL. That is proportionate for an anonymous toy with no personal data.
 - The free plan allows five concurrent steps across the account. Several simultaneous players will slow rounds 6, 9 and 10; the UI shows real timings whatever they are.
 - Experiments and scoring are beta APIs and may change.
+
+
+## Primetime meter storage
+
+`appendRuntimeEvent` is the only meter update point: it loads the current
+campaign, applies `nextMeters`, then writes the event's top-level optional
+`health` / `spirit` and patches campaign `seq`, `health` and `spirit` in one
+transaction. Callers check their idempotency keys or input/job transition before
+appending. The combo aggregate also checks its durable feed key, so replacing
+roundState cannot lose its idempotency guard. No campaign replacement is used.
+Completion patches its existing spirit bonus before appending, so the event
+captures the bonus. The hug no longer resets spirit for meter-enabled campaigns.
+
+The additive schema leaves old rows valid. The rules gate shares the
+`m4-primetime` boundary with evidence replay; old campaigns are never partially
+stamped. Live views use stored health when present and keep the old formula
+otherwise. Replay reads the latest visible snapshot, as specified in
+[EVENT_CONTRACTS](EVENT_CONTRACTS.md#meter-snapshots-and-replay); the pure reducer
+runs in the backend, never as a browser outcome calculator. Contact rules and
+finish metadata are in [WORKFLOW_MATRIX](WORKFLOW_MATRIX.md#stored-health-and-spirit-primetime).

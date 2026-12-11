@@ -19,6 +19,7 @@ export type RoundDef = {
   opponentId: string;
   opponentName: string;
   primitive: PrimitiveName;
+  finish: { kind: "ko" | "contained" | "cleared" | "hug"; label: string };
   /** Max accepted inputs for mash windows; prompts use 1. */
   inputCap: number;
   /** Idle wait for prompts / windows, in seconds. */
@@ -28,6 +29,7 @@ export type RoundDef = {
 export const ROUND_TABLE: readonly RoundDef[] = [
   {
     n: 1,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "frank-n-checkpoint",
     opponentName: "Frank N. Checkpoint",
     primitive: "durable-steps",
@@ -36,6 +38,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 2,
+    finish: { kind: "contained", label: "Contained" },
     opponentId: "cole-hardstop",
     opponentName: "Cole Hardstop",
     primitive: "fail-fast",
@@ -44,6 +47,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 3,
+    finish: { kind: "cleared", label: "Tip secured" },
     opponentId: "don-delegato",
     opponentName: "Don Delegato",
     primitive: "invoke",
@@ -52,6 +56,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 4,
+    finish: { kind: "cleared", label: "Read him" },
     opponentId: "flurry-the-listener",
     opponentName: "Flurry the Listener",
     primitive: "wait-for-event",
@@ -60,6 +65,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 5,
+    finish: { kind: "cleared", label: "Called off" },
     opponentId: "snooze-bruise",
     opponentName: "Snooze Bruise",
     primitive: "sleep-cancel",
@@ -68,6 +74,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 6,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "mutex-twins",
     opponentName: "Mutex Twins",
     primitive: "concurrency",
@@ -76,6 +83,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 7,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "turbo-dasher",
     opponentName: "Turbo Dasher",
     primitive: "throttle",
@@ -84,6 +92,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 8,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "mash-kraken",
     opponentName: "Mash Kraken",
     primitive: "debounce",
@@ -92,6 +101,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 9,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "copycat-carl",
     opponentName: "Copycat Carl",
     primitive: "fan-out",
@@ -100,6 +110,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 10,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "king-queue",
     opponentName: "King Queue",
     primitive: "priority",
@@ -108,6 +119,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 11,
+    finish: { kind: "ko", label: "K.O." },
     opponentId: "batch-cassidy",
     opponentName: "Batch Cassidy",
     primitive: "batch",
@@ -116,6 +128,7 @@ export const ROUND_TABLE: readonly RoundDef[] = [
   },
   {
     n: 12,
+    finish: { kind: "hug", label: "Final bell" },
     opponentId: "santa",
     opponentName: "S.A.N.T.A.",
     primitive: "agent-evals",
@@ -150,6 +163,11 @@ export function replaysUnobservedRound(rulesVersion: unknown): boolean {
     typeof rulesVersion === "string" &&
     !RULES_BEFORE_EVIDENCE_REPLAY.has(rulesVersion)
   );
+}
+
+/** Same rules boundary as evidence replay; older campaigns never acquire partial meter histories. */
+export function stampsRuntimeMeters(rulesVersion: unknown): boolean {
+  return replaysUnobservedRound(rulesVersion);
 }
 
 /** Read the immutable event's replay attempt, never the campaign's live attempt. */

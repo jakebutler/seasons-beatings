@@ -37,6 +37,8 @@ export type RuntimeFeedEvent = {
   step?: string;
   attempt?: number;
   roundAttempt?: number;
+  health?: number;
+  spirit?: number;
   data?: Record<string, unknown>;
 };
 

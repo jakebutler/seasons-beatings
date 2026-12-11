@@ -95,8 +95,8 @@ type CampaignView = {
   round: number; // 1 to 12
   attempt: number; // 1 to 3
   mercy: boolean;
-  spirit: number; // 0 to 100, presentation only
-  opponent: { id: string; name: string; health: number }; // health 0 to 100, presentation only
+  spirit: number; // 0 to 100, stored runtime meter under primetime rules
+  opponent: { id: string; name: string; health: number }; // health 0 to 100, stored under primetime rules
   control: // what the player can do right now
     | { type: "watch" }
     // the workflow is waiting for the bell; closesAt is when it stops waiting and starts the round itself
@@ -126,6 +126,8 @@ type RuntimeEvent = {
   step?: string;
   attempt?: number; // execution attempt (log count or SDK)
   roundAttempt?: number; // round replay number (1–3)
+  health?: number; // opponent meter immediately after this event
+  spirit?: number; // Mike meter immediately after this event
   data?: Record<string, unknown>;
 };
 ```
@@ -140,3 +142,31 @@ The view never includes the token of another campaign, the service secret or raw
 - Round 7 facts include `clock: "app"` alongside `starts`, `gaps` and `startsSpread`. The discriminator reserves `"inngest"` for future platform measurements. Only the app clock is implemented, with a 500 ms minimum consecutive gap and at least two starts. A single jab does not demonstrate throttling. Non-observed completed attempts retry before mercy; mercy preserves the honest missing status.
 - The deferred scorer records `player-loved-the-ending`. Historical Cloud scores keep their original names; no data is migrated. Campaign score storage and reaction tallies are name-agnostic.
 - Child trigger payloads are unchanged. Attempt and deterministic job ids are derived from existing event keys, without reading the campaign's newer live attempt.
+
+
+## Meter snapshots and replay
+
+`runtimeEvents.health?: number` and `runtimeEvents.spirit?: number` are top-level
+fields (not `data`). They are added atomically with the event and campaign `seq`
+by `appendRuntimeEvent`. The campaign gains optional `health`; its existing
+required `spirit` stores Mike's current meter. The view exposes these as
+`opponent.health`, `spirit`, and optional `feed[i].health` / `feed[i].spirit`.
+A zero value is present and meaningful; use presence checks, never truthiness.
+
+Only campaigns under `m4-primetime` or subsequent rules receive snapshots. Known
+older versions (`m0`, `m1a`, `m1b`, `m1c`, `m3-bell`) never receive them, even when
+new code resumes their workflow. No old history is backfilled. Before its first
+event a new campaign has the default 100/100 meters; a campaign with no stored
+health keeps the historical view fallback.
+
+For replay at seq S, read the latest event at or before S with both snapshots;
+those values describe the meters after that event, including round resets and
+the completion bonus. Never use the campaign's final values, evidence rows or
+job results for a historical slice. Before the first stamped event there is no
+stored snapshot; keep the replay's existing unavailable-meter treatment. Legacy
+feeds with no snapshots retain the existing "not stored per event" treatment.
+The view still returns the latest 400 events; if a slice predates the first
+retained snapshot, do not infer a value from later events.
+
+The contact selectors, integer drops and finishes are in
+[WORKFLOW_MATRIX](WORKFLOW_MATRIX.md#stored-health-and-spirit-primetime).

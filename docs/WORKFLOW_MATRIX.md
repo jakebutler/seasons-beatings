@@ -212,3 +212,41 @@ For audit: parent operations per round (including `begin`) are 5, 7, 5, 8, 9, 7,
 Removing the seven child `load` steps saves **24 step operations** on either equivalent reference path: one haymaker, six twins, six jabs, one release, four clones, five entrances, one batch. All seven derive attempt from the event's immutable round key; Snooze strips `:windup` and derives `:haymaker`, while release and batch use `:release` and `:batch`, exactly as their parents do. This also prevents a late child from reading a newer live attempt. Event payloads are unchanged.
 
 The previous “about 145” table was a rough estimate and omitted operations. Do not subtract 24 from it or use either table to set the daily cap. Measure account usage around an isolated real campaign, including the reset date, then allow for slow readers and retries as described in [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md).
+
+
+## Stored health and spirit (primetime)
+
+`src/domain/meters.ts` exports `METER_TABLE` and the pure `nextMeters` reducer.
+`appendRuntimeEvent` stores both meters on every event and the campaign in the
+same transaction, only under `m4-primetime` and subsequent rules. Older campaigns
+retain their original round-derived health and unstamped events. Every
+`round.begun`, including a replayed attempt, resets health to 100; spirit carries
+across rounds. No additional workflow execution is needed.
+
+| Round | Stored event that is contact | Opponent bar | Finish (`ROUND_TABLE.finish`) |
+|---|---|---|---|
+| 1 | `step.completed`, `data.step: "wind-up"`, `hits: 1` | −80 once; faults and follow-through retries do nothing | `ko`: K.O. |
+| 2 | None | Stays 100 | `contained`: Contained |
+| 3 | None | Stays 100 | `cleared`: Tip secured |
+| 4 | None on opponent; `step.failed`, `correct: false` hits Mike | Stays 100; spirit −20 | `cleared`: Read him |
+| 5 | None on opponent; `windup.landed`, `damage: 1` hits Mike | Stays 100; spirit −20 | `cleared`: Called off |
+| 6 | `job.finished`, `kind: "twin"`, `status: "done"` (six) | −16 each: 84, 68, 52, 36, 20, 4 | `ko`: K.O. |
+| 7 | `job.started`, `kind: "jab"` (up to six) | −16 each: 84, 68, 52, 36, 20, 4 | `ko`: K.O. |
+| 8 | `job.finished`, `kind: "charge-release"`, `status: "done"` | −80 once | `ko`: K.O. |
+| 9 | `job.finished`, `kind: "clone"`, `status: "done"` (four) | −24 each: 76, 52, 28, 4 | `ko`: K.O. |
+| 10 | `job.finished`, `kind: "entrance"`, `role: "mike"`, `status: "done"` | −80 once; blocker and courtiers do nothing | `ko`: K.O. |
+| 11 | `job.finished`, `kind: "combo-batch"`, `status: "done"` | −80 once | `ko`: K.O. |
+| 12 | None | Stays 100; hug damage is zero | `hug`: Final bell (neutral before the ending) |
+
+Job selectors above are fields of `data`. Successful finishes carry `status:
+"done"`; cancelled and failed finishes never deal contact damage. Jab starts
+carry no status and are the real pacing ticks, so their contact is recorded at
+start. The bar keeps at least 4 health until `evidence.written` with
+`data.status: "observed"` takes it to zero in exactly the K.O. rounds. Missing
+evidence leaves both meters unchanged. Contact after a clear cannot refill the
+bar. Non-K.O. observations do not change health.
+
+Spirit never falls below zero. Correct answers, fault retries, skipped/cancelled
+haymakers, mercy and the hug do not alter spirit under these rules. Completion
+still adds the existing 20-point bonus capped at 100; its event stamps the result.
+The old hug reset to 100 is preserved only for older campaigns.
