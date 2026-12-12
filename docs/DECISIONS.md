@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-11: Primetime deployed to production
+
+The owner cleared the merge. Pull request #3 was merged to `main` as `79926fe` with CI green and no campaign in flight on production (the latest was 17 hours old). The Vercel preview build on the pull request failed, as it did on #1 and #2: previews have no Convex deploy key.
+
+| What | Result |
+|---|---|
+| Vercel production build, which runs `convex deploy` | Passed. `/api/version` reports `79926fe` |
+| Post-deploy check, its first real run | Passed: the production alias served the commit, Inngest re-synced, the endpoint refused an unsigned request with 401, and the title smoke test passed. The featured replay test was skipped because `FEATURED_REPLAY_TOKEN` is not set in the repository |
+| Production campaign 1 of 7: hands-off autoplay, 1440×760, Relaxed, recorded and watched | Completed, rules `m4-primetime`, 12 of 12 observed, receipt at 3:28 |
+| Production campaigns 2 and 3 of 7, started together: hands-off autoplay on Brisk at 1280×720 and at an emulated 375×667 | Both completed, 12 of 12 observed each, receipts at 2:50 and 3:10. Rounds 6 and 9 were observed in both, which was the evidence risk two fights at once carried |
+| What two at once cost | One fight waited longer than the other: about 6 s in round 6, 6 s in round 7 and 9 s in round 10, 20 s in all. Nothing was lost |
+| The bell | Inside the viewport in every sample of all three recordings (199, 107 and 114) |
+| Meters and finishes on Cloud | As on the local stack: knockouts at 0 in rounds 1 and 6 to 11, full bars with "Contained" or "Cleared" in rounds 2 to 5 and 12 |
+
+Not measured: the execution count per campaign. That needs the Inngest usage page, which only the owner can open; the daily cap should be set from it. Four of the seven approved production campaigns remain: a hand-played run on a real phone, the two rehearsals and one spare. The three runs above used the hourly limit of three starts for one address, which resets on the hour.
+
 ## 2026-12-11: Primetime plan accepted
 
 The owner read [PRIMETIME_PLAN](PRIMETIME_PLAN.md) and accepted all six decisions it asked for. Work is on the `primetime` branch; nothing reaches `main` (and so production) without the owner's word.
