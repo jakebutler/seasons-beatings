@@ -31,10 +31,21 @@ export const illegalMoveConfig = {
   retries: 3 as const,
 };
 
+/**
+ * The corner's own retry budget, bigger than the parent's on purpose: the
+ * scripted service fails once more than `holiday-punch` could have survived
+ * by itself, so the invoke is what keeps the tournament alive.
+ */
 export const coachCornerConfig = {
   id: "coach-corner",
-  retries: 4 as const,
+  retries: 10 as const,
 };
+
+/** Attempts one of the parent's own steps gets: the first plus its retries. */
+export const PARENT_ATTEMPTS = holidayPunchConfig.retries + 1;
+
+/** Don's office fails this often, then answers. */
+export const CORNER_FAILURES = PARENT_ATTEMPTS;
 
 /** Round 4 waits inline in the parent; display-only card. */
 export const waitForEventConfig = {
@@ -168,7 +179,8 @@ export const ROUND_FUNCTION_CARDS: Record<
     title: coachCornerConfig.id,
     config: {
       retries: coachCornerConfig.retries,
-      invoke: true,
+      invoke: "step.invoke(coachCorner)",
+      parentRetries: holidayPunchConfig.retries,
     },
   },
   4: {
@@ -183,8 +195,8 @@ export const ROUND_FUNCTION_CARDS: Record<
     title: snoozeHaymakerConfig.id,
     config: {
       retries: snoozeHaymakerConfig.retries,
-      sleepMs: snoozeHaymakerConfig.sleepMs,
-      cancelOn: "windup.cancelled match data.windupId",
+      sleepUntil: "event.data.landsAt",
+      cancelOn: [{ event: "game/windup.cancelled", match: "data.windupId" }],
       listener: onHaymakerCancelledConfig.id,
     },
   },

@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CampaignView } from "@/src/ui/types";
-import { hugCommitted } from "@/src/ui/stageScene";
+import { hugCommitted, receiptIsReady } from "@/src/ui/stageScene";
 import { ActionBar } from "./ActionBar";
 import { BellControl } from "./BellControl";
 import { Arena } from "@/app/components/fight/Arena";
 import { ControlArea } from "@/app/components/fight/ControlArea";
 import { Corner } from "@/app/components/fight/Corner";
-import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
 import { useRingInView } from "@/src/ui/useRingInView";
+import { comparisonFor } from "@/src/ui/comparison";
 import { cornerFor } from "@/src/ui/corner";
 
 type Props = {
@@ -65,6 +65,15 @@ export function FightScreen({
     cornerRound,
     view.status === "active" ? view.round : null,
   );
+  const recapRow =
+    corner?.recapRound != null
+      ? view.evidence.find(
+          (e) => e.primitive === corner.recapRound && e.status === "observed",
+        )
+      : undefined;
+  const recap = recapRow
+    ? comparisonFor(recapRow.primitive, recapRow.facts)
+    : null;
   const control = view.control;
   const actionPending = corner
     ? corner.bell != null && corner.rungAt == null && !corner.timedOut
@@ -185,6 +194,7 @@ export function FightScreen({
                     mode={view.mode}
                     pending={pending}
                     holdRequest={holdRequest}
+                    recap={recap ? recap.without + recap.here : ""}
                     onRing={onRing}
                   />
                 ) : hugDone && !awaitingReaction ? (
@@ -210,18 +220,13 @@ export function FightScreen({
             )}
           </Arena>
 
-          {hugDone ? (
-            <>
-              <RoundPresentation view={view} hugMoment />
-              <Receipt
-                view={view}
-                token={token}
-                onThrowAnother={() => void throwAnother()}
-              />
-            </>
-          ) : corner ? null : (
-            <RoundPresentation view={view} hugMoment={false} />
-          )}
+          {receiptIsReady(view) ? (
+            <Receipt
+              view={view}
+              token={token}
+              onThrowAnother={() => void throwAnother()}
+            />
+          ) : null}
         </div>
 
         <div className="fight-side">

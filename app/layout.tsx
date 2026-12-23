@@ -28,10 +28,25 @@ const data = IBM_Plex_Mono({
   display: "swap",
 });
 
+const SITE =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL != null
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000";
+const DESCRIPTION =
+  "One punch through twelve workflow rounds. Find out what it really takes to stop the baddies trying to spoil the holidays.";
+
 export const metadata: Metadata = {
+  // Social cards need absolute image URLs.
+  metadataBase: new URL(SITE),
   title: "Season's Beatings",
-  description:
-    "One punch through twelve workflow rounds. Find out what it really takes to stop the baddies trying to spoil the holidays.",
+  description: DESCRIPTION,
+  openGraph: {
+    title: "Season's Beatings: Inngest's Most Difficult Holiday Punch",
+    description: DESCRIPTION,
+    siteName: "Season's Beatings",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

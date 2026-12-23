@@ -149,11 +149,12 @@ await step.run(`r1-a${attempt}-follow-through`, async () => {
 ## Round details that are easy to get wrong
 
 - **Round 2.** A knockout is not an error. `NonRetriableError` is for a request that can never succeed, here a punch that is already on Cole's Permanent Record. The parent catches the failed invoke: M0 S2 confirmed a failed `step.invoke` is catchable in 4.x; the thrown value is a `StepError` whose `name` is `NonRetriableError` and which carries `stepId`. The child's `onFailure` also runs.
-- **Round 5.** A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled` (M0 S3). Filter on the **app-prefixed** function id (`seasons-beatings-snooze-haymaker`, not the bare `snooze-haymaker`). The original triggering event is at `event.data.event` (and mirrored in `event.data.events`). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
-- **Round 6.** Concurrency counts steps that are executing code. Sleeping or waiting runs hold no slot, so the job must do real awaited work inside `step.run`. The key includes the campaign ID so players do not share lanes.
+- **Round 3.** The corner must survive more failures than the parent could, or the invoke proves nothing. `CORNER_FAILURES` equals the parent's attempts (`PARENT_ATTEMPTS`, 4) and `coach-corner` has `retries: 10`, so the answer comes on attempt 5. The evidence is `observed` only if the corner used more attempts than the parent has and the parent's invoke ran once.
+- **Round 5.** The haymaker is scheduled with `step.sleepUntil` for the `landsAt` date in its event, which is what a job set for a time looks like in the course. A cancelled run cannot report its own cancellation. The listener is triggered by `inngest/function.cancelled` (M0 S3). Filter on the **app-prefixed** function id (`seasons-beatings-snooze-haymaker`, not the bare `snooze-haymaker`). The original triggering event is at `event.data.event` (and mirrored in `event.data.events`). The cancel command marks the windup cancelled in Convex before sending the event, and the haymaker step applies damage only if the windup is still pending, so whichever write lands first wins.
+- **Round 6.** Concurrency counts steps that are executing code. Sleeping or waiting runs hold no slot, so the job must do real awaited work inside `step.run`. The key includes the campaign ID so players do not share lanes. Five jobs go to the left lane and the one right-lane job is created last; `quietLaneSkippedQueue` is true when it started while left-lane jobs were still queued, and the evidence needs it.
 - **Round 7.** Throttle limits run starts, not work. M0 S10: `{ limit: 1, period: "1s" }` (default burst) gave steady ~1s gaps for six jabs. Raising `burst` clusters the first starts; leave burst at default.
 - **Round 8.** The debounced run can only see the last event, so each tap carries the running count. Earlier inputs are marked superseded in Convex.
-- **Round 10.** Priority only reorders runs that are queued, and never interrupts a running one. The blocker is sent in its own step before the rest so a queue exists. M0 S7: on the free plan (Cloud via connect), priority **did** reorder under both keyed and unkeyed `concurrency: { limit: 1 }` (10/10 trials each). Keep the campaign-keyed limit so players do not share a lane.
+- **Round 10.** Priority only reorders runs that are queued, and never interrupts a running one. The blocker is sent in its own step before the rest so a queue exists, and Mike's entrance is created last, so going in early can only come from priority. A standard entrance goes in last and the round is replayed; on the mercy attempt the Ref waves Mike through the express lane. M0 S7: on the free plan (Cloud via connect), priority **did** reorder under both keyed and unkeyed `concurrency: { limit: 1 }` (10/10 trials each). Keep the campaign-keyed limit so players do not share a lane.
 - **Round 11.** Batching cannot be combined with debounce, priority, cancellation events, rate limiting or idempotency on the same function. It can be combined with concurrency. The free plan allows at most five events and a 30s timeout.
 - **Round 12.** Experiments and scoring are beta and need `scoreMiddleware()` from `inngest/experimental` on the client. Results display only in Inngest Cloud. A deferred score makes the Dev Server show the finished parent as Running again; that is a known quirk, not a bug in our code. The scorer reads Convex for an existing reaction before it waits, because a reaction sent before the scorer is waiting would otherwise be lost.
 
@@ -186,7 +187,7 @@ defer("score-reaction", {
 
 ## Function inventory
 
-App ID `seasons-beatings`. Twelve functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo` and `score-reaction`. The lab (`lab-round`, P1) was never built.
+App ID `seasons-beatings`. Twelve functions: `holiday-punch`, `throw-illegal-move`, `coach-corner`, `snooze-haymaker`, `on-haymaker-cancelled`, `twin-punch`, `throttled-jab`, `release-charge`, `clone-punch`, `ring-entrance`, `wrap-combo` and `score-reaction`. Inngest lists fourteen, because it registers the `onFailure` handlers of `holiday-punch` and `throw-illegal-move` as entries of their own. The lab (`lab-round`, P1) was never built.
 
 Each function's flow-control config is exported as a constant from `src/inngest/config.ts`. The function definition and the runtime panel both import it, so the config shown to the player is the config that ran.
 
@@ -194,20 +195,20 @@ Each function's flow-control config is exported as a constant from `src/inngest/
 
 These are **manual source counts, not a bill or a measured Cloud cost**. Count each explicit `step.run`, `step.sleep`, `step.waitForEvent`, `step.sendEvent`, `step.invoke` and `step.score` call that executes, including the scripted retry bodies. Count function runs separately. `group.experiment` and `defer` also schedule work; this table does not claim how the SDK or provider bills that orchestration.
 
-Reference path: one round attempt each; the first prompt chunk answers correctly; each bell matches in its first chunk; round 5 cancels during sleep and its listener wakes the parent; six accepted jabs, at least two charges, a five-event combo; one wake-parent send per joined round; every job join starts pending and completes after its first wait/read pair; the deferred scorer reads once, waits for a reaction, reads again and records it. Round begins and the four scripted retry bodies (one in round 1, two in round 3, one in round 9) are included. Round 2's onFailure handler is included.
+Reference path: one round attempt each; the first prompt chunk answers correctly; each bell matches in its first chunk; round 5 cancels during sleep and its listener wakes the parent; six accepted jabs, at least two charges, a five-event combo; one wake-parent send per joined round; every job join starts pending and completes after its first wait/read pair; the deferred scorer reads once, waits for a reaction, reads again and records it. Round begins and the four scripted retry bodies (one in round 1, four in round 3, one in round 9) are included. Round 2's onFailure handler is included.
 
 | Rounds / shared work | Explicit step operations | Function runs (excluding parent until final row) | Sum of counted operations and runs |
 |---|---:|---:|---:|
-| 1 to 4 | 30 | 3 | 33 |
+| 1 to 4 | 32 | 3 | 35 |
 | 5 and 6 | 26 | 8 | 34 |
 | 7 and 8 | 26 | 7 | 33 |
 | 9 and 10 | 31 | 9 | 40 |
 | 11 and 12, including deferred scorer | 24 | 2 | 26 |
 | Twelve bells | 24 | 0 | 24 |
 | Parent start, complete and run | 2 | 1 | 3 |
-| **Total reference path** | **163** | **30** | **193** |
+| **Total reference path** | **165** | **30** | **195** |
 
-For audit: parent operations per round (including `begin`) are 5, 7, 5, 8, 9, 7, 8, 9, 7, 12, 9, 9 (95 total). Child/handler operations per round are 0, 2, 3, 0, 3, 7, 7, 2, 6, 6, 2, 4 (42 total). Bells and parent setup add 26. If all seven job joins are already complete at their first ledger read, subtract fourteen operations: 149 steps, 179 with runs. A reaction already present at the scorer's first read saves another two. More wait chunks, round replays, mercy steps or extra early completion sends increase counts.
+For audit: parent operations per round (including `begin`) are 5, 7, 5, 8, 9, 7, 8, 9, 7, 12, 9, 9 (95 total). Child/handler operations per round are 0, 2, 5, 0, 3, 7, 7, 2, 6, 6, 2, 4 (44 total). Bells and parent setup add 26. If all seven job joins are already complete at their first ledger read, subtract fourteen operations: 151 steps, 181 with runs. A reaction already present at the scorer's first read saves another two. More wait chunks, round replays, mercy steps or extra early completion sends increase counts.
 
 Removing the seven child `load` steps saves **24 step operations** on either equivalent reference path: one haymaker, six twins, six jabs, one release, four clones, five entrances, one batch. All seven derive attempt from the event's immutable round key; Snooze strips `:windup` and derives `:haymaker`, while release and batch use `:release` and `:batch`, exactly as their parents do. This also prevents a late child from reading a newer live attempt. Event payloads are unchanged.
 

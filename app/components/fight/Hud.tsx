@@ -1,7 +1,9 @@
 import { metersFromFeed } from "@/src/ui/sliceView";
 import { ROUND_TABLE } from "@/src/domain/rounds";
 import { roundIsCleared } from "@/src/ui/stageScene";
+import { MIKE_ID } from "@/src/ui/fightersManifest";
 import type { CampaignView } from "@/src/ui/types";
+import { Face } from "./Face";
 
 type Props = {
   view: CampaignView;
@@ -42,6 +44,8 @@ export function Hud({ view, meters = true }: Props) {
   return (
     <header className="hud">
       <div className="hud__mike">
+        <Face fighterId={MIKE_ID} />
+        <div className="hud__meter">
         <div className="hud__label">
           <span>
             <small>Spirit</small>
@@ -62,6 +66,11 @@ export function Hud({ view, meters = true }: Props) {
             aria-valuemax={100}
             aria-label="Mike spirit"
           >
+            {/* What was just lost drains a beat behind the bar itself. */}
+            <div
+              className="bar-lag"
+              style={{ width: `${clamp(view.spirit)}%` }}
+            />
             <div
               className="bar-fill bar-fill--spirit"
               style={{ width: `${clamp(view.spirit)}%` }}
@@ -70,10 +79,13 @@ export function Hud({ view, meters = true }: Props) {
         ) : (
           <Absent />
         )}
+        </div>
       </div>
 
       <div className="hud__round">
-        <p className="hud__badge">Round {view.round} of 12</p>
+        <p className="hud__badge">
+          Round <b>{view.round}</b> of 12
+        </p>
         {view.mode === "autoplay" && (
           <p
             className="hud__autoplay"
@@ -91,6 +103,8 @@ export function Hud({ view, meters = true }: Props) {
       </div>
 
       <div className="hud__opp">
+        <Face fighterId={view.opponent.id} />
+        <div className="hud__meter">
         <div className="hud__label">
           <span>
             <small>Health</small>
@@ -112,6 +126,11 @@ export function Hud({ view, meters = true }: Props) {
             aria-label={`${view.opponent.name} health`}
           >
             <div
+              key={`lag-${view.opponent.id}`}
+              className="bar-lag"
+              style={{ width: `${clamp(health)}%` }}
+            />
+            <div
               key={view.opponent.id}
               className="bar-fill bar-fill--health"
               style={{ width: `${clamp(health)}%` }}
@@ -120,6 +139,7 @@ export function Hud({ view, meters = true }: Props) {
         ) : (
           <Absent />
         )}
+        </div>
       </div>
     </header>
   );

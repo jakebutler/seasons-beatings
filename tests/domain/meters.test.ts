@@ -14,11 +14,16 @@ const contacts: { round: number; kind: string; data: Record<string, unknown>; hi
   { round: 7, kind: "job.started", data: started("jab"), hits: 6, health: [84, 68, 52, 36, 20, 4] },
   { round: 8, kind: "job.finished", data: finished("charge-release"), hits: 1, health: [20] },
   { round: 9, kind: "job.finished", data: finished("clone"), hits: 4, health: [76, 52, 28, 4] },
-  { round: 10, kind: "job.finished", data: finished("entrance", "mike"), hits: 1, health: [20] },
+  { round: 10, kind: "job.finished", data: { ...finished("entrance", "mike"), express: true }, hits: 1, health: [20] },
   { round: 11, kind: "job.finished", data: finished("combo-batch"), hits: 1, health: [20] },
 ];
 
 describe("stored runtime meters", () => {
+  it("makes a standard entrance cost spirit instead of landing the punch", () => {
+    const late = { ...finished("entrance", "mike"), express: false };
+    expect(nextMeters(full, { round: 10, kind: "job.finished", data: late })).toEqual({ health: 100, spirit: 80 });
+  });
+
   it("covers all rounds and clears exactly the K.O. finishes", () => {
     expect(METER_TABLE.map((row) => row.round)).toEqual(ROUND_TABLE.map((row) => row.n));
     for (const row of METER_TABLE) {

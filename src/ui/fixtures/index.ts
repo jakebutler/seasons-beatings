@@ -10,7 +10,9 @@ import {
   WARM_PEP,
 } from "@/src/domain/roundState";
 import {
+  CORNER_FAILURES,
   JAB_WINDOW_MS,
+  PARENT_ATTEMPTS,
   SNOOZE_SLEEP_MS,
   twinPunchConfig,
 } from "@/src/inngest/config";
@@ -65,8 +67,9 @@ const evidenceFacts: Record<string, unknown>[] = [
   frankFacts,
   { childAttempts: 1, onFailureRan: true, childRunId: "fixture-r" },
   {
-    childAttempts: 3,
+    childAttempts: CORNER_FAILURES + 1,
     parentInvokeCount: 1,
+    parentAttemptsAllowed: PARENT_ATTEMPTS,
     childRunId: "fixture-h",
     tip: "block",
   },
@@ -74,6 +77,7 @@ const evidenceFacts: Record<string, unknown>[] = [
     promptId: "fixture:r4:a1",
     timedOut: false,
     wokeBy: "event",
+    waitDurationMs: 8_000,
     matchedEventId: "fixture-answer",
     correct: true,
   },
@@ -83,7 +87,20 @@ const evidenceFacts: Record<string, unknown>[] = [
     damageApplied: 0,
     clearedByCancel: true,
   },
-  { jobCount: 6, noOverlapWithinLane: true, someCrossLaneOverlap: true },
+  {
+    jobCount: 6,
+    noOverlapWithinLane: true,
+    someCrossLaneOverlap: true,
+    quietLaneSkippedQueue: true,
+    intervals: [
+      ...[1000, 1700, 2400, 3100, 3800].map((startedAt) => ({
+        lane: "left",
+        startedAt,
+        endedAt: startedAt + 600,
+      })),
+      { lane: "right", startedAt: 1060, endedAt: 1660 },
+    ],
+  },
   {
     clock: "app",
     tapsAccepted: 3,
@@ -95,7 +112,9 @@ const evidenceFacts: Record<string, unknown>[] = [
   { runIds: cloneIds, jobsWithSecondAttempt: 1, uniqueResults: 4 },
   {
     jobCount: 5,
-    startOrder: ["blocker", "mike", "courtier-1", "courtier-2", "courtier-3"],
+    intervals: ["blocker", "mike", "courtier-1", "courtier-2", "courtier-3"].map(
+      (who, i) => ({ jobId: `fixture:r10:a1:${who}`, startedAt: 1000 + i * 600 }),
+    ),
     expressChosen: true,
     expressJumped: true,
   },
@@ -205,24 +224,32 @@ export function campaignFixture(
       break;
     case "twins-midfight": {
       const roundKey = "fixture:r6:a1";
+      // Left's first and right's only punch have landed; left's second is in
+      // the ring and three more are in its queue.
       for (let i = 0; i < 6; i++) {
-        const lane = i % 2 === 0 ? "left" : "right";
-        const jobId = `${roundKey}:${lane}:${Math.floor(i / 2) + 1}`;
-        const done = i < 3;
-        const runId = done ? `fixture-twin-${i + 1}` : undefined;
-        const endedAt = done ? now - 2500 + 350 * i : undefined;
+        const lane = i < 5 ? "left" : "right";
+        const jobId = `${roundKey}:${lane}:${i < 5 ? i + 1 : 1}`;
+        record("job.created", now - 3200, { jobId, kind: "twin", lane }, "create");
+        const done = i === 0 || i === 5;
+        const running = i === 1;
+        const runId = done || running ? `fixture-twin-${i + 1}` : undefined;
+        const endedAt = done ? now - 2000 + 12 * i : undefined;
         const startedAt =
-          endedAt != null ? endedAt - twinPunchConfig.workMs : undefined;
+          endedAt != null
+            ? endedAt - twinPunchConfig.workMs
+            : running
+              ? now - 1800
+              : undefined;
         view.jobs!.push({
           roundKey,
           jobId,
           kind: "twin",
           lane,
           runId,
-          status: done ? "done" : "pending",
+          status: done ? "done" : running ? "running" : "pending",
           startedAt,
           endedAt,
-          attempts: done ? 1 : 0,
+          attempts: done || running ? 1 : 0,
         });
         if (endedAt != null) {
           record(
@@ -287,30 +314,23 @@ export function campaignFixture(
       break;
     case "cleared":
       view.coachTip = "block";
-      record(
-        "fault.tripped",
-        now - 4500,
-        { executionAttempt: 1 },
-        "consult-playbook",
-        1,
-        "coach-corner",
-        "fixture-h",
-      );
-      record(
-        "fault.tripped",
-        now - 3300,
-        { executionAttempt: 2 },
-        "consult-playbook",
-        2,
-        "coach-corner",
-        "fixture-h",
-      );
+      for (let attempt = 1; attempt <= CORNER_FAILURES; attempt++) {
+        record(
+          "fault.tripped",
+          now - 5000 + attempt * 600,
+          { executionAttempt: attempt },
+          "consult-playbook",
+          attempt,
+          "coach-corner",
+          "fixture-h",
+        );
+      }
       record(
         "step.completed",
         now - 2000,
-        { tip: "block", childAttempts: 3 },
+        { tip: "block", childAttempts: CORNER_FAILURES + 1 },
         "consult-playbook",
-        3,
+        CORNER_FAILURES + 1,
         "coach-corner",
         "fixture-h",
       );

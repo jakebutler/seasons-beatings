@@ -6,7 +6,7 @@
  */
 import path from "node:path";
 import sharp from "sharp";
-import { ARENA_H, ARENA_W, drawArena } from "./arena";
+import { ARENAS, ARENA_H, ARENA_W, drawComposite } from "./arenas";
 import { hexToRgb } from "./lib/color";
 import { CELL, FLOOR } from "./lib/kit";
 import { Sprite } from "./lib/sprite";
@@ -51,7 +51,8 @@ export async function compose(
   file: string,
   o: { width: number; scale: number; opponent: string; pose: string; mikePose: string },
 ) {
-  const arena = drawArena();
+  const themed = ARENAS.some((t) => t.id === o.opponent);
+  const arena = drawComposite(themed ? o.opponent : "santa");
   const full = arena.toRGBA();
   const x0 = Math.floor((ARENA_W - o.width) / 2);
   const view = Buffer.alloc(o.width * ARENA_H * 4);
@@ -82,8 +83,7 @@ async function main() {
   const dir = path.join(process.cwd(), ".cache", "art");
   await compose(path.join(dir, "lock-desktop.png"), { width: 221, scale: 3, opponent, pose, mikePose });
   await compose(path.join(dir, "lock-mobile.png"), { width: 171, scale: 2, opponent, pose, mikePose });
-  await drawArena().save(path.join(dir, "arena.png"));
-  console.log("wrote lock-desktop.png, lock-mobile.png, arena.png in", dir);
+  console.log("wrote lock-desktop.png, lock-mobile.png in", dir);
 }
 
 if (process.argv[1]?.endsWith("lock.ts")) {

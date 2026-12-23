@@ -10,7 +10,11 @@ import {
 import type { CoachTip, Round3State } from "../../domain/roundState";
 import { coachTip } from "../../domain/seed";
 import { inngest } from "../client";
-import { coachCornerConfig } from "../config";
+import {
+  coachCornerConfig,
+  CORNER_FAILURES,
+  PARENT_ATTEMPTS,
+} from "../config";
 import { invokeCoachCorner } from "../events";
 import type { RoundModule, RoundOutcome } from "../patterns";
 import { store } from "../store";
@@ -20,7 +24,11 @@ type CoachCornerData = {
   round: number;
   attempt: number;
   seed: string;
+  failures?: number;
 };
+
+/** What a run sent before the event carried `failures` was scripted to do. */
+const LEGACY_FAILURES = 2;
 
 export const coachCorner = inngest.createFunction(
   {
@@ -31,8 +39,10 @@ export const coachCorner = inngest.createFunction(
   async ({ event, step, runId }) => {
     const data = event.data;
     const execKey = consultPlaybookKey(data.campaignId, data.attempt);
-    // Fail twice via tripFault (RetryAfterError retries the step in place;
-    // function-level `attempt` does not bump — same pattern as round 1).
+    const failures = data.failures ?? LEGACY_FAILURES;
+    // Each scripted failure trips once in the ledger (RetryAfterError retries
+    // the step in place; function-level `attempt` does not bump — same pattern
+    // as round 1). Real errors on top only add attempts, never lose the tip.
     const tip = await step.run("consult-playbook", async () => {
       const exec = await store.recordExecution({
         campaignId: data.campaignId,
@@ -53,26 +63,17 @@ export const coachCorner = inngest.createFunction(
         roundAttempt: data.attempt,
       };
 
-      const fail1 = await store.tripFault({
-        campaignId: data.campaignId,
-        faultKey: `${data.campaignId}:r3:a${data.attempt}:fail1`,
-        expectedRound: data.round,
-        expectedAttempt: data.attempt,
-        meta,
-      });
-      if (fail1.trip) {
-        throw new RetryAfterError("Don's office lost the message", 1000);
-      }
-
-      const fail2 = await store.tripFault({
-        campaignId: data.campaignId,
-        faultKey: `${data.campaignId}:r3:a${data.attempt}:fail2`,
-        expectedRound: data.round,
-        expectedAttempt: data.attempt,
-        meta,
-      });
-      if (fail2.trip) {
-        throw new RetryAfterError("Don's office lost the message again", 1000);
+      for (let n = 1; n <= failures; n++) {
+        const fault = await store.tripFault({
+          campaignId: data.campaignId,
+          faultKey: `${data.campaignId}:r3:a${data.attempt}:fail${n}`,
+          expectedRound: data.round,
+          expectedAttempt: data.attempt,
+          meta,
+        });
+        if (fault.trip) {
+          throw new RetryAfterError("Don's office lost the message", 1000);
+        }
       }
 
       const tipValue: CoachTip = coachTip(data.seed, 3, data.attempt);
@@ -123,6 +124,7 @@ export const round3Delegato: RoundModule = {
         round: 3,
         attempt,
         seed: campaign.seed,
+        failures: CORNER_FAILURES,
       } satisfies CoachCornerData,
       timeout: "30s",
     });
@@ -154,6 +156,7 @@ export const round3Delegato: RoundModule = {
 
       const facts: Round3Facts = {
         childAttempts: childExec.count,
+        parentAttemptsAllowed: PARENT_ATTEMPTS,
         parentInvokeCount: parentExec.count,
         childRunId: typed.childRunId,
         tip: typed.tip,

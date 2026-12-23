@@ -27,7 +27,7 @@ test.describe("autoplay campaign", () => {
     await expect(firstCorner.getByTestId("ring-bell")).toBeInViewport({ ratio: 1 });
     await expect(firstCorner).toContainText("step.waitForEvent");
     await expect(firstCorner).toContainText(/Autoplay rings in \d+s/);
-    await expect(page.getByTestId("lesson")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("ring-board")).toBeVisible({ timeout: 30_000 });
 
     // Mid-run screenshots per round when the door / round label advances.
     const seen = new Set<number>();
@@ -126,7 +126,7 @@ test.describe("autoplay campaign", () => {
 
     // Ring the first bell and let round 1 get going.
     await page.getByTestId("ring-bell").click();
-    await expect(page.getByTestId("lesson")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("ring-board")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(4000);
     const before = page.url();
     await page.reload();

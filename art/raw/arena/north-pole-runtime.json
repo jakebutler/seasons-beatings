@@ -1,6 +1,6 @@
 {
-  "model": "claude-fable-5-2",
-  "date": "2026-12-11",
-  "method": "Procedural pixel drawing: flat tones with ordered dithering for the light pools, hashed LEDs so the racks never change between builds. Source: art/src/arena.ts.",
+  "model": "Claude Code",
+  "date": "2026-12-23",
+  "method": "The North Pole Runtime with its crowd and ring in one image, for the title screen. Source: art/src/arenas.ts.",
   "pixelPerfect": true
 }

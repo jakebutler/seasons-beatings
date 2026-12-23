@@ -35,14 +35,20 @@ export const snoozeHaymaker = inngest.createFunction(
     cancelOn: snoozeHaymakerConfig.cancelOn,
   },
   async ({ event, step, runId }) => {
-    const { campaignId, windupId } = event.data;
+    const { campaignId, windupId, landsAt } = event.data;
     // Parent creates both ids from the same round key; no live state read.
     const rk = windupId.slice(0, -":windup".length);
     const attempt = attemptFromRoundKey(rk);
     const jobId = `${rk}:haymaker`;
     const execKey = jobWorkKey(jobId);
 
-    await step.sleep("wind-up", `${SNOOZE_SLEEP_MS / 1000}s`);
+    // Asleep until an exact moment, the one the countdown shows. Runs sent
+    // before the event carried it sleep for a duration instead.
+    if (typeof landsAt === "number") {
+      await step.sleepUntil("wind-up", new Date(landsAt));
+    } else {
+      await step.sleep("wind-up", `${SNOOZE_SLEEP_MS / 1000}s`);
+    }
 
     const land = await step.run("land", async () => {
       await store.recordExecution({
@@ -247,7 +253,7 @@ export const round5Snooze: RoundModule = {
     const windupId = `${key}:windup`;
     const jobId = `${key}:haymaker`;
 
-    await ctx.step.run(`${prefix}-open`, async () => {
+    const opened = await ctx.step.run(`${prefix}-open`, async () => {
       await store.createJob({
         campaignId: ctx.campaignId,
         jobId,
@@ -257,7 +263,7 @@ export const round5Snooze: RoundModule = {
         expectedAttempt: attempt,
         meta: ctx.meta(`${prefix}-open`, attempt, 1),
       });
-      await store.openWindup({
+      const windup = await store.openWindup({
         campaignId: ctx.campaignId,
         windupId,
         jobId,
@@ -266,12 +272,20 @@ export const round5Snooze: RoundModule = {
         sleepMs: SNOOZE_SLEEP_MS,
         meta: ctx.meta(`${prefix}-open`, attempt, 1),
       });
+      return { landsAt: windup.landsAt };
     });
+    // The stored result of a step decides: a run whose open step finished
+    // before it returned a time carries on with the plain sleep.
+    const landsAt = opened?.landsAt;
 
     await ctx.step.sendEvent(
       `${prefix}-request`,
       windupRequested.create(
-        { campaignId: ctx.campaignId, windupId },
+        {
+          campaignId: ctx.campaignId,
+          windupId,
+          ...(typeof landsAt === "number" ? { landsAt } : {}),
+        },
         { id: `game/windup.requested:${windupId}` },
       ),
     );

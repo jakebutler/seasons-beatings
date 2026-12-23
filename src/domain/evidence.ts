@@ -117,14 +117,20 @@ export function round2Observed(facts: Round2Facts): boolean {
 
 export type Round3Facts = {
   childAttempts: number;
+  /** What one of the parent's own steps would have been allowed. */
+  parentAttemptsAllowed?: number;
   parentInvokeCount: number;
   childRunId?: string;
   tip?: string;
 };
 
+/**
+ * The corner really needed its own budget: it made more attempts than the
+ * parent would have had, and the parent still asked only once.
+ */
 export function round3Observed(facts: Round3Facts): boolean {
   return (
-    facts.childAttempts === 3 &&
+    facts.childAttempts > (facts.parentAttemptsAllowed ?? 2) &&
     facts.parentInvokeCount === 1 &&
     typeof facts.childRunId === "string" &&
     facts.childRunId.length > 0 &&
@@ -177,17 +183,35 @@ export function round5Observed(facts: Round5Facts): boolean {
   );
 }
 
+/**
+ * True when the quiet lane's only job started while the busy lane still had
+ * jobs waiting: the noisy neighbour did not hold it up.
+ */
+export function quietLaneSkippedQueue(
+  jobs: JobInterval[],
+  busyLane: string,
+  quietLane: string,
+): boolean {
+  const quiet = jobs.filter((j) => j.lane === quietLane);
+  const busy = jobs.filter((j) => j.lane === busyLane);
+  if (quiet.length === 0 || busy.length < 2) return false;
+  const lastBusyStart = Math.max(...busy.map((j) => j.startedAt));
+  return quiet.every((j) => j.startedAt < lastBusyStart);
+}
+
 export type Round6Facts = {
   jobCount: number;
   noOverlapWithinLane: boolean;
   someCrossLaneOverlap: boolean;
+  /** One noisy lane, one quiet lane. Absent on runs with even lanes. */
+  quietLaneSkippedQueue?: boolean;
 };
 
 export function round6Observed(facts: Round6Facts): boolean {
   return (
     facts.jobCount === 6 &&
     facts.noOverlapWithinLane === true &&
-    facts.someCrossLaneOverlap === true
+    (facts.quietLaneSkippedQueue ?? facts.someCrossLaneOverlap) === true
   );
 }
 
@@ -214,12 +238,15 @@ export type Round10Facts = {
 };
 
 export function round10Observed(facts: Round10Facts): boolean {
-  // Round clears either way; observed means we recorded a real start order
-  // for blocker + three courtiers + Mike (5 jobs).
+  // Priority is only proved when somebody used it: a real start order for all
+  // five runs (blocker, three courtiers, Mike) with the express run first out
+  // of the queue. A standard entrance shows the wait and proves nothing.
   return (
     facts.jobCount === 5 &&
     facts.startOrder.length === 5 &&
-    new Set(facts.startOrder).size === 5
+    new Set(facts.startOrder).size === 5 &&
+    facts.expressChosen === true &&
+    facts.expressJumped === true
   );
 }
 

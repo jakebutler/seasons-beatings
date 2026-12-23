@@ -1,9 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { buildDossiers, roundLabel } from "@/src/ui/dossier";
+import { arenaFor } from "@/src/ui/fightersManifest";
 import { DossierDialog } from "./DossierDialog";
 import { FighterLoop } from "./FighterLoop";
+
+/** The opponent's own arena behind them, or nothing when it is not drawn. */
+function place(fighterId: string): CSSProperties | undefined {
+  const arena = arenaFor(fighterId);
+  return arena
+    ? { backgroundImage: `url(${arena.ring}), url(${arena.back})` }
+    : undefined;
+}
 
 /**
  * "Tonight's card": the twelve opponents in order. Each card is a button
@@ -21,8 +30,9 @@ export function FightCard() {
           Tonight&apos;s card
         </h2>
         <p className="text-dim">
-          Twelve rounds, one workflow run. Each opponent is a production
-          incident wearing gloves. Pick one to read the tale of the tape.
+          Twelve doors, twelve complaints, one workflow run. Each opponent is a
+          production incident wearing gloves. Open a door for the tale of the
+          tape.
         </p>
       </div>
       <ol
@@ -37,7 +47,12 @@ export function FightCard() {
               aria-haspopup="dialog"
               onClick={() => setOpen(i)}
             >
-              <span className="fight-card__art" aria-hidden>
+              <span
+                className="fight-card__art"
+                style={place(d.fighterId)}
+                aria-hidden
+              >
+                <span className="fight-card__door font-display">{d.round}</span>
                 {d.loop.idle ? (
                   <FighterLoop loop={d.loop} scale="--card-px" />
                 ) : (
@@ -46,12 +61,7 @@ export function FightCard() {
                   </span>
                 )}
               </span>
-              <span className="fight-card__round font-data">
-                <span className="sr-only">Round </span>
-                <span aria-hidden>R</span>
-                {d.round}
-                <span className="sr-only">: </span>
-              </span>
+              <span className="sr-only">Round {d.round}: </span>
               <span className="fight-card__name">{d.name}</span>
               <span className="sr-only">, </span>
               <span className="fight-card__primitive font-data">

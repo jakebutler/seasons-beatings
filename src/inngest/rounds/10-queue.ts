@@ -112,10 +112,12 @@ export const round10Queue: RoundModule = {
     const answer = await prompt(ctx, {
       round: 10,
       attempt,
-      options: QUEUE_LANE,
+      options: mercy
+        ? QUEUE_LANE.filter((lane) => lane.id === "express")
+        : QUEUE_LANE,
       hint: mercy
-        ? "Mercy: take the express lane."
-        : "Choose standard or express for Mike's entrance.",
+        ? "The Ref holds the express gate open for you."
+        : "Three courtiers are already in line. Which entrance?",
       baseState,
     });
 
@@ -133,7 +135,19 @@ export const round10Queue: RoundModule = {
       return "abandoned";
     }
 
-    const express = answer.choice === "express" || (mercy && answer.choice !== "standard");
+    // On the mercy attempt only the express entrance is offered.
+    const express = answer.choice === "express" || mercy;
+
+    if (mercy) {
+      await ctx.step.run(`${prefix}-mercy`, () =>
+        store.recordMercy({
+          campaignId: ctx.campaignId,
+          round: 10,
+          attempt,
+          meta: ctx.meta(`${prefix}-mercy`, attempt, 1),
+        }),
+      );
+    }
 
     const blocker = {
       jobId: `${key}:blocker`,
@@ -251,8 +265,8 @@ export const round10Queue: RoundModule = {
       jobCount: summary.jobs.length,
     };
 
-    await ctx.step.run(`${prefix}-evidence`, () =>
-      store.writeEvidence({
+    const verdict = await ctx.step.run(`${prefix}-evidence`, async () => {
+      await store.writeEvidence({
         campaignId: ctx.campaignId,
         primitive: 10,
         status:
@@ -275,13 +289,19 @@ export const round10Queue: RoundModule = {
           .map((j) => j.runId)
           .filter((id): id is string => typeof id === "string"),
         meta: ctx.meta(`${prefix}-evidence`, attempt, 1),
-      }),
-    );
+      });
+      return { priorityProved: round10Observed(facts) };
+    });
 
     if (!summary.roundComplete) {
       return "retry";
     }
-    // Round clears either way (express jumped or not).
+    // Waiting behind the whole court costs the attempt: the round is only won
+    // by using priority. The stored result decides, so a run that finished
+    // this round before the rule changed (no `priorityProved`) still clears.
+    if (verdict?.priorityProved === false && !mercy) {
+      return "retry";
+    }
     return "cleared";
   },
 };

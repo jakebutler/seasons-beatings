@@ -47,16 +47,18 @@ function poseIdFromFilename(filePath: string): string {
 function collectRawSets(rawRoot: string): {
   fighters: Map<string, string[]>;
   arena: string[];
+  arenas: string[];
   hug: string[];
   title: string[];
 } {
   const fighters = new Map<string, string[]>();
   const arena: string[] = [];
+  const arenas: string[] = [];
   const hug: string[] = [];
   const title: string[] = [];
 
   if (!fs.existsSync(rawRoot)) {
-    return { fighters, arena, hug, title };
+    return { fighters, arena, arenas, hug, title };
   }
 
   for (const entry of fs.readdirSync(rawRoot, { withFileTypes: true })) {
@@ -67,6 +69,8 @@ function collectRawSets(rawRoot: string): {
     if (images.length === 0) continue;
     if (id === "arena") {
       arena.push(...images);
+    } else if (id === "arenas") {
+      arenas.push(...images);
     } else if (id === "hug") {
       hug.push(...images);
     } else if (id === "title") {
@@ -76,8 +80,11 @@ function collectRawSets(rawRoot: string): {
     }
   }
 
-  return { fighters, arena, hug, title };
+  return { fighters, arena, arenas, hug, title };
 }
+
+/** Frames in the crowd sheet, stacked top to bottom. */
+const CROWD_FRAMES = 2;
 
 function publicUrl(outRoot: string, absPath: string): string {
   // outRoot is …/public/fighters → URLs are /fighters/…
@@ -92,6 +99,8 @@ function emptyManifest(options: ProcessOptions): FightersManifest {
     arenaSize: { width: options.arenaWidth, height: options.arenaHeight },
     fighters: {},
     arena: null,
+    arenas: {},
+    crowd: null,
     hug: [],
     title: null,
   };
@@ -125,6 +134,36 @@ export async function buildManifestFromOutputs(
         const size = await imageSize(first);
         manifest.arena = {
           file: publicUrl(outRoot, first),
+          width: size.width,
+          height: size.height,
+        };
+      }
+      continue;
+    }
+
+    if (id === "arenas") {
+      const files = new Map(
+        listImageFiles(dir).map((f) => [poseIdFromFilename(f), f]),
+      );
+      for (const [name, back] of files) {
+        if (name === "crowd") {
+          const size = await imageSize(back);
+          manifest.crowd = {
+            file: publicUrl(outRoot, back),
+            width: size.width,
+            height: size.height / CROWD_FRAMES,
+            frames: CROWD_FRAMES,
+          };
+          continue;
+        }
+        if (!name.endsWith("-back")) continue;
+        const opponent = name.slice(0, -"-back".length);
+        const ring = files.get(`${opponent}-ring`);
+        if (!ring) continue;
+        const size = await imageSize(back);
+        manifest.arenas[opponent] = {
+          back: publicUrl(outRoot, back),
+          ring: publicUrl(outRoot, ring),
           width: size.width,
           height: size.height,
         };
@@ -277,11 +316,12 @@ export async function runPipeline(
   partial: Partial<ProcessOptions> = {},
 ): Promise<PipelineResult> {
   const options: ProcessOptions = { ...DEFAULT_OPTIONS, ...partial };
-  const { fighters, arena, hug, title } = collectRawSets(options.rawRoot);
+  const { fighters, arena, arenas, hug, title } = collectRawSets(options.rawRoot);
 
   const total =
     [...fighters.values()].reduce((n, a) => n + a.length, 0) +
     arena.length +
+    arenas.length +
     hug.length +
     title.length;
 
@@ -458,15 +498,20 @@ export async function runPipeline(
     }
   }
 
-  if (title.length > 0) {
-    const outDir = path.join(options.outRoot, "title");
+  // Layered arenas and title art are drawn at their final size: copied,
+  // never scaled.
+  for (const [dir, sources] of [
+    ["arenas", arenas],
+    ["title", title],
+  ] as const) {
+    if (sources.length === 0) continue;
+    const outDir = path.join(options.outRoot, dir);
     ensureDir(outDir);
-    for (const source of title) {
+    for (const source of sources) {
       const base = poseIdFromFilename(source);
       const dest = path.join(outDir, `${base}.png`);
       try {
         const meta = readSidecar(source);
-        // Title art is shown at its native size; it is copied, never scaled.
         const copied = await copyPixelPerfect(source, dest, { maxColors: 0 });
         rows.push({
           source: relSource(source),

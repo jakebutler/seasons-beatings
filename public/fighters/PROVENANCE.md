@@ -4,7 +4,32 @@ Model, date and method (or prompt) for each shipped file, copied from the sideca
 
 | File | Model | Date | Method or prompt |
 |---|---|---|---|
-| `/fighters/arena/north-pole-runtime.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: flat tones with ordered dithering for the light pools, hashed LEDs so the racks never change between builds. Source: art/src/arena.ts. |
+| `/fighters/arena/north-pole-runtime.png` | Claude Code | 2026-12-23 | The North Pole Runtime with its crowd and ring in one image, for the title screen. Source: art/src/arenas.ts. |
+| `/fighters/arenas/batch-cassidy-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: the Wrapping Saloon at sundown. Source: art/src/arenas.ts. |
+| `/fighters/arenas/batch-cassidy-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/cole-hardstop-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: the boiler room under the naughty list, furnace lit. Source: art/src/arenas.ts. |
+| `/fighters/arenas/cole-hardstop-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/copycat-carl-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a toy factory that only makes one toy. Source: art/src/arenas.ts. |
+| `/fighters/arenas/copycat-carl-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/crowd.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a holiday crowd in two frames, one above the other. Source: art/src/arenas.ts. |
+| `/fighters/arenas/don-delegato-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a corner office with a night skyline. Source: art/src/arenas.ts. |
+| `/fighters/arenas/don-delegato-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/flurry-the-listener-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a frozen lake under the aurora. Source: art/src/arenas.ts. |
+| `/fighters/arenas/flurry-the-listener-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/frank-n-checkpoint-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a clockmaker's workshop with shelves of save cartridges. Source: art/src/arenas.ts. |
+| `/fighters/arenas/frank-n-checkpoint-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/king-queue-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a throne hall with a velvet rope for everyone else. Source: art/src/arenas.ts. |
+| `/fighters/arenas/king-queue-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/mash-kraken-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a sunken grotto strung with fairy lights that will not come on. Source: art/src/arenas.ts. |
+| `/fighters/arenas/mash-kraken-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/mutex-twins-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a gingerbread street, two front doors on one house. Source: art/src/arenas.ts. |
+| `/fighters/arenas/mutex-twins-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/santa-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: the North Pole Runtime, a frozen server palace. Source: art/src/arenas.ts. |
+| `/fighters/arenas/santa-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/snooze-bruise-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a bedroom at midnight with a crescent moon in the window. Source: art/src/arenas.ts. |
+| `/fighters/arenas/snooze-bruise-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
+| `/fighters/arenas/turbo-dasher-back.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: a night runway with sleighs in the holding pattern. Source: art/src/arenas.ts. |
+| `/fighters/arenas/turbo-dasher-ring.png` | Claude Code | 2026-12-23 | Procedural pixel drawing: mat, ropes and posts in the arena's own colours. Source: art/src/arenas.ts. |
 | `/fighters/batch-cassidy/attack.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit slabs and capsules, the ribbon painted over the torso so it keeps its shading, hand-placed energy cells, spurs and visor eyes. Source: art/src/fighters/batch-cassidy.ts. |
 | `/fighters/batch-cassidy/defeated.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit slabs and capsules, the ribbon painted over the torso so it keeps its shading, hand-placed energy cells, spurs and visor eyes. Source: art/src/fighters/batch-cassidy.ts. |
 | `/fighters/batch-cassidy/hit.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit slabs and capsules, the ribbon painted over the torso so it keeps its shading, hand-placed energy cells, spurs and visor eyes. Source: art/src/fighters/batch-cassidy.ts. |
@@ -60,7 +85,7 @@ Model, date and method (or prompt) for each shipped file, copied from the sideca
 | `/fighters/snooze-bruise/defeated.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit ellipsoids for the bear and pajamas, a polka-dot print painted over the cloth so it keeps the shading, hand-placed face, clock hands and bell sparks. Source: art/src/fighters/snooze-bruise.ts. |
 | `/fighters/snooze-bruise/hit.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit ellipsoids for the bear and pajamas, a polka-dot print painted over the cloth so it keeps the shading, hand-placed face, clock hands and bell sparks. Source: art/src/fighters/snooze-bruise.ts. |
 | `/fighters/snooze-bruise/idle.png` | claude-fable-5-2 | 2026-12-11 | Procedural pixel drawing: lit ellipsoids for the bear and pajamas, a polka-dot print painted over the cloth so it keeps the shading, hand-placed face, clock hands and bell sparks. Source: art/src/fighters/snooze-bruise.ts. |
-| `/fighters/title/key-art.png` | claude-fable-5-2 | 2026-12-11 | Composited by code from the game's own sprites at 1:1: the arena, eleven opponents relit as silhouettes that keep their rim light and glows, S.A.N.T.A. and Mike. Source: art/src/title.ts. |
+| `/fighters/title/key-art.png` | claude-fable-5-2 | 2026-12-23 | Composited by code from the game's own sprites at 1:1: the arena, eleven opponents relit as silhouettes that keep their rim light and glows, S.A.N.T.A. and Mike. Source: art/src/title.ts. |
 | `/fighters/turbo-dasher/attack.png` | claude-fable-5-2 | 2026-12-10 | Procedural pixel drawing: lit ellipsoids and capsules for fur, antlers and exhaust stacks, gold piping painted over the suit so it keeps the shading, hand-placed goggles, flames and face. Source: art/src/fighters/turbo-dasher.ts. |
 | `/fighters/turbo-dasher/defeated.png` | claude-fable-5-2 | 2026-12-10 | Procedural pixel drawing: lit ellipsoids and capsules for fur, antlers and exhaust stacks, gold piping painted over the suit so it keeps the shading, hand-placed goggles, flames and face. Source: art/src/fighters/turbo-dasher.ts. |
 | `/fighters/turbo-dasher/hit.png` | claude-fable-5-2 | 2026-12-10 | Procedural pixel drawing: lit ellipsoids and capsules for fur, antlers and exhaust stacks, gold piping painted over the suit so it keeps the shading, hand-placed goggles, flames and face. Source: art/src/fighters/turbo-dasher.ts. |

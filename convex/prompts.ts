@@ -63,9 +63,16 @@ export const tripFault = mutation({
       };
     }
 
+    // A step with several scripted faults has one fault key for each, so the
+    // count for this key is always 1. The caller's own count of the step's
+    // executions is the attempt that failed.
+    const failedAttempt = Math.max(
+      exec.attempt,
+      (args.meta as StepMeta).attempt ?? 1,
+    );
     const meta: StepMeta = {
       ...(args.meta as StepMeta),
-      attempt: exec.attempt,
+      attempt: failedAttempt,
     };
 
     const { seq } = await appendRuntimeEvent(ctx, {
@@ -74,7 +81,7 @@ export const tripFault = mutation({
       source: "inngest",
       kind: "fault.tripped",
       meta,
-      data: { faultKey: args.faultKey, at: exec.at, executionAttempt: exec.attempt },
+      data: { faultKey: args.faultKey, at: exec.at, executionAttempt: failedAttempt },
       key,
     });
     return {

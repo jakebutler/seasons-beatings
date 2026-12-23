@@ -82,8 +82,13 @@ export function evidencePlainEnglish(
       const child = num(facts.childAttempts);
       const parent = num(facts.parentInvokeCount);
       const tip = str(facts.tip);
+      const allowed = num(facts.parentAttemptsAllowed);
       if (child != null && parent != null) {
-        return `The coach's corner retried on its own (${child} attempts) while the parent waited once (invoke ×${parent})${tip ? `. Tip returned: ${tip}.` : "."}`;
+        const past =
+          allowed != null && child > allowed
+            ? `, past the ${allowed} that Mike's own steps get`
+            : "";
+        return `The corner retried on its own (${child} attempts${past}) while Mike asked ${parent === 1 ? "once" : `${parent} times`}.${tip ? ` Tip returned: ${tip}.` : ""}`;
       }
       break;
     }
@@ -123,8 +128,15 @@ export function evidencePlainEnglish(
       const jobs = num(facts.jobCount);
       const noOverlap = bool(facts.noOverlapWithinLane);
       const cross = bool(facts.someCrossLaneOverlap);
+      const skipped = bool(facts.quietLaneSkippedQueue);
       if (jobs != null && noOverlap != null && cross != null) {
-        return `${jobs} punches across two heads. ${noOverlap ? "No overlap in a lane" : "Lane overlap detected"}, and the two heads ${cross ? "overlapped in time" : "did not overlap"}.`;
+        const heads =
+          skipped == null
+            ? `the two heads ${cross ? "overlapped in time" : "did not overlap"}`
+            : skipped
+              ? "the quiet head's punch started while the busy head still had a line"
+              : "the quiet head's punch had to wait";
+        return `${jobs} punches across two heads. ${noOverlap ? "No overlap in a lane" : "Lane overlap detected"}, and ${heads}.`;
       }
       break;
     }

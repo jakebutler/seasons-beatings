@@ -16,7 +16,7 @@ import {
 } from "@/src/ui/attractLoop";
 import {
   MIKE_ID,
-  arenaBackground,
+  arenaFor,
   titleArt,
   variantSprite,
   type PoseEntry,
@@ -61,6 +61,9 @@ function attractCast(): Cast | null {
 }
 
 const CAST = attractCast();
+/** Each opponent in the loop fights at home. Null if any home is not drawn. */
+const HOMES = ATTRACT_CAST.map((id) => ({ id, arena: arenaFor(id) }));
+const HOMES_DRAWN = HOMES.every((h) => h.arena != null);
 
 function subscribeVisibility(onChange: () => void) {
   document.addEventListener("visibilitychange", onChange);
@@ -138,7 +141,6 @@ function Frames({ frames, on }: { frames: Frame[]; on: string | null }) {
  */
 export function HeroStage() {
   const art = titleArt();
-  const arena = arenaBackground();
   const cast = CAST;
   const reducedMotion = usePrefersReducedMotion();
   const tabVisible = useTabVisible();
@@ -152,7 +154,7 @@ export function HeroStage() {
   /** What is left of the current beat after a pause. */
   const remaining = useRef<number | null>(null);
 
-  const canLoop = Boolean(cast && arena);
+  const canLoop = Boolean(cast && HOMES_DRAWN);
 
   // Wait for every drawing (and the arena) to decode before the first beat.
   useEffect(() => {
@@ -252,26 +254,24 @@ export function HeroStage() {
         aria-hidden
       >
         <div className="hero-ring__world">
-          {arena ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- pixel art needs nearest-neighbour scaling; next/image resamples */}
-              <img
-                src={arena.file}
-                alt=""
-                width={arena.width}
-                height={arena.height}
-                draggable={false}
-                decoding="sync"
-                className="hero-ring__arena"
-                style={
-                  {
-                    "--arena-w": arena.width,
-                    "--arena-h": arena.height,
-                  } as CSSProperties
-                }
-              />
-            </>
-          ) : null}
+          {HOMES_DRAWN
+            ? HOMES.map(({ id, arena }) =>
+                [arena!.back, arena!.ring].map((file) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- pixel art needs nearest-neighbour scaling; next/image resamples
+                  <img
+                    key={file}
+                    src={file}
+                    alt=""
+                    width={arena!.width}
+                    height={arena!.height}
+                    draggable={false}
+                    decoding="sync"
+                    className="hero-ring__arena"
+                    data-on={id === scene.opponentId ? "true" : undefined}
+                  />
+                )),
+              )
+            : null}
 
           {cast ? (
             <>

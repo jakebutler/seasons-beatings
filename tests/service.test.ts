@@ -52,6 +52,53 @@ describe("service mutations", () => {
     expect(second.trip).toBe(false);
   });
 
+  it("numbers four faults on one step as attempts one to four", async () => {
+    const t = convexTest(schema, modules);
+    const { campaignId } = await t.mutation(api.campaigns.create, {
+      secret: SECRET,
+      token: "token-attempts-aaaaaaaaaaaaaaaaaaaaaaaaaa",
+      mode: "play",
+      seed: "s",
+    });
+    const meta = {
+      fn: "coach-corner",
+      runId: "r",
+      step: "consult-playbook",
+      roundAttempt: 1,
+    };
+    await t.mutation(api.campaigns.beginRound, {
+      secret: SECRET,
+      campaignId,
+      round: 3,
+      attempt: 1,
+      roundState: {},
+      meta: { ...meta, attempt: 1 },
+    });
+    // Each attempt of the step looks for its own fault, as round 3 does.
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const { trip } = await t.mutation(api.prompts.tripFault, {
+        secret: SECRET,
+        campaignId,
+        faultKey: `corner-fail-${attempt}`,
+        expectedRound: 3,
+        expectedAttempt: 1,
+        meta: { ...meta, attempt },
+      });
+      expect(trip).toBe(true);
+    }
+    const faults = await t.run(async (ctx) =>
+      (await ctx.db.query("runtimeEvents").collect())
+        .filter((e) => e.kind === "fault.tripped")
+        .map((e) => [e.attempt, e.data?.executionAttempt]),
+    );
+    expect(faults).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [4, 4],
+    ]);
+  });
+
   it("stale round/attempt is a no-op", async () => {
     const t = convexTest(schema, modules);
     const { campaignId } = await t.mutation(api.campaigns.create, {

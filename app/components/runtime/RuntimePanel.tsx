@@ -5,6 +5,7 @@ import { primitiveLabel } from "@/src/ui/evidenceCopy";
 import { feedTag } from "@/src/ui/feedTags";
 import { shortRunId } from "@/src/ui/runId";
 import type { CampaignView, RuntimeFeedEvent } from "@/src/ui/types";
+import { ConfigCode } from "@/app/components/ConfigCode";
 import { DoorStrip } from "./DoorStrip";
 
 const FEED_CAP = 40;
@@ -119,9 +120,11 @@ export function RuntimePanel({
           <h3 className="rt-title">Function config</h3>
           <div className="rt-card">
             <p className="rt-card__fn">{card?.title ?? `round-${view.round}`}</p>
-            <pre>
-              {card ? JSON.stringify(card.config, null, 2) : "Waiting for round…"}
-            </pre>
+            {card ? (
+              <ConfigCode config={card.config} round={view.round} />
+            ) : (
+              <pre>Waiting for round…</pre>
+            )}
           </div>
           <p className="rt-note">Config imported from src/inngest/config.ts</p>
         </section>

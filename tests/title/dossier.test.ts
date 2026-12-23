@@ -44,7 +44,7 @@ describe("buildDossiers", () => {
       const card = ROUND_FUNCTION_CARDS[d.round]!;
       expect(d.fn).not.toBeNull();
       expect(d.fn!.title).toBe(card.title);
-      expect(JSON.parse(d.fn!.json)).toEqual(
+      expect(d.fn!.config).toEqual(
         JSON.parse(JSON.stringify(card.config)),
       );
     }

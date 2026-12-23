@@ -67,6 +67,18 @@ export function hugCommitted(view: CampaignView): boolean {
   );
 }
 
+/**
+ * The receipt waits for round 12's own row, which lands a moment after the
+ * hug. Without this it would open a row short and then correct itself.
+ */
+export function receiptIsReady(view: CampaignView): boolean {
+  return (
+    hugCommitted(view) &&
+    (view.evidence.some((e) => e.primitive === 12) ||
+      view.feed.some((e) => e.kind === "campaign.completed"))
+  );
+}
+
 /** The current round's evidence is stored as observed (rounds 1 to 11). */
 export function roundIsCleared(view: CampaignView): boolean {
   if (view.status !== "active" || view.round > 11) return false;

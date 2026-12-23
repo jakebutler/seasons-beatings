@@ -31,23 +31,35 @@
   inset: 0;
 }
 
-/* The arena and the key art are both 384 logical pixels wide, centred and
+/* An arena is 480 logical pixels wide and the key art 384, both centred and
    cropped by the frame, and snapped to the sprite grid. */
 .hero-ring__arena,
 .hero-ring__poster {
+  --w: 384;
   position: absolute;
   bottom: 0;
-  left: calc(50% - 192px * var(--px));
-  left: round(down, calc(50% - 192px * var(--px)), calc(var(--px) * 1px));
-  width: calc(384px * var(--px));
+  left: calc(50% - var(--w) * var(--px) * 0.5px);
+  left: round(
+    down,
+    calc(50% - var(--w) * var(--px) * 0.5px),
+    calc(var(--px) * 1px)
+  );
+  width: calc(var(--w) * var(--px) * 1px);
 }
 
+/* Each opponent fights at home; only the home of the one in the ring shows. */
 .hero-ring__arena {
+  --w: 480;
+  visibility: hidden;
   height: calc(128px * var(--px));
   max-width: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   user-select: none;
+}
+
+.hero-ring__arena[data-on] {
+  visibility: visible;
 }
 
 /* The key art covers the ring until the loop is ready, and whenever it must
@@ -413,11 +425,11 @@
 @keyframes hero-took-hit {
   0% {
     transform: translate(calc(var(--px) * 4px), calc(var(--px) * -2px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
   16% {
     transform: translate(calc(var(--px) * 5px), calc(var(--px) * -2px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
   30% {
     transform: translate(calc(var(--px) * -3px), 0);
@@ -439,11 +451,11 @@
 @keyframes hero-ko {
   0% {
     transform: translate(calc(var(--px) * 4px), calc(var(--px) * -8px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
   14% {
     transform: translate(calc(var(--px) * 6px), calc(var(--px) * -10px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
   28% {
     transform: translate(calc(var(--px) * 5px), calc(var(--px) * -5px));
@@ -936,7 +948,7 @@ html:has(dialog.dossier[open]) {
   background-image: var(--arena, none);
   background-repeat: no-repeat;
   background-position: 50% calc(100% + 17px * var(--dossier-px));
-  background-size: calc(384px * var(--dossier-px)) calc(128px * var(--dossier-px));
+  background-size: calc(480px * var(--dossier-px)) calc(128px * var(--dossier-px));
   image-rendering: pixelated;
   box-shadow:
     0 -3px 0 0 var(--ink),
@@ -1021,6 +1033,24 @@ html:has(dialog.dossier[open]) {
     0 2px 0 0 #26405a,
     -2px 0 0 0 #26405a,
     2px 0 0 0 #26405a;
+}
+
+.dossier__door {
+  margin-top: 0.6rem;
+  color: var(--ivory);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.dossier__door b,
+.corner__door b {
+  margin-right: 0.3rem;
+  color: var(--retry);
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .dossier__bio {
@@ -1146,15 +1176,6 @@ html:has(dialog.dossier[open]) {
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.dossier__fn pre {
-  margin: 0;
-  color: var(--snow);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 

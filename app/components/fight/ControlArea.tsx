@@ -93,10 +93,12 @@ export function ControlArea({
     const enabled = now >= control.enabledAt && !pending;
     return (
       <div className="control-prompt">
-        {control.hint ? <p className="mb-3 text-cyan">{control.hint}</p> : null}
-        {!enabled && now < control.enabledAt ? (
-          <p className="mb-2 text-sm text-faint">Buttons enable shortly…</p>
-        ) : null}
+        <p className="control-prompt__say">
+          {control.hint ?? "Your move."}
+          {!enabled && now < control.enabledAt ? (
+            <small>Buttons enable shortly…</small>
+          ) : null}
+        </p>
         <div className="control-options">
           {control.options.map((opt, i) => (
             <button
@@ -124,13 +126,13 @@ export function ControlArea({
     const secs = Math.max(0, Math.ceil((control.landsAt - now) / 1000));
     const canCancel = !pending && now < control.landsAt;
     return (
-      <div>
-        <p className="mb-3 text-snow">
+      <div className="control-prompt">
+        <p className="control-prompt__say">
           Haymaker lands in <strong className="countdown">{secs}s</strong>
         </p>
         <button
           type="button"
-          className="btn btn-gold"
+          className="btn btn-gold control-big"
           aria-keyshortcuts="Space Enter"
           disabled={!canCancel}
           onClick={onCancel}
@@ -156,15 +158,20 @@ export function ControlArea({
       combo: "PUNCH",
     } as const;
     return (
-      <div>
-        <p className="font-data mb-3 text-[0.85rem] text-snow">
-          {control.accepted} of {control.cap} accepted
-          {closes != null ? ` · closes in ${closes}s` : ""}
-          {anticipation ? " · anticipating…" : ""}
+      <div className="control-prompt">
+        <p className="control-prompt__say">
+          <strong className="countdown">
+            {control.accepted}/{control.cap}
+          </strong>{" "}
+          accepted
+          <small>
+            {closes != null ? `closes in ${closes}s` : ""}
+            {anticipation ? " · sending…" : ""}
+          </small>
         </p>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary control-big"
           aria-keyshortcuts="Space Enter"
           disabled={!canMash}
           onClick={() => onMash(control.kind)}
@@ -180,9 +187,12 @@ export function ControlArea({
 
   if (control.type === "react") {
     return (
-      <div>
-        <p className="mb-3">Did you love the hug?</p>
-        <div className="flex flex-wrap gap-2">
+      <div className="control-prompt">
+        <p className="control-prompt__say">
+          Did you love the hug?
+          <small>Your answer is scored against the pep talk you got.</small>
+        </p>
+        <div className="control-options">
           <button
             type="button"
             className="btn btn-primary"

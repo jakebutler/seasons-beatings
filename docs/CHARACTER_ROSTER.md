@@ -31,10 +31,10 @@ The dossier and the corner show two fields, **Their edge** and **Your answer**, 
 |---|---|---|---|---|---|
 | 1 | Frank N. Checkpoint | A job that dies halfway and starts again from the top | Falls apart mid-fight and makes you start over. Without a save, the punch you already landed would be thrown again | Durable steps, `step.run()`: the wind-up is saved the moment it lands. Only the follow-through is retried, so the hit counts once | |
 | 2 | Cole Hardstop | An error no retry can fix | Every punch is already on his Permanent Record. Throw it four times and it is refused four times; trying again only wears you out | `NonRetriableError` and `onFailure`: call a lost cause after one attempt, let the cleanup run once, and keep the tournament going | You do not win this one. You lose it quickly |
-| 3 | Don Delegato | Somebody else's flaky service | Nothing reaches him except through his office, and his office loses the message twice before it answers | `step.invoke()`: hand the question to your corner as its own function with its own retries. You ask once and get one clean answer | |
+| 3 | Don Delegato | Somebody else's flaky service | Nothing reaches him except through his office, and his office loses the message four times before it answers. Mike has four attempts in all, so asking directly would end the fight | `step.invoke()`: hand the question to your corner as its own function with its own, larger retry budget. You ask once and get one clean answer | You wait while it retries |
 | 4 | Flurry the Listener | Waiting on a person | Telegraphs, then waits you out. Whoever keeps checking burns out first | `step.waitForEvent()`: the workflow stops and uses no compute while it waits. Only an answer to this exact prompt wakes it | |
-| 5 | Snooze Bruise | Scheduled work that is no longer wanted | A haymaker that is already scheduled: it lands in six seconds whether you still want it or not | `step.sleep()` and `cancelOn`: one event calls off a run that is asleep, before it wakes | |
-| 6 | Mutex Twins | Overlapping writes to one resource | Two heads on one body. Hit a head that is still taking a punch and the two punches would collide | A concurrency key, `concurrency: { key, limit }`: one punch at a time for each head, both heads at once | |
+| 5 | Snooze Bruise | Scheduled work that is no longer wanted | A haymaker that is already scheduled: it lands in six seconds whether you still want it or not | `step.sleepUntil()` and `cancelOn`: the haymaker is scheduled for a date, and one event calls off the run while it is asleep | |
+| 6 | Mutex Twins | One busy customer making everyone else wait | Two heads on one body, and the left one hogs the fight: five punches are queued for it before the right head gets one. In a single line the right head's punch would wait behind all five | A concurrency key, `concurrency: { key, limit }`: each head is its own line. One punch at a time for each head, both heads at once | |
 | 7 | Turbo Dasher | A rate-limited API | Takes one hit a second and no more. A faster flurry would bounce off him | Throttle, `throttle: { limit, period }`: every tap is accepted and lined up, then thrown at the pace he can take | You cannot make it faster |
 | 8 | Mash Kraken | A storm of events about one thing | Every poke makes her start over. Keep poking and nothing ever finishes | Debounce, `debounce: { key, period }`: go quiet for two seconds and one release fires, carrying your last count | Nothing happens until you stop |
 | 9 | Copycat Carl | One big job where a single failure redoes everything | Never alone: four of him at once. Fought as one job, a single miss would mean starting all four again | Fan-out, `step.sendEvent()`: one punch for each clone, each its own run with its own retries | |
@@ -48,14 +48,14 @@ The dossier and the corner show two fields, **Their edge** and **Your answer**, 
 |---|---|---|---|---|
 | 1 | Only the bell | Ring the bell · throw the punch | `wind-up` ran once across two attempts of `follow-through`; one hit | K.O. |
 | 2 | One of two punches (both are on the Permanent Record) | Ring the bell | One attempt although three retries were configured; `onFailure` ran; the parent carried on | Contained: "move thrown out, fight goes on". Cole stays standing |
-| 3 | Only the bell | Ring the bell · send the question | Three attempts in the corner's run; the parent's invoke ran once | Cleared: "tip secured" |
+| 3 | Only the bell | Ring the bell · send the question | Five attempts in the corner's run, one more than the parent has; the parent's invoke ran once | Cleared: "tip secured" |
 | 4 | Block or dodge, as the tip said | Ring the bell | What woke the wait, and how long it waited | Cleared: "read him" |
 | 5 | The alarm | Ring the bell | A cancelled run ID, and no damage from it | Cleared: "called off" |
-| 6 | Only the bell | Ring the bell · throw six | No overlap inside a lane; overlap across lanes | K.O. |
+| 6 | Only the bell | Ring the bell · throw six | No overlap inside a lane; the last punch sent started while the busy lane still had punches queued | K.O. |
 | 7 | JAB, as fast as they like | Ring the bell | Every accepted jab started, at the throttled pace | K.O. |
 | 8 | CHARGE, then nothing | Ring the bell | Several events, one run, carrying the last count | K.O. |
 | 9 | Only the bell | Ring the bell · split the punch | Four run IDs, one with a second attempt, four results | K.O. |
-| 10 | Standard or express | Ring the bell | The order the runs really started in | K.O. (Mike's entrance finishing is his punch arriving) |
+| 10 | Standard or express. Standard waits behind the whole court and costs the attempt | Ring the bell | The order the runs really started in, with Mike ahead of runs queued before his | K.O. (Mike's entrance finishing is his punch arriving) |
 | 11 | PUNCH, five times | Ring the bell | Five events, one run, one write | K.O. |
 | 12 | Approve the mystery move, then rate the ending | Ring the bell | The experiment's variant and each score sent | Not named before the round |
 
@@ -63,7 +63,7 @@ The dossier and the corner show two fields, **Their edge** and **Your answer**, 
 
 - An edge that describes what would happen without the technique says "would". Nothing is drawn or claimed that the run does not do: the throttle never drops a tap, and Inngest itself delivers a short batch at the timeout (it is the game that sends a short order back).
 - Round 2: the player picks a punch, not a foul. Both choices are already banned. Coach never tells Mike to break a rule.
-- Round 3: the two failures belong to Don's office losing the message. The function that retries is still Mike's corner (`coach-corner`); that is the point of invoking it.
+- Round 3: the four failures belong to Don's office losing the message. The function that retries is still Mike's corner (`coach-corner`); that is the point of invoking it.
 - No line before round 12 gives the ending away.
 - The one-line pitch is "each of them a production incident wearing gloves", replacing "a workflow primitive wearing gloves".
 

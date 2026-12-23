@@ -42,7 +42,7 @@ describe("transactional meter stamps", () => {
     const kind = ({ 6: "twin", 7: "jab", 8: "charge-release", 9: "clone", 10: "entrance", 11: "combo-batch" } as Record<number, string>)[round]!;
     const jobId = `${campaignId}:r${round}:a1:job`;
     const base = { secret: SECRET, campaignId, jobId, expectedRound: round, expectedAttempt: 1, meta };
-    await t.mutation(api.jobs.create, { ...base, roundKey: `${campaignId}:r${round}:a1`, kind, result: { role: "mike" } });
+    await t.mutation(api.jobs.create, { ...base, roundKey: `${campaignId}:r${round}:a1`, kind, result: { role: "mike", express: true } });
     await t.mutation(api.jobs.start, base);
     await t.mutation(api.jobs.start, base);
     await t.mutation(api.jobs.finish, { ...base, status: "done" });

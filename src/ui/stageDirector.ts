@@ -30,6 +30,7 @@ export type FeedCue =
       step?: string;
     }
   | { type: "cleared"; seq: number; round: number }
+  | { type: "intro"; seq: number; round: number }
   | { type: "hug"; seq: number; round: number };
 
 /** Job kinds whose successful finish is a punch landing on the opponent. */
@@ -63,6 +64,12 @@ export function classifyFeedEvent(
   switch (e.kind) {
     case "hug.committed":
       return { type: "hug", ...base };
+    case "round.begun":
+      // The first bell of a round announces its opponent; a replayed attempt
+      // goes straight back to the fight.
+      return (num(e.data?.attempt) ?? e.roundAttempt ?? 1) === 1
+        ? { type: "intro", ...base }
+        : null;
     case "evidence.written":
       // Evidence is also written with status "missing" when a round times
       // out or its primitive was not seen. Only "observed" clears a round.
@@ -149,6 +156,8 @@ export type StageCues = {
     failed: boolean;
     step?: string;
   } | null;
+  /** A round has just begun: who it is against, and which door this is. */
+  intro: { seq: number; round: number } | null;
   /** Newly observed evidence may hold the outgoing round briefly. */
   cleared: { seq: number; round: number } | null;
   /** The hug arrived after this page loaded, so its cinematic may play. */
@@ -159,6 +168,7 @@ export const NO_CUES: StageCues = Object.freeze({
   impact: null,
   mikeHit: null,
   retry: null,
+  intro: null,
   cleared: null,
   hugFresh: false,
 });
@@ -168,11 +178,12 @@ export const HOLD_MS = {
   impact: 480,
   mikeHit: 520,
   retry: 1900,
+  intro: 2600,
   cleared: 1500,
 } as const;
 
 type TimedKey = keyof typeof HOLD_MS;
-const TIMED: TimedKey[] = ["impact", "mikeHit", "retry", "cleared"];
+const TIMED: TimedKey[] = ["impact", "mikeHit", "retry", "intro", "cleared"];
 
 export type DirectorClock = {
   now: () => number;
@@ -202,6 +213,7 @@ export class StageDirector {
     impact: 0,
     mikeHit: 0,
     retry: 0,
+    intro: 0,
     cleared: 0,
   };
   private listeners = new Set<() => void>();
@@ -245,6 +257,7 @@ export class StageDirector {
     // A retry belongs to the round it happened in; it never follows the
     // campaign into the next one.
     if (next.retry && next.retry.round !== input.round) next.retry = null;
+    if (next.intro && next.intro.round !== input.round) next.intro = null;
 
     for (const cue of fresh) {
       switch (cue.type) {
@@ -253,7 +266,13 @@ export class StageDirector {
           next.impact = null;
           next.mikeHit = null;
           next.retry = null;
+          next.intro = null;
           next.cleared = null;
+          break;
+        case "intro":
+          if (cue.round !== input.round) break;
+          next.intro = { seq: cue.seq, round: cue.round };
+          this.expiry.intro = now + HOLD_MS.intro;
           break;
         case "impact":
           if (cue.round !== input.round) break;
@@ -290,6 +309,7 @@ export class StageDirector {
           };
           next.impact = null;
           next.retry = null;
+          next.intro = null;
           this.expiry.cleared = now + HOLD_MS.cleared;
           break;
       }
@@ -304,6 +324,7 @@ export class StageDirector {
       next.impact?.seq === this.cues.impact?.seq &&
       next.mikeHit?.seq === this.cues.mikeHit?.seq &&
       next.retry?.seq === this.cues.retry?.seq &&
+      next.intro?.seq === this.cues.intro?.seq &&
       next.cleared?.seq === this.cues.cleared?.seq &&
       next.hugFresh === this.cues.hugFresh;
     if (same) return;

@@ -54,13 +54,15 @@ export type Dossier = {
   primitive: string;
   /** "step.run()". */
   api: string;
+  /** The day's complaint, as the 12 Days of Workflows prints it. */
+  door: string;
   taunt: string;
   definition: string;
   useFor: string[];
   inTheRing: string;
   tape: { stance: string; signature: string; edge: string; answer: string; catch?: string; bio: string };
   /** The config this round's function really runs with. */
-  fn: { title: string; json: string } | null;
+  fn: { title: string; config: Record<string, unknown> } | null;
   loop: DossierLoop;
 };
 
@@ -90,13 +92,14 @@ export function buildDossiers(sprites: DossierSprites = manifestLoop): Dossier[]
         name: row.opponentName,
         primitive: primitiveLabel(row.n),
         api: lesson.api,
+        door: lesson.door,
         taunt: lines.taunt,
         definition: lesson.definition,
         useFor: [...lesson.useFor],
         inTheRing: lesson.inTheRing,
         tape: { ...lesson.tape },
         fn: card
-          ? { title: card.title, json: JSON.stringify(card.config, null, 2) }
+          ? { title: card.title, config: card.config }
           : null,
         loop: sprites(row.opponentId),
       };

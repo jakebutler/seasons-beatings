@@ -64,6 +64,13 @@
   display: block;
 }
 
+@media (min-width: 360px) {
+  .wordmark {
+    font-size: 40px;
+    line-height: 1.2;
+  }
+}
+
 @media (min-width: 900px) {
   .wordmark {
     font-size: 48px;
@@ -74,8 +81,15 @@
   }
 }
 
+@media (min-width: 900px) and (min-height: 840px) {
+  .wordmark {
+    font-size: 64px;
+    line-height: 1.25;
+  }
+}
+
 .hero-frame {
-  width: min(100%, calc(256px * var(--px)));
+  width: min(100%, calc(368px * var(--px)));
   background: var(--deep);
   box-shadow:
     0 -3px 0 0 var(--panel-border),
@@ -117,7 +131,7 @@
 .title-actions .title-actions__primary {
   min-height: 3.75rem;
   font-family: var(--font-press-start), ui-monospace, monospace;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 400;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -206,7 +220,7 @@
 }
 
 .fight-card__head h2 {
-  font-size: 0.8rem;
+  font-size: 1.1rem;
 }
 
 .fight-card__head p {
@@ -273,13 +287,53 @@
   align-items: flex-end;
   justify-content: center;
   overflow: hidden;
-  background: linear-gradient(180deg, #111930 0 84%, #2a4068 84% 86%, #203152 86% 100%);
+  background-color: #111930;
+  background-repeat: no-repeat;
+  /* The opponents' floor line, arena row 106, under the sprite's feet. */
+  background-position: 50% calc(100% + 17px * var(--card-px));
+  background-size: calc(480px * var(--card-px)) calc(128px * var(--card-px));
+  image-rendering: pixelated;
+}
+
+/* The arena is dimmed until you look at it, so the fighter reads first. */
+.fight-card__art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 14, 31, 0.45);
+}
+
+.fight-card__art > * {
+  position: relative;
+}
+
+.fight-card__art > .fight-card__door {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  min-width: 1.9rem;
+  padding: 0.4rem 0.35rem 0.3rem 0.45rem;
+  background: var(--cranberry);
+  color: var(--ivory);
+  font-size: 0.75rem;
+  line-height: 1;
+  text-align: center;
+  box-shadow:
+    3px 0 0 0 var(--ink),
+    0 3px 0 0 var(--ink);
 }
 
 /* The house lights come up on the fighter you are looking at. */
-.fight-card__item:hover .fight-card__art,
-.fight-card__item:focus-visible .fight-card__art {
-  background: linear-gradient(180deg, #1b2a4f 0 84%, #6b9bc9 84% 86%, #2f4a78 86% 100%);
+.fight-card__item:hover .fight-card__art::before,
+.fight-card__item:focus-visible .fight-card__art::before {
+  background: rgba(11, 14, 31, 0.05);
+}
+
+.fight-card__item:hover .fight-card__door,
+.fight-card__item:focus-visible .fight-card__door {
+  background: var(--gold);
+  color: var(--ink);
 }
 
 .fight-card__blank {
@@ -288,15 +342,8 @@
   font-size: calc(1.1rem * var(--card-px));
 }
 
-.fight-card__round {
-  margin-top: 0.5rem;
-  color: var(--cyan);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-}
-
 .fight-card__name {
+  margin-top: 0.5rem;
   color: var(--ivory);
   font-size: 1rem;
   font-weight: 400;
@@ -492,12 +539,42 @@
 .receipt__title {
   margin: 0.45rem 0 0.5rem;
   color: var(--paper-ink);
-  font-size: 0.78rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
 .receipt__summary {
   font-size: 0.86rem;
+}
+
+.receipt__totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.receipt__totals > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding: 0.6rem 0.6rem 0.5rem;
+  background: var(--paper-shade);
+  box-shadow: inset 0 -3px 0 0 var(--paper-rule);
+}
+
+.receipt__totals dt {
+  color: var(--paper-dim);
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+
+.receipt__totals dd {
+  margin: 0;
+  color: var(--paper-bad);
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .receipt__rows {
@@ -506,8 +583,49 @@
 }
 
 .receipt__row {
-  padding: 0.6rem 0 0.55rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0 0.65rem;
   border-bottom: 2px dashed var(--paper-rule);
+}
+
+.receipt__row .face {
+  background-color: #1c3049;
+  box-shadow:
+    0 0 0 3px var(--paper-ink),
+    3px 3px 0 3px var(--paper-rule);
+}
+
+.receipt__entry {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.receipt__versus {
+  margin: 0.25rem 0 0;
+}
+
+.receipt__versus > div {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.receipt__versus dt {
+  color: var(--paper-dim);
+  font-size: 0.72rem;
+}
+
+.receipt__versus dd {
+  margin: 0;
+  color: var(--paper-dim);
+}
+
+.receipt__versus > div[data-side="here"] :is(dt, dd) {
+  color: var(--paper-ok);
+  font-weight: 600;
 }
 
 .receipt__line {
@@ -547,7 +665,12 @@
 }
 
 .receipt__details summary {
+  width: fit-content;
   cursor: pointer;
+  color: var(--paper-dim);
+  font-size: 0.74rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .receipt__facts {
@@ -669,7 +792,23 @@
   }
 
   .receipt__title {
-    font-size: 0.85rem;
+    font-size: 1.35rem;
+    line-height: 1.35;
+  }
+
+  .receipt__totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Two columns of six once the paper is wide enough, read down then across. */
+@media (min-width: 1280px) {
+  .receipt__rows {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    column-gap: 1.75rem;
   }
 }
 

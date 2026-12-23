@@ -8,13 +8,13 @@ import { api } from "@/convex/_generated/api";
 import { Arena } from "@/app/components/fight/Arena";
 import { Corner } from "@/app/components/fight/Corner";
 import { WatchLine } from "@/app/components/fight/WatchLine";
-import { RoundPresentation } from "@/app/components/fight/RoundPresentation";
 import { Receipt } from "@/app/components/receipt/Receipt";
 import { RuntimePanel } from "@/app/components/runtime/RuntimePanel";
 import { StatusBanner } from "@/app/components/StatusBanner";
 import { bellWaits, cornerFor } from "@/src/ui/corner";
 import { REPLAY_MAX_GAP_MS, replayTimeline } from "@/src/ui/replayTimeline";
 import { metersFromFeed, sliceView } from "@/src/ui/sliceView";
+import { receiptIsReady } from "@/src/ui/stageScene";
 import type { CampaignView } from "@/src/ui/types";
 import { usePacedView } from "@/src/ui/usePacedView";
 import { ActionBar } from "@/app/components/fight/ActionBar";
@@ -191,6 +191,7 @@ function ReplayPlayer({
           <Arena
             view={sliced}
             anticipation={false}
+            live={false}
             meters={
               sliced.feed.length === view.feed.length ||
               metersFromFeed(sliced.feed) != null
@@ -206,10 +207,7 @@ function ReplayPlayer({
             </ActionBar>
             {corner && <Corner key={corner.forRound} view={sliced} corner={corner} />}
           </Arena>
-          {corner ? null : (
-            <RoundPresentation view={sliced} hugMoment={hugDone} />
-          )}
-          {hugDone ? (
+          {hugDone && receiptIsReady(sliced) ? (
             <Receipt
               view={view}
               token={token}
