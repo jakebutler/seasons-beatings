@@ -74,4 +74,4 @@ Revise the numbers in the pitch to match what ships.
 
 Season's Beatings: Inngest's Most Difficult Holiday Punch. The North Pole has adopted enterprise software architecture. Help Mike Retry deliver one ridiculously overengineered holiday punch through twelve workflow challenges. No punch left behind. Independent hackathon entry, not an official Inngest product.
 
-Keep the hug out of public posts before the stream.
+The demo video shows the hug and is public before the stream (owner, 2026-12-23). See [VIDEO_SCRIPT](VIDEO_SCRIPT.md).

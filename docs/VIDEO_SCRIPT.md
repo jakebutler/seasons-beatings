@@ -26,20 +26,15 @@ Seconds are estimates: 2.75 words a second plus a pause for each line. Clip leng
 
 Say S.A.N.T.A. as "Santa".
 
-## Ending without the hug
+## One version, hug included
 
-[DEMO_SCRIPT](DEMO_SCRIPT.md) keeps the hug out of public posts until the winners stream on December 29. For a public cut before then, the video follows the full version up to "the ultimate move is..." and then goes straight to the end card with:
-
-> "...something you'll have to throw yourself. Season's Beatings."
-
-It leaves out the hug, the question and the receipt, whose round 12 row gives the ending away. Recording this line in the same session gives both versions from one read. Undecided: which version goes where.
+The owner chose on 2026-12-23 to publish the full video everywhere, hug included, without waiting for the winners stream on December 29.
 
 ## Recording the voice
 
 - One file, any format, a quiet room, the phone or microphone a hand's width away.
 - Pause for two seconds between lines. After a mistake, stop, then say the whole line again; the last take is used.
 - Leave the pause after "the ultimate move is..." to the edit.
-- Read the alternate ending once at the end.
 
 ## What the video may claim
 
