@@ -1,6 +1,6 @@
 # Demo video script
 
-Draft 3, 2026-12-23. About 1:54 and 290 words, for a cut under 2:00. The lines live in `scripts/video/script.json`, which the tools read; change them there and here together.
+Final, 2026-12-23. The owner approved the 1:52 video cut from this script. Estimated at 1:54 and 290 words, for a cut under 2:00. The lines live in `scripts/video/script.json`, which the tools read; change them there and here together.
 
 Seconds are estimates: 2.75 words a second plus a pause for each line. Clip lengths will follow the real read.
 
