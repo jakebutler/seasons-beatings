@@ -391,7 +391,7 @@ for (const reason of ["capacity", "rate"] as const) {
 }
 
 const sceneChecks = [
-  { state: "twins-midfight", health: 52, opponent: "idle" },
+  { state: "twins-midfight", health: 68, opponent: "idle" },
   { state: "ko", health: 0, opponent: "defeated", banner: "K.O." },
   { state: "contained", health: 100, opponent: "idle", banner: "Contained", detail: "Move thrown out. The fight goes on." },
   { state: "cleared", health: 100, opponent: "idle", banner: "Cleared", detail: "Tip secured" },

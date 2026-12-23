@@ -420,14 +420,27 @@
   margin: 6px;
 }
 
-/* A laptop screen: a little less rafter, so the board and controls fit. */
-@media (min-width: 1024px) and (min-height: 672px) and (max-height: 759px) {
+/*
+ * The ring, the board and the action fit one screen without docking, at the
+ * sizes e2e/layout.spec.ts holds. A laptop gives up a little rafter and slack.
+ */
+@media (min-width: 640px) and (min-height: 672px) and (max-height: 819px) {
   .fight-page .stage {
     height: calc(122px * var(--px));
     --mike-floor: 116;
     --opp-floor: 100;
   }
+}
 
+@media (min-width: 640px) and (min-height: 672px) and (max-height: 719px) {
+  .fight-page .stage {
+    height: calc(108px * var(--px));
+    --mike-floor: 105;
+    --opp-floor: 94;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 819px) {
   .fight-page {
     padding-top: 0.5rem;
   }
@@ -440,6 +453,20 @@
   .fight-page .action-bar.panel {
     min-height: 5.4rem;
     padding-block: 0.45rem;
+  }
+
+  .fight-page .control-prompt__say {
+    font-size: 1.05rem;
+    line-height: 1.15;
+  }
+}
+
+/* The shortest laptop screens (1024 by 600). */
+@media (min-width: 1024px) and (max-height: 671px) {
+  .fight-page .stage {
+    height: calc(116px * var(--px));
+    --mike-floor: 112;
+    --opp-floor: 98;
   }
 }
 
@@ -1045,9 +1072,13 @@
 }
 
 /* An opponent still on their feet keeps their face: the word goes over Mike. */
+.stage__finish:not([data-kind="ko"]) {
+  inset-inline: 0 auto;
+  width: 54%;
+}
+
 @media (min-width: 640px) {
   .stage__finish:not([data-kind="ko"]) {
-    inset-inline: 0 auto;
     top: calc(var(--px) * 14px);
     width: calc(50% - var(--px) * 12px);
     font-size: calc(var(--px) * 10px);
@@ -1284,6 +1315,24 @@
     0 calc(var(--px) * -1px) 0 var(--ink);
 }
 
+/* Beside the pair, never across a hat. */
+@media (max-width: 639px) {
+  .hug__caption {
+    inset-inline: 2% auto;
+    top: calc(var(--px) * 24px);
+    display: grid;
+    width: 29%;
+    justify-items: center;
+    gap: calc(var(--px) * 3px);
+  }
+
+  .hug .hug__caption span,
+  .hug__caption span {
+    font-size: 0.85rem;
+    line-height: 1.1;
+  }
+}
+
 /* With room beside the pair the word gets the size it has earned. */
 @media (min-width: 640px) {
   .hug__caption {
@@ -1307,6 +1356,12 @@
 
   p.hug__caption span {
     font-size: 1.1rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .hug__caption b {
+    font-size: calc(var(--px) * 13px);
   }
 }
 
@@ -1693,8 +1748,38 @@
 /* A mash round on a phone: the count beside the button, so the row it frees
    shows the taps landing on the board. */
 @media (max-width: 639px) {
+  .fight-page .stage {
+    height: calc(112px * var(--px));
+    --mike-floor: 108;
+    --opp-floor: 95;
+  }
+
+  .fight-page {
+    padding-block: 0.4rem;
+  }
+
+  .fight-main,
+  .arena {
+    gap: 0.5rem;
+  }
+
   .action-bar.panel {
-    min-height: 6rem;
+    min-height: 5.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .control-prompt .keycap {
+    display: none;
+  }
+
+  .control-prompt__say {
+    font-size: 1.05rem;
+    line-height: 1.15;
+  }
+
+  .control-options .btn {
+    padding-inline: 0.7rem;
+    font-size: 1rem;
   }
 
   .control-prompt:has(.control-big) {
@@ -1703,8 +1788,8 @@
     gap: 0.9rem;
   }
 
-  /* The countdown and the wait stay in the corner reading below. */
-  .action-bar[data-docked="true"] .corner__wait {
+  /* Room for the bell itself; a screen reader still gets the wait. */
+  .bell-control .corner__wait {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1712,9 +1797,62 @@
     clip-path: inset(50%);
   }
 
+  .bell-control {
+    position: relative;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .bell-control:has(.corner__auto) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bell-control__dot {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .bell-control .bell-control__action {
+    display: block;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .bell-control .corner__auto {
+    width: 100%;
+  }
+
+  .bell-control .corner__auto-bar {
+    position: absolute;
+    inset: auto -0.75rem -0.5rem;
+    height: 5px;
+  }
+
+  .bell-control .corner__auto-row {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+  }
+
   .corner__auto-row .btn {
-    padding-inline: 0.6rem;
+    padding-inline: 0.5rem;
     font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .corner__auto-row .corner__pace button {
+    padding-inline: 0.45rem;
+    font-size: 0.95rem;
+  }
+
+  /* The countdown sits on the eyebrow line, above the row of buttons. */
+  .bell-control .corner__auto-note {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 0.72rem;
+    line-height: 1.3;
   }
 }
 
@@ -2054,6 +2192,42 @@
   }
 }
 
+/* Between a phone and a wide laptop the autoplay row needs the width, so its
+   countdown sits under the name of the next round, where the wait would be. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .bell-control:has(.corner__auto) .corner__wait {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bell-control:has(.corner__auto) {
+    padding-bottom: 1.2rem;
+  }
+
+  .bell-control .corner__auto {
+    grid-row: 1;
+    margin-bottom: -1.2rem;
+  }
+
+  .bell-control .corner__auto-row {
+    flex-wrap: nowrap;
+  }
+
+  .corner__auto-row .btn {
+    padding-inline: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .bell-control .corner__auto-note {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+}
+
 /* A landscape phone has room beside the bell for its caption. Keep the
    fighters on their floor lines while cropping the rafters, so the action
    and the ring can both fit above the fold. */
@@ -2080,8 +2254,18 @@
 
   .control-prompt .control-options .btn,
   .btn.control-big,
+  .corner__auto-row .btn,
   .bell-control > button {
     min-height: 2.75rem;
+  }
+
+  .action-bar.panel {
+    padding-block: 0.35rem;
+  }
+
+  .control-prompt__say {
+    font-size: 1rem;
+    line-height: 1.1;
   }
 }
 

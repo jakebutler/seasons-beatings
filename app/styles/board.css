@@ -323,7 +323,8 @@
   }
 
   .board__api {
-    font-size: 0.7rem;
+    padding-inline: 0.3rem;
+    font-size: 0.66rem;
     line-height: 1.5;
   }
 
@@ -386,7 +387,7 @@
 }
 
 /* A laptop screen: the board gives up its slack so the controls stay in view. */
-@media (min-width: 1024px) and (max-height: 759px) {
+@media (min-width: 640px) and (max-height: 819px) {
   .board {
     row-gap: 0.15rem;
     padding-block: 0.4rem 0.45rem;
@@ -461,6 +462,10 @@
 @media (max-width: 639px) {
   .versus dt {
     font-size: 0.64rem;
+  }
+
+  .versus {
+    gap: 0.2rem;
   }
 
   .versus dd {

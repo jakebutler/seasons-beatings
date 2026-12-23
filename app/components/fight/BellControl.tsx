@@ -167,7 +167,8 @@ export function BellControl({
             {!rung && action && (
               <>
                 {" "}
-                · <span className="bell-control__action">{action}</span>
+                <span className="bell-control__dot">·</span>{" "}
+                <span className="bell-control__action">{action}</span>
               </>
             )}
           </span>
