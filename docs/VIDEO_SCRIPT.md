@@ -41,3 +41,7 @@ The owner chose on 2026-12-23 to publish the full video everywhere, hug included
 - The source is one real run on the local Dev Server, recorded by `scripts/video/record.ts`. Time is cut out and clips are sped up; nothing is reordered within a round, and no result is redrawn.
 - Overlays name the primitive or point at something already on screen. They do not add numbers the run did not store.
 - Round 12 draws one of two pep talks, so the video shows whichever the recorded run drew.
+
+## How the cut is made
+
+`record.ts` captures the run, `voice.py` cleans and tightens the voice, and `compose.py` cuts the footage to the spoken words and writes a HyperFrames composition (zooms, spotlights, round panel, captions, end card). Clips play between 0.9x and 1.25x, except the receipt scroll at 2x. The footage, voice and rendered video are not in git.
