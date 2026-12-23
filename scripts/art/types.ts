@@ -34,6 +34,23 @@ export type ArenaManifestEntry = {
   height: number;
 };
 
+/** One opponent's arena: the wall, and the ring that stands in front of it. */
+export type ArenaLayersEntry = {
+  back: string;
+  ring: string;
+  width: number;
+  height: number;
+};
+
+/** The crowd between the two layers: frames stacked in one sheet. */
+export type CrowdManifestEntry = {
+  file: string;
+  width: number;
+  /** Height of one frame. */
+  height: number;
+  frames: number;
+};
+
 export type TitleManifestEntry = {
   file: string;
   width: number;
@@ -52,6 +69,9 @@ export type FightersManifest = {
   arenaSize: { width: number; height: number };
   fighters: Record<string, FighterManifestEntry>;
   arena: ArenaManifestEntry | null;
+  /** Layered arenas by opponent id. */
+  arenas: Record<string, ArenaLayersEntry>;
+  crowd: CrowdManifestEntry | null;
   hug: HugFrameEntry[];
   /** Title key art for the landing page, when present. */
   title: TitleManifestEntry | null;

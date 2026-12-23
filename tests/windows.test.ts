@@ -116,9 +116,9 @@ describe("input windows", () => {
     // Round 7 decides whether to replay from the rules version in this result,
     // on the first call and on a retried step alike.
     const first = await t.mutation(api.windows.closeWindow, closeArgs);
-    expect(first).toMatchObject({ applied: true, rulesVersion: "m4-primetime" });
+    expect(first).toMatchObject({ applied: true, rulesVersion: "m5-lessons" });
     const again = await t.mutation(api.windows.closeWindow, closeArgs);
-    expect(again).toMatchObject({ applied: false, rulesVersion: "m4-primetime" });
+    expect(again).toMatchObject({ applied: false, rulesVersion: "m5-lessons" });
 
     const closed = await t.mutation(api.inputs.accept, {
       secret: SECRET,

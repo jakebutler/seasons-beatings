@@ -1,5 +1,6 @@
 import {
   noOverlapWithinLane,
+  quietLaneSkippedQueue,
   round6Observed,
   someCrossLaneOverlap,
   type JobInterval,
@@ -19,7 +20,33 @@ async function hold(ms: number): Promise<void> {
   await new Promise((r) => setTimeout(r, ms));
 }
 
-const LANES = ["left", "right"] as const;
+type Lane = "left" | "right";
+type TwinJob = { jobId: string; lane: Lane };
+
+/**
+ * Five punches queue for the noisy head; the quiet head's only punch is sent
+ * last. In one shared line it would wait behind all five.
+ */
+const BUSY_LANE: Lane = "left";
+const QUIET_LANE: Lane = "right";
+const BUSY_PUNCHES = 5;
+
+function twinJobs(key: string): TwinJob[] {
+  return [
+    ...Array.from({ length: BUSY_PUNCHES }, (_, i) => ({
+      jobId: `${key}:${BUSY_LANE}:${i + 1}`,
+      lane: BUSY_LANE,
+    })),
+    { jobId: `${key}:${QUIET_LANE}:1`, lane: QUIET_LANE },
+  ];
+}
+
+/** The even split sent by runs that created their jobs before the change. */
+function evenTwinJobs(key: string): TwinJob[] {
+  return ([BUSY_LANE, QUIET_LANE] as const).flatMap((lane) =>
+    [1, 2, 3].map((n) => ({ jobId: `${key}:${lane}:${n}`, lane })),
+  );
+}
 
 export const twinPunch = inngest.createFunction(
   {
@@ -98,14 +125,8 @@ export const round6Twins: RoundModule = {
     const prefix = `r6-a${attempt}`;
     const key = roundKey(ctx.campaignId, 6, attempt);
 
-    const jobs = LANES.flatMap((lane) =>
-      [1, 2, 3].map((n) => ({
-        jobId: `${key}:${lane}:${n}`,
-        lane,
-      })),
-    );
-
-    await ctx.step.run(`${prefix}-create`, async () => {
+    const created = await ctx.step.run(`${prefix}-create`, async () => {
+      const jobs = twinJobs(key);
       for (const job of jobs) {
         await store.createJob({
           campaignId: ctx.campaignId,
@@ -132,7 +153,11 @@ export const round6Twins: RoundModule = {
         meta: ctx.meta(`${prefix}-create`, attempt, 1),
         data: { jobCount: jobs.length },
       });
+      return { uneven: true as const };
     });
+    // Punches must match the job rows this run really created.
+    const uneven = created?.uneven === true;
+    const jobs = uneven ? twinJobs(key) : evenTwinJobs(key);
 
     await ctx.step.sendEvent(
       `${prefix}-fan-out`,
@@ -174,6 +199,15 @@ export const round6Twins: RoundModule = {
       jobCount: summary.jobs.length,
       noOverlapWithinLane: noOverlapWithinLane(intervals),
       someCrossLaneOverlap: someCrossLaneOverlap(intervals),
+      ...(uneven
+        ? {
+            quietLaneSkippedQueue: quietLaneSkippedQueue(
+              intervals,
+              BUSY_LANE,
+              QUIET_LANE,
+            ),
+          }
+        : {}),
     };
 
     await ctx.step.run(`${prefix}-evidence`, () =>

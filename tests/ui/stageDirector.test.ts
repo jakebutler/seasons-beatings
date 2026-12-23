@@ -219,6 +219,18 @@ describe("classifyFeedEvent", () => {
   });
 });
 
+describe("the round card", () => {
+  it("opens with a round's first bell and not with a replayed attempt", () => {
+    const kinds = new Map<string, string>();
+    expect(
+      classifyFeedEvent(ev(4, 3, "round.begun", { data: { attempt: 1 } }), kinds),
+    ).toEqual({ type: "intro", seq: 4, round: 3 });
+    expect(
+      classifyFeedEvent(ev(9, 4, "round.begun", { data: { attempt: 2 } }), kinds),
+    ).toBeNull();
+  });
+});
+
 describe("cuesAfter / latestImpact", () => {
   const feed = [
     ev(3, 1, "step.completed", { data: { hits: 1 } }),
@@ -229,6 +241,7 @@ describe("cuesAfter / latestImpact", () => {
 
   it("returns cues newer than the cursor, oldest first", () => {
     expect(cuesAfter(feed, undefined, 0).map((c) => [c.type, c.seq])).toEqual([
+      ["intro", 1],
       ["retry", 2],
       ["impact", 3],
       ["impact", 4],

@@ -41,6 +41,9 @@ function NextUp({ round }: { round: number }) {
           <p className="corner__kicker">Next · round {round} of 12</p>
           <h4 className="corner__title">{def.opponentName}</h4>
           <p className="corner__teaches">{primitiveLabel(round)}</p>
+          <p className="corner__door">
+            <b>Door {round}</b> “{lesson.door}”
+          </p>
         </div>
         {art ? (
           <div className="corner__sprite" aria-hidden>

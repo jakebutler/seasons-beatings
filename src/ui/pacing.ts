@@ -24,8 +24,12 @@ export function dwellMs(
         return 1400;
       case "retry":
         // A failed attempt is the thing to read; the later "attempt 2 ran"
-        // marker is shorter.
-        return cue.failed ? 1800 : 1000;
+        // marker is shorter. In round 3 the failures come as a string of
+        // four, and the count is the point.
+        return cue.failed ? (e.round === 3 ? 1100 : 1800) : 1000;
+      case "intro":
+        // The opponent's card, their complaint and the walk-on.
+        return 2600;
       case "cleared":
         // Long enough for the K.O. before the corner takes over.
         return 2000;
@@ -35,8 +39,8 @@ export function dwellMs(
   }
   switch (e.kind) {
     case "round.begun":
-      // The walk-on and the taunt.
-      return 1800;
+      // A replayed attempt: a short reset before the round goes again.
+      return 1000;
     case "step.failed":
     case "onFailure.disqualified":
     case "mercy.granted":

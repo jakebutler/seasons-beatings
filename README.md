@@ -6,7 +6,9 @@
 
 The North Pole has adopted enterprise software architecture. Rookie boxer Mike Retry wants to throw one punch. Pressing the button starts one durable workflow that drags that punch through twelve rounds, one for each primitive taught in the course, against twelve opponents who are each a production incident wearing gloves.
 
-Choose *Throw the punch* to play, or *Watch it throw itself* to let autoplay run the whole thing in about three and a half minutes, or under three on the Brisk pace.
+Choose *Throw the punch* to play, or *Watch it throw itself* to let autoplay run the whole thing in under four minutes, or about three on the Brisk pace.
+
+Each round answers the complaint printed on its door of the calendar. The board bolted to the front of the ring shows the mechanic while it runs (attempts, lanes, queues, orders), and when the round ends it says what would have happened without the primitive and what happened in this run.
 
 ## Nothing is simulated
 
@@ -20,14 +22,14 @@ One honesty note: the scripted failures in rounds 1, 3 and 9 are real thrown err
 |---|---|---|---|---|
 | 1 | Frank N. Checkpoint | Durable steps | The follow-through fails and retries; the wind-up step does not run again, so Frank is hit once | [01-checkpoint.ts](src/inngest/rounds/01-checkpoint.ts) |
 | 2 | Cole Hardstop | Fail fast | Cole has banned both punches. `NonRetriableError` stops after one attempt despite three retries configured, and `onFailure` runs | [02-hardstop.ts](src/inngest/rounds/02-hardstop.ts) |
-| 3 | Don Delegato | Invoke | Don's office loses the message twice. The invoked corner retries on its own budget and returns a tip | [03-delegato.ts](src/inngest/rounds/03-delegato.ts) |
+| 3 | Don Delegato | Invoke | Don's office loses the message four times, which is every attempt Mike's own function has. The invoked corner has its own ten retries and answers on the fifth; Mike asked once | [03-delegato.ts](src/inngest/rounds/03-delegato.ts) |
 | 4 | Flurry the Listener | Wait for event | The workflow waits for the player to choose block or dodge | [04-listener.ts](src/inngest/rounds/04-listener.ts) |
-| 5 | Snooze Bruise | Sleep and cancel | A haymaker sleeps for six seconds; ringing the alarm cancels the sleeping run | [05-snooze.ts](src/inngest/rounds/05-snooze.ts) |
-| 6 | Mutex Twins | Concurrency keys | Six punches, three per head; each head takes one at a time while the heads overlap | [06-twins.ts](src/inngest/rounds/06-twins.ts) |
+| 5 | Snooze Bruise | Sleep and cancel | A haymaker is scheduled for a time six seconds out with `step.sleepUntil`; ringing the alarm cancels the sleeping run | [05-snooze.ts](src/inngest/rounds/05-snooze.ts) |
+| 6 | Mutex Twins | Concurrency keys | Five punches at one head, then one at the other. The sixth does not wait behind the five, because each head is its own key | [06-twins.ts](src/inngest/rounds/06-twins.ts) |
 | 7 | Turbo Dasher | Throttling | Mash jab: every tap is accepted at once, but the jabs land at one per second | [07-dasher.ts](src/inngest/rounds/07-dasher.ts) |
 | 8 | Mash Kraken | Debounce | Mash charge: nothing fires until you stop for two seconds, then only the last charge counts | [08-kraken.ts](src/inngest/rounds/08-kraken.ts) |
 | 9 | Copycat Carl | Fan-out | Four clones, four runs from one `step.sendEvent`; one fails and retries on its own | [09-carl.ts](src/inngest/rounds/09-carl.ts) |
-| 10 | King Queue | Priority | Choose express to move your punch ahead of the King's waiting court | [10-queue.ts](src/inngest/rounds/10-queue.ts) |
+| 10 | King Queue | Priority | Mike arrives last. Express moves him ahead of the waiting court; the standard entrance waits behind all of it and costs the attempt | [10-queue.ts](src/inngest/rounds/10-queue.ts) |
 | 11 | Batch Cassidy | Batching | Cassidy sends short orders back. Five punches arrive as one batched run | [11-cassidy.ts](src/inngest/rounds/11-cassidy.ts) |
 | 12 | S.A.N.T.A. | Agent evals | An experiment picks one of two coach pep talks; your reaction to the ending is scored and credited to that pep talk | [12-santa.ts](src/inngest/rounds/12-santa.ts) |
 

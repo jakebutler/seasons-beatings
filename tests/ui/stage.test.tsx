@@ -21,15 +21,11 @@ vi.mock("@/src/ui/fightersManifest", () => ({
       ? ["/fighters/mike-retry/idle.png", "/fighters/mike-retry/punch.png"]
       : [`/fighters/${id}/defeated.png`, `/fighters/${id}/hit.png`],
   arenaBackground: () => null,
+  arenaFor: () => null,
+  crowdSheet: () => null,
 }));
 
-const preloadSpy = vi.hoisted(() => vi.fn());
-vi.mock("react-dom", async (original) => ({
-  ...(await original<typeof import("react-dom")>()),
-  preload: preloadSpy,
-}));
-
-import { Stage } from "@/app/components/fight/Stage";
+import { Stage, stageFiles } from "@/app/components/fight/Stage";
 import { NO_CUES } from "@/src/ui/stageDirector";
 import type { StageScene } from "@/src/ui/stageScene";
 
@@ -109,6 +105,30 @@ describe("Stage", () => {
     expect(html).not.toContain("durable like me");
   });
 
+  it("opens a round with the opponent's card, and holds the taunt until it leaves", () => {
+    const introduced = { ...NO_CUES, intro: { seq: 2, round: 1 } };
+    const card = renderToStaticMarkup(
+      <Stage scene={scene()} cues={introduced} taunt="Go on, hit me again." />,
+    );
+    expect(card).toContain('data-testid="round-card"');
+    expect(card).toContain("Frank N. Checkpoint");
+    expect(card).toContain("My LLM call failed and took the whole request down with it.");
+    expect(card).not.toContain("hit me again");
+    // The card belongs to its own round, and a finish outranks it.
+    const later = renderToStaticMarkup(
+      <Stage scene={scene({ round: 2 })} cues={introduced} taunt={null} />,
+    );
+    expect(later).not.toContain('data-testid="round-card"');
+    const finished = renderToStaticMarkup(
+      <Stage
+        scene={scene({ finish: { kind: "ko", label: "K.O." } })}
+        cues={introduced}
+        taunt={null}
+      />,
+    );
+    expect(finished).not.toContain('data-testid="round-card"');
+  });
+
   it("draws a round-specific variant when the fighter has one, else the pose", () => {
     const withVariant = (id: string) =>
       renderToStaticMarkup(
@@ -164,18 +184,8 @@ describe("Stage", () => {
     expect(html).toContain("Ultimate move delivered.");
   });
 
-  it("preloads both fighters, the next opponent, and the hug frames from round 11", () => {
-    const preloaded = (over: Partial<StageScene> = {}) => {
-      preloadSpy.mockClear();
-      renderToStaticMarkup(
-        <Stage scene={scene(over)} cues={NO_CUES} taunt={null} />,
-      );
-      expect(
-        preloadSpy.mock.calls.every(([, opts]) => opts?.as === "image"),
-      ).toBe(true);
-      return preloadSpy.mock.calls.map(([href]) => href);
-    };
-    expect(preloaded()).toEqual([
+  it("knows every drawing this round and the next can need", () => {
+    expect(stageFiles(1, "frank-n-checkpoint")).toEqual([
       "/fighters/mike-retry/idle.png",
       "/fighters/mike-retry/punch.png",
       "/fighters/frank-n-checkpoint/defeated.png",
@@ -183,7 +193,8 @@ describe("Stage", () => {
       "/fighters/cole-hardstop/defeated.png",
       "/fighters/cole-hardstop/hit.png",
     ]);
-    expect(preloaded({ round: 11 })).toContain("/fighters/hug/open.png");
+    expect(stageFiles(10, "king-queue")).not.toContain("/fighters/hug/open.png");
+    expect(stageFiles(11, "batch-cassidy")).toContain("/fighters/hug/open.png");
   });
 
   it("skips the walk-on only for an opponent whose first frame is a hit", () => {

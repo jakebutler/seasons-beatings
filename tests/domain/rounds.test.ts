@@ -7,6 +7,7 @@ import {
   failingClone,
   flurryTelegraph,
   noOverlapWithinLane,
+  quietLaneSkippedQueue,
   observedStartOrder,
   measuredGaps,
   oneWritePerBatch,
@@ -81,6 +82,20 @@ describe("evidence checks", () => {
         { lane: "B", startedAt: 10, endedAt: 20, jobId: "b" },
       ]),
     ).toBe(false);
+  });
+
+  it("tells a quiet lane that skipped the noisy one from one that waited", () => {
+    const busy = [0, 600, 1200, 1800, 2400].map((startedAt, i) => ({
+      lane: "left", startedAt, endedAt: startedAt + 600, jobId: `left-${i}`,
+    }));
+    const quiet = (startedAt: number) => ({ lane: "right", startedAt, endedAt: startedAt + 600, jobId: "right-1" });
+    expect(quietLaneSkippedQueue([...busy, quiet(40)], "left", "right")).toBe(true);
+    expect(quietLaneSkippedQueue([...busy, quiet(3000)], "left", "right")).toBe(false);
+    expect(quietLaneSkippedQueue(busy, "left", "right")).toBe(false);
+
+    const facts = { jobCount: 6, noOverlapWithinLane: true, someCrossLaneOverlap: true };
+    expect(round6Observed({ ...facts, quietLaneSkippedQueue: true })).toBe(true);
+    expect(round6Observed({ ...facts, quietLaneSkippedQueue: false })).toBe(false);
   });
 
   it("orders starts and checks express", () => {
@@ -162,12 +177,21 @@ describe("evidence checks", () => {
 
     expect(
       round10Observed({
-        startOrder: ["b", "c1", "c2", "c3", "m"],
+        startOrder: ["b", "m", "c1", "c2", "c3"],
         expressChosen: true,
         expressJumped: true,
         jobCount: 5,
       }),
     ).toBe(true);
+    // Waiting in line is a real start order, but nobody used priority.
+    expect(
+      round10Observed({
+        startOrder: ["b", "c1", "c2", "c3", "m"],
+        expressChosen: false,
+        expressJumped: false,
+        jobCount: 5,
+      }),
+    ).toBe(false);
     expect(
       round10Observed({
         startOrder: ["b", "c1"],
@@ -276,14 +300,16 @@ describe("evidence checks", () => {
         childRunId: "run-x",
       }),
     ).toBe(true);
-    expect(
-      round3Observed({
-        childAttempts: 3,
-        parentInvokeCount: 1,
-        childRunId: "run-y",
-        tip: "block",
-      }),
-    ).toBe(true);
+    const corner = { parentInvokeCount: 1, childRunId: "run-y", tip: "block" };
+    expect(round3Observed({ ...corner, childAttempts: 5, parentAttemptsAllowed: 4 })).toBe(true);
+    // A real error on top of the scripted ones only adds an attempt.
+    expect(round3Observed({ ...corner, childAttempts: 6, parentAttemptsAllowed: 4 })).toBe(true);
+    // The parent's own budget would have been enough: nothing was proved.
+    expect(round3Observed({ ...corner, childAttempts: 4, parentAttemptsAllowed: 4 })).toBe(false);
+    // Runs from before the corner had to outlast the parent.
+    expect(round3Observed({ ...corner, childAttempts: 3 })).toBe(true);
+    expect(round3Observed({ ...corner, childAttempts: 2 })).toBe(false);
+    expect(round3Observed({ ...corner, childAttempts: 5, parentAttemptsAllowed: 4, parentInvokeCount: 2 })).toBe(false);
     expect(
       round4Observed({
         promptId: "p",

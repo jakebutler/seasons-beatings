@@ -30,7 +30,9 @@ export const METER_TABLE: readonly RoundMeters[] = [
   { round: 7, contact: { kind: "job.started", data: { kind: "jab" }, damage: 16 }, clearOnObserved: true },
   { round: 8, contact: { kind: "job.finished", data: { kind: "charge-release", status: "done" }, damage: 80 }, clearOnObserved: true },
   { round: 9, contact: { kind: "job.finished", data: { kind: "clone", status: "done" }, damage: 24 }, clearOnObserved: true },
-  { round: 10, contact: { kind: "job.finished", data: { kind: "entrance", role: "mike", status: "done" }, damage: 80 }, clearOnObserved: true },
+  // Only the express entrance arrives in time to land the punch. Standing in
+  // line behind the whole court wears Mike out instead.
+  { round: 10, contact: { kind: "job.finished", data: { kind: "entrance", role: "mike", status: "done", express: true }, damage: 80 }, spiritContact: { kind: "job.finished", data: { kind: "entrance", role: "mike", status: "done", express: false }, damage: 20 }, clearOnObserved: true },
   { round: 11, contact: { kind: "job.finished", data: { kind: "combo-batch", status: "done" }, damage: 80 }, clearOnObserved: true },
   { round: 12, contact: null, clearOnObserved: false },
 ];

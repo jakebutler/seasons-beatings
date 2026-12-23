@@ -79,7 +79,12 @@ describe("HeroStage, as served", () => {
       4 + ATTRACT_CAST.length * 4,
     );
     // Exactly one drawing per fighter is switched on.
-    expect(html.match(/data-on="true"/g)).toHaveLength(2);
+    expect(html.match(/class="hero-ring__frame" data-on="true"/g)).toHaveLength(2);
+    // Every opponent's own arena is there too, and one of them shows.
+    for (const id of ATTRACT_CAST) {
+      expect(html).toContain(`/fighters/arenas/${id}-back.png`);
+    }
+    expect(html.match(/class="hero-ring__arena" data-on="true"/g)).toHaveLength(2);
   });
 
   it("shows nothing that reads as data from a run", () => {
@@ -103,13 +108,14 @@ describe("FightCard, as served", () => {
   it("states the frame: each opponent is a production incident, not a primitive", () => {
     const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     expect(text).toContain("Each opponent is a production incident wearing gloves.");
+    expect(text).toContain("Twelve doors, twelve complaints, one workflow run.");
     expect(text).not.toMatch(/primitive wearing gloves|workflow production incident/i);
   });
 
   it("names each button with the round, the fighter and the primitive", () => {
     const text = html.replace(/<[^>]+>/g, "");
-    expect(text).toContain("Round R1: Frank N. Checkpoint, Durable steps. Open the tale of the tape.");
-    expect(text).toContain("Round R12: S.A.N.T.A., Agent evals. Open the tale of the tape.");
+    expect(text).toContain("Round 1: Frank N. Checkpoint, Durable steps. Open the tale of the tape.");
+    expect(text).toContain("Round 12: S.A.N.T.A., Agent evals. Open the tale of the tape.");
   });
 
   it("stacks the idle and signature frames in every card", () => {

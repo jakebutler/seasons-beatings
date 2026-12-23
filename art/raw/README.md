@@ -36,7 +36,11 @@ art/raw/
   ref-scheduler/
     portrait.png
   arena/
-    north-pole-runtime.png
+    north-pole-runtime.png   # one flat arena, the fallback
+  arenas/
+    crowd.png                # animated crowd sheet every arena shares
+    <opponent-id>-back.png   # wall, set piece and light, 480×128
+    <opponent-id>-ring.png   # ropes, floor and apron
   hug/
     open.png          # Mike opens arms
     embrace.png       # the embrace

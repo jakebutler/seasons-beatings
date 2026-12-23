@@ -43,7 +43,7 @@ For presenting it yourself in a slot of about four minutes. Start on *Watch it t
 | Title | Press *Watch it throw itself* | "Throwing a punch is simple. Unless the North Pole adopted enterprise architecture." |
 | Round 1, Frank | Hold at the corner after the K.O. | "One button started one workflow. The punch landed, the follow-through failed and was retried, and Frank was only hit once. That is a step." |
 | Round 2, Cole | Hold | "Cole has every punch on his Permanent Record. Retrying would be pointless, so the move fails fast, once, and the fight goes on. He is still standing." |
-| Round 3, Don | Hold | "Don's office loses the message twice. The corner is its own function, invoked by the fight, and it retries until the tip arrives." |
+| Round 3, Don | Hold | "Don's office loses the message four times. That is every attempt Mike has. The corner is its own function with its own retries, so it gets the answer on the fifth, and Mike only asked once." |
 | Round 4 | Ring now | One line: "Flurry is a wait for an event." |
 | Round 5, Snooze | Hold | "Snooze has a haymaker scheduled six seconds out. We ring the alarm, and the sleeping run really is cancelled before it wakes." |
 | Round 6 | Ring now | |

@@ -2,6 +2,40 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-23: Lessons in the ring, and twelve arenas
+
+The owner asked for a full playthrough, an audit against the lessons on the [event page](https://www.inngest.com/12-days-of-workflows), and the visuals taken from "an 8 to a 10". The audit played whole campaigns by autoplay and by hand on the local stack and read each round against that day's door and the course code at `636d9b5`. Rules version `m5-lessons`. Built on a branch; nothing is deployed until the owner merges.
+
+### What the audit found in the workflow
+
+| Round | What it showed before | What the lesson needs | Now |
+|---|---|---|---|
+| 3, Invoke | Two failures, which the parent's own three retries would also have survived. The invoke proved nothing | The flaky dependency must not spend the caller's retry budget | `CORNER_FAILURES` equals the parent's attempts (4), `coach-corner` has ten retries, and the answer comes on attempt 5. Evidence needs the corner to have used more attempts than the parent has, and one invoke |
+| 5, Sleep and cancel | `step.sleep(6s)` | Day 5 is about a job scheduled for a date | `step.sleepUntil(landsAt)`; the time is in the event and the board counts down to it |
+| 6, Concurrency keys | Three punches a head, sent alternately | "One customer sent 20 cards and now everyone else is waiting": a busy key must not block a quiet one | Five to the left head, then one to the right. Evidence needs the right head's punch to have started while the left still had punches queued |
+| 10, Priority | Express and standard both cleared, and Mike was not last in line | Priority has to be what got him in early | Mike is created last. Standard waits behind the whole court and costs the attempt; the mercy attempt uses the express lane |
+| 1, 3, 9 | A fault reported attempt 1 every time when a step had several scripted faults | The feed has to show the attempt that failed | `tripFault` stores the step's own execution count |
+
+Rounds 2, 4, 7, 8, 11 and 12 already taught the right thing; only their wording changed.
+
+### What the player sees
+
+| Decision | Why | Replaced |
+|---|---|---|
+| A board bolted to the front of the ring draws each round's mechanic from stored events: attempts, lanes, queues, orders, and one number. `src/ui/ringBoard.ts` is a pure function of the view | The lesson was in prose beside the feed while the fight showed only punches | `RoundPresentation` and `QueueStrip`, a different panel for each round, below the controls |
+| When a round clears the board says two things: what would have happened without the primitive, and what this run did (`src/ui/comparison.ts`) | The value of a primitive is the difference it makes. The first line always says "would"; the second is built from the stored evidence | A coach line |
+| Each round opens with a card carrying that day's complaint, word for word from its door on the event page (`door` in `src/ui/lessons.ts`) | It ties each fight to the course | No introduction in the ring |
+| The runtime panel and the dossier print the config as code with the lines that matter lit | The same values as before, imported from `src/inngest/config.ts`; easier to read than JSON | Raw JSON |
+| The receipt gives each primitive its without/with pair, with facts and run IDs behind "Proof", under four totals counted from the stored events | A judge reads twelve short comparisons, then opens the one they doubt | Twelve rows of facts |
+| Twelve arenas in two layers with a moving crowd, snow, embers and bubbles between and in front | One arena for twelve fights was the plainest thing on screen. Replaces the M3 decision that one arena was enough | One flat arena |
+| Bigger impacts, confetti on a clear, a damage trail on the health bar, faces in the HUD, a 4× ring on large screens | | |
+| The hug gets the largest word in the game, and hearts | It is the joke the whole fight sets up | A one-line caption |
+| Drawings for the next round are held as image objects | `<link rel="preload">` for an image shown minutes later filled the console with warnings | `preload()` |
+
+### Cost
+
+Round 3 runs two more attempts than before, so the counted reference path goes from 193 to 195 operations and runs. No other round changed its count.
+
 ## 2026-12-11: Primetime deployed to production
 
 The owner cleared the merge. Pull request #3 was merged to `main` as `79926fe` with CI green and no campaign in flight on production (the latest was 17 hours old). The Vercel preview build on the pull request failed, as it did on #1 and #2: previews have no Convex deploy key.

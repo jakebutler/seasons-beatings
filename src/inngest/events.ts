@@ -20,6 +20,8 @@ export const invokeCoachCorner = invoke(
     round: number;
     attempt: number;
     seed: string;
+    /** Scripted failures before the corner answers. Absent on older runs (2). */
+    failures?: number;
   }>(),
 );
 
@@ -41,7 +43,12 @@ export const roundResolved = eventType("game/round.resolved", {
 });
 
 export const windupRequested = eventType("game/windup.requested", {
-  schema: staticSchema<{ campaignId: string; windupId: string }>(),
+  schema: staticSchema<{
+    campaignId: string;
+    windupId: string;
+    /** When the haymaker lands (epoch ms). Absent on older runs. */
+    landsAt?: number;
+  }>(),
 });
 
 export const windupCancelled = eventType("game/windup.cancelled", {

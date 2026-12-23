@@ -129,7 +129,7 @@ describe("primetime rules", () => {
         round: 0, attempt: 1, roundState: {}, spirit: 100, seq: 0, mercyPasses: 0,
       }));
       const { campaignId } = await t.mutation(api.campaigns.create, { secret: SECRET, token: "primetime", mode: "play", seed: "s" });
-      expect((await t.run((ctx) => ctx.db.get(campaignId)))?.rulesVersion).toBe("m4-primetime");
+      expect((await t.run((ctx) => ctx.db.get(campaignId)))?.rulesVersion).toBe("m5-lessons");
       expect((await t.run((ctx) => ctx.db.get(oldId)))?.rulesVersion).toBe("m3-bell");
     } finally { delete process.env.SERVICE_SECRET; }
   });

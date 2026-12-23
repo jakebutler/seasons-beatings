@@ -3,14 +3,14 @@
  * other eleven opponents waiting in the dark behind him. Everything is the
  * game's own sprites at 1:1, so the key art can never drift from the roster.
  */
-import { ARENA_H, ARENA_W, drawArena } from "./arena";
+import { ARENA_H, ARENA_W, drawComposite } from "./arenas";
 import { CELL, FLOOR } from "./lib/kit";
 import { Sprite, material } from "./lib/sprite";
 import { mikeRetry } from "./fighters/mike-retry";
 import { santa } from "./fighters/santa";
 import { OPPONENTS } from "./roster";
 
-export const TITLE_W = ARENA_W;
+export const TITLE_W = 384;
 export const TITLE_H = 112;
 const CROP = ARENA_H - TITLE_H;
 const BACK_FLOOR = 106 - CROP;
@@ -44,7 +44,7 @@ function inTheDark(src: Sprite): Sprite {
 
 export function drawTitle(): Sprite {
   const s = new Sprite(TITLE_W, TITLE_H);
-  s.blit(drawArena(), 0, -CROP);
+  s.blit(drawComposite("santa"), (TITLE_W - ARENA_W) / 2, -CROP);
 
   const waiting = OPPONENTS.filter((f) => f.id !== "santa");
   const left = waiting.slice(0, 5);
@@ -57,7 +57,7 @@ export function drawTitle(): Sprite {
     s.blit(inTheDark(f.poses.idle!()), 204 + k * 24, top - (k % 2));
   });
 
-  s.blit(santa.poses.idle!(), ARENA_W / 2 - CELL / 2 + 8, top);
-  s.blit(mikeRetry.poses.idle!(), ARENA_W / 2 - CELL / 2 - 54, MIKE_FLOOR - FLOOR);
+  s.blit(santa.poses.idle!(), TITLE_W / 2 - CELL / 2 + 8, top);
+  s.blit(mikeRetry.poses.idle!(), TITLE_W / 2 - CELL / 2 - 54, MIKE_FLOOR - FLOOR);
   return s;
 }

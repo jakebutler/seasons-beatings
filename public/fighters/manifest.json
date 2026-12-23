@@ -532,8 +532,88 @@
   },
   "arena": {
     "file": "/fighters/arena/north-pole-runtime.png",
-    "width": 384,
+    "width": 480,
     "height": 128
+  },
+  "arenas": {
+    "batch-cassidy": {
+      "back": "/fighters/arenas/batch-cassidy-back.png",
+      "ring": "/fighters/arenas/batch-cassidy-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "cole-hardstop": {
+      "back": "/fighters/arenas/cole-hardstop-back.png",
+      "ring": "/fighters/arenas/cole-hardstop-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "copycat-carl": {
+      "back": "/fighters/arenas/copycat-carl-back.png",
+      "ring": "/fighters/arenas/copycat-carl-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "don-delegato": {
+      "back": "/fighters/arenas/don-delegato-back.png",
+      "ring": "/fighters/arenas/don-delegato-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "flurry-the-listener": {
+      "back": "/fighters/arenas/flurry-the-listener-back.png",
+      "ring": "/fighters/arenas/flurry-the-listener-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "frank-n-checkpoint": {
+      "back": "/fighters/arenas/frank-n-checkpoint-back.png",
+      "ring": "/fighters/arenas/frank-n-checkpoint-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "king-queue": {
+      "back": "/fighters/arenas/king-queue-back.png",
+      "ring": "/fighters/arenas/king-queue-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "mash-kraken": {
+      "back": "/fighters/arenas/mash-kraken-back.png",
+      "ring": "/fighters/arenas/mash-kraken-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "mutex-twins": {
+      "back": "/fighters/arenas/mutex-twins-back.png",
+      "ring": "/fighters/arenas/mutex-twins-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "santa": {
+      "back": "/fighters/arenas/santa-back.png",
+      "ring": "/fighters/arenas/santa-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "snooze-bruise": {
+      "back": "/fighters/arenas/snooze-bruise-back.png",
+      "ring": "/fighters/arenas/snooze-bruise-ring.png",
+      "width": 480,
+      "height": 128
+    },
+    "turbo-dasher": {
+      "back": "/fighters/arenas/turbo-dasher-back.png",
+      "ring": "/fighters/arenas/turbo-dasher-ring.png",
+      "width": 480,
+      "height": 128
+    }
+  },
+  "crowd": {
+    "file": "/fighters/arenas/crowd.png",
+    "width": 480,
+    "height": 28,
+    "frames": 2
   },
   "hug": [
     {

@@ -17,6 +17,10 @@ export const ART_DATE = "2026-12-10";
 /** The primetime redraws: recorded on every sprite that changed that day. */
 export const ART_REVISED = "2026-12-11";
 
+/** The twelve arenas, drawn after the roster. */
+export const ARENA_MODEL = "Claude Code";
+export const ARENA_DATE = "2026-12-23";
+
 export type Draw = () => Sprite;
 export type FighterArt = {
   id: string;

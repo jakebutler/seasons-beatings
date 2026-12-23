@@ -34,14 +34,14 @@ Each round's mechanic is its primitive. The Inngest mechanism and the evidence f
 |---|---|---|---|
 | 1 | Frank N. Checkpoint | Durable steps | Watches. The punch lands, then the follow-through fails and retries. Frank is hit once, not twice. |
 | 2 | Cole Hardstop | Fail fast | Picks one of two punches Cole has already banned. The referee throws it out after one attempt. Cole stays standing and the fight goes on. |
-| 3 | Don Delegato | Invoke | Watches. Mike asks Coach Orch's corner. Don's office loses the message twice, and the corner retries on its own budget before returning a tip. |
+| 3 | Don Delegato | Invoke | Watches. Mike asks Coach Orch's corner. Don's office loses the message four times, as many attempts as Mike's own function has. The corner has a larger budget of its own and returns a tip on the fifth. |
 | 4 | Flurry the Listener | Wait for event | Flurry telegraphs a snowball and waits. The player picks block or dodge using the coach's tip. A wrong choice costs the attempt. |
-| 5 | Snooze Bruise | Sleep and cancel | Snooze winds up a haymaker that lands after six seconds of sleep. The player rings his alarm clock to cancel it. |
-| 6 | Mutex Twins | Concurrency keys | Watches. Six punches go out, three per head. Each head takes one at a time while the two heads are hit in parallel. |
+| 5 | Snooze Bruise | Sleep and cancel | Snooze schedules a haymaker for a time six seconds away. The player rings his alarm clock to cancel it. |
+| 6 | Mutex Twins | Concurrency keys | Watches. Five punches go out to the left head and then one to the right. Each head takes one at a time, and the right head's punch does not wait behind the left head's queue. |
 | 7 | Turbo Dasher | Throttling | Mashes jab for four seconds. Every tap is accepted at once, but the jabs land at a fixed pace. |
 | 8 | Mash Kraken | Debounce | Mashes charge. Nothing fires until the player stops for two seconds, and then only the last charge counts. |
 | 9 | Copycat Carl | Fan-out | Watches. Carl splits into four clones, the punch fans out into four runs, one fails and retries on its own. |
-| 10 | King Queue | Priority | Chooses a standard or express entrance for a punch stuck behind the King's courtiers. Express moves it ahead of the courtiers still waiting, never ahead of the one already in the ring. |
+| 10 | King Queue | Priority | Chooses a standard or express entrance for a punch stuck behind the King's courtiers. Mike joins the line last. Express moves him ahead of the courtiers still waiting, never ahead of the one already in the ring. The standard entrance waits behind the whole court and costs the attempt. |
 | 11 | Batch Cassidy | Batching | Taps punch five times. Cassidy sends short orders back, so the five punches arrive as one batch. |
 | 12 | S.A.N.T.A. | Agent evals | Hears one of two coach pep talks (a live experiment), approves the mystery ultimate move, hugs, then rates the ending. |
 
@@ -63,7 +63,7 @@ Each round's mechanic is its primitive. The Inngest mechanism and the evidence f
 
 - **P0:** all twelve primitives real in one workflow; placeholder fight screen; runtime panel; receipt; hug; public deployment; budget cap.
 - **P1:** fighter art and hug cinematic; motion; replay; capacity fallback page; lab; audio.
-- **P2:** three arenas; announcer lines; LLM-voiced coach.
+- **P2:** ~~three arenas~~ (twelve were drawn on 2026-12-23); announcer lines; LLM-voiced coach.
 
 Out of scope: accounts, multiplayer, leaderboards, a game engine, any LLM call in P0 or P1.
 

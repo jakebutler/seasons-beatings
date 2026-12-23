@@ -18,6 +18,8 @@ type Props = {
   onRing?: () => void | Promise<{ ok: boolean } | void>;
   waitedMs?: number;
   holdRequest?: number;
+  /** The comparison the corner shows, so autoplay leaves time to read it. */
+  recap?: string;
 };
 
 function clock(ms: number): string {
@@ -32,6 +34,7 @@ export function BellControl({
   onRing,
   waitedMs,
   holdRequest = 0,
+  recap = "",
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [held, setHeld] = useState(false);
@@ -81,7 +84,9 @@ export function BellControl({
   const next = ROUND_TABLE.find((r) => r.n === corner.forRound);
   const nextLine = `Next: round ${corner.forRound} · ${next?.opponentName} · ${primitiveLabel(corner.forRound)}`;
   const takeaway = corner.recapRound == null ? "Before the first bell" : lessonFor(corner.recapRound)?.takeaway ?? "";
-  const duration = cornerReadMs(takeaway + nextLine, pace);
+  // Autoplay waits for as long as the corner's always-visible lines take to
+  // read: the takeaway, the comparison and who is next.
+  const duration = cornerReadMs(takeaway + recap + nextLine, pace);
   const autoRingAt =
     bell != null ? cornerRingAt(shownAt, duration, bell.enabledAt) : null;
   const auto = mode === "autoplay" && !held;
@@ -146,7 +151,7 @@ export function BellControl({
       data-for-round={corner.forRound}
     >
       <p className="bell-control__next">
-        Next: round {corner.forRound} · {next?.opponentName} ·{" "}
+        <span>Next · round {corner.forRound}</span> {next?.opponentName} ·{" "}
         {primitiveLabel(corner.forRound)}
       </p>
       {mode === "play" ? (

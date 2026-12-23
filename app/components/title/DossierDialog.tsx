@@ -8,7 +8,8 @@ import {
   type MouseEvent,
 } from "react";
 import { roundLabel, wrapIndex, type Dossier } from "@/src/ui/dossier";
-import { arenaBackground } from "@/src/ui/fightersManifest";
+import { ConfigCode } from "@/app/components/ConfigCode";
+import { arenaFor } from "@/src/ui/fightersManifest";
 import { FighterLoop } from "./FighterLoop";
 
 type Props = {
@@ -76,7 +77,6 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
   const opener = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const arena = arenaBackground();
   const open = index != null;
 
   // Open and close with the native API so the top layer, the backdrop and
@@ -115,6 +115,7 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
   }
 
   const d = dossiers[index]!;
+  const arena = arenaFor(d.fighterId);
   const prev = dossiers[wrapIndex(index, -1, dossiers.length)]!;
   const next = dossiers[wrapIndex(index, 1, dossiers.length)]!;
   const step = (by: number) => onIndex(wrapIndex(index, by, dossiers.length));
@@ -210,6 +211,9 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
               <span className="dossier__primitive-label">{d.primitive}</span>
               <code className="font-data">{d.api}</code>
             </p>
+            <p className="dossier__door">
+              <b>Door {d.round}</b> “{d.door}”
+            </p>
           </div>
 
           <div className="dossier__corner">
@@ -217,7 +221,9 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
               className="dossier__stage"
               style={
                 arena
-                  ? ({ "--arena": `url(${arena.file})` } as CSSProperties)
+                  ? ({
+                      "--arena": `url(${arena.ring}), url(${arena.back})`,
+                    } as CSSProperties)
                   : undefined
               }
             >
@@ -287,7 +293,7 @@ export function DossierDialog({ dossiers, index, onIndex, onClose }: Props) {
                   <h3>Function config</h3>
                   <div className="dossier__fn">
                     <p className="dossier__fn-name font-data">{d.fn.title}</p>
-                    <pre className="font-data">{d.fn.json}</pre>
+                    <ConfigCode config={d.fn.config} round={d.round} />
                   </div>
                   <p className="dossier__note font-data">
                     The config this round&apos;s function really runs with,

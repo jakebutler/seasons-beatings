@@ -12,6 +12,21 @@ export type FighterManifestEntry = {
   fallback: string;
 };
 
+export type ArenaLayers = {
+  back: string;
+  ring: string;
+  width: number;
+  height: number;
+};
+
+export type CrowdSheet = {
+  file: string;
+  width: number;
+  /** One frame; the sheet stacks `frames` of them. */
+  height: number;
+  frames: number;
+};
+
 export type FightersManifest = {
   version: number;
   cellSize: number;
@@ -22,6 +37,9 @@ export type FightersManifest = {
     width: number;
     height: number;
   } | null;
+  /** Layered arenas by opponent id, and the crowd that stands inside them. */
+  arenas?: Record<string, ArenaLayers>;
+  crowd?: CrowdSheet | null;
   hug: Array<{ id: string; file: string; cell: number }>;
   title?: { file: string; width: number; height: number } | null;
 };
@@ -97,6 +115,15 @@ export function hugFrames() {
 
 export function arenaBackground(): FightersManifest["arena"] {
   return fightersManifest.arena;
+}
+
+/** The place this opponent fights in, or null when it is not drawn. */
+export function arenaFor(opponentId: string): ArenaLayers | null {
+  return fightersManifest.arenas?.[opponentId] ?? null;
+}
+
+export function crowdSheet(): CrowdSheet | null {
+  return fightersManifest.crowd ?? null;
 }
 
 export function titleArt(): NonNullable<FightersManifest["title"]> | null {

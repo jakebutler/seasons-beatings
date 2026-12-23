@@ -31,7 +31,7 @@ export const promptAnswered = eventType("game/prompt.answered", {
 | `prompt.answered` | `promptId`, `choice` | `/api/input` | parent waits, rounds 2, 4, 10, 12 |
 | `bell.rung` | `bellId` | `/api/input` | parent waits, before every round |
 | `round.resolved` | `roundKey` | the child that completes a round | parent waits, rounds 5 to 11 |
-| `windup.requested` | `windupId` | parent | `snooze-haymaker` (trigger) |
+| `windup.requested` | `windupId`, `landsAt` (epoch ms, when the haymaker is due) | parent | `snooze-haymaker` (trigger) |
 | `windup.cancelled` | `windupId` | `/api/input`, or the parent on a mercy pass | `snooze-haymaker` (`cancelOn`) |
 | `twin.punch.requested` | `roundKey`, `jobId`, `lane`, `concurrencyKey` (`${campaignId}:${lane}`, server-assigned) | parent | `twin-punch` (trigger) |
 | `jab.thrown` | `roundKey`, `jobId` | `/api/input` | `throttled-jab` (trigger) |

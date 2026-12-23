@@ -6,7 +6,7 @@
   margin-inline: auto;
   display: flex;
   width: 100%;
-  max-width: 72rem;
+  max-width: 92.5rem;
   flex: 1 1 auto;
   flex-direction: column;
   gap: 0.75rem;
@@ -36,7 +36,8 @@
   }
 
   .fight-grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 28vw, 26rem);
+    gap: 1rem;
     align-items: start;
   }
 
@@ -120,6 +121,13 @@
   animation-delay: 600ms;
 }
 
+.arena {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 /* --------------------------------------------------------------------- HUD */
 
 .hud {
@@ -139,14 +147,63 @@
   }
 }
 
+.hud__mike,
+.hud__opp {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
 .hud__mike {
   grid-area: mike;
-  min-width: 0;
 }
 
 .hud__opp {
   grid-area: opp;
+  flex-direction: row-reverse;
+}
+
+.hud__meter {
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Two CSS pixels to a sprite pixel at every size: the HUD is not the ring. */
+.face {
+  --px: 2;
+  display: block;
+  width: calc(var(--head) * var(--px) * 1px);
+  height: calc(var(--head) * var(--px) * 1px);
+  flex: none;
+  margin: 3px;
+  background-color: #1c3049;
+  background-position: calc(var(--hx) * var(--px) * -1px)
+    calc(var(--hy) * var(--px) * -1px);
+  background-size: calc(var(--sheet) * var(--px) * 1px) auto;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  box-shadow:
+    0 -3px 0 0 var(--cranberry-light),
+    0 3px 0 0 var(--cranberry),
+    -3px 0 0 0 var(--cranberry-light),
+    3px 0 0 0 var(--cranberry);
+}
+
+.hud__opp .face {
+  background-color: #17362f;
+  box-shadow:
+    0 -3px 0 0 #5cc39d,
+    0 3px 0 0 var(--evergreen-light),
+    -3px 0 0 0 #5cc39d,
+    3px 0 0 0 var(--evergreen-light);
+}
+
+@media (max-width: 639px) {
+  .face {
+    --px: 1.5;
+  }
 }
 
 .hud__round {
@@ -174,6 +231,12 @@
   white-space: nowrap;
 }
 
+.hud__badge b {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ivory);
+}
+
 .hud__note {
   font-family: var(--font-data), ui-monospace, monospace;
   font-size: 0.75rem;
@@ -190,6 +253,45 @@
   font-weight: 600;
   line-height: 1.1;
   color: var(--ivory);
+}
+
+/* On a phone the two bars say what they are by whose name is above them, and
+   every row the HUD gives up goes to the board. */
+@media (max-width: 639px) {
+  .hud {
+    gap: 0.35rem 0.75rem;
+  }
+
+  .hud__round {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .hud__badge {
+    padding: 0.35rem 0.6rem;
+  }
+
+  .hud__label > span:first-child {
+    overflow: hidden;
+    font-size: 0.76rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .hud .hud__label small,
+  .hud .hud__value {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hud__opp .hud__label {
+    justify-content: flex-end;
+  }
 }
 
 .hud__label small {
@@ -258,6 +360,23 @@
     inset 0 -3px 0 0 rgba(11, 14, 31, 0.3);
 }
 
+.hud .bar-fill {
+  position: relative;
+}
+
+.bar-lag {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: var(--gold);
+  transition: width 420ms steps(8) 380ms;
+}
+
+.hud__opp .bar-lag {
+  right: 0;
+  left: auto;
+}
+
 .hud__opp .bar-fill {
   margin-left: auto;
 }
@@ -280,8 +399,9 @@
 .stage {
   --frame: var(--ink);
   scroll-margin-top: 8px;
-  --mike-x: 29%;
-  --opp-x: 66%;
+  /* Punching distance is fixed, however wide the ring is on screen. */
+  --mike-x: max(27%, calc(50% - var(--px) * 44px));
+  --opp-x: min(67%, calc(50% + var(--px) * 32px));
   --mike-floor: 122;
   --opp-floor: 106;
   position: relative;
@@ -300,10 +420,33 @@
   margin: 6px;
 }
 
-@media (min-width: 640px) {
+/* A laptop screen: a little less rafter, so the board and controls fit. */
+@media (min-width: 1024px) and (min-height: 672px) and (max-height: 759px) {
+  .fight-page .stage {
+    height: calc(122px * var(--px));
+    --mike-floor: 116;
+    --opp-floor: 100;
+  }
+
+  .fight-page {
+    padding-top: 0.5rem;
+  }
+
+  .fight-main,
+  .arena {
+    gap: 0.5rem;
+  }
+
+  .fight-page .action-bar.panel {
+    min-height: 5.4rem;
+    padding-block: 0.45rem;
+  }
+}
+
+/* A big screen gets a bigger ring; the panels around it keep their size. */
+@media (min-width: 1600px) and (min-height: 900px) {
   .stage {
-    --mike-x: 30%;
-    --opp-x: 64%;
+    --px: 4;
   }
 }
 
@@ -316,22 +459,147 @@
   animation: stage-shake 260ms steps(1) both;
 }
 
-/* The arena is 384 logical pixels wide, centred and cropped by the stage. */
+/* An arena layer is 480 logical pixels wide, centred and cropped by the stage. */
 .stage__arena {
   position: absolute;
   bottom: 0;
-  left: calc(50% - var(--arena-w, 384) * var(--px) * 0.5px);
+  left: calc(50% - var(--arena-w, 480) * var(--px) * 0.5px);
   left: round(
     down,
-    calc(50% - var(--arena-w, 384) * var(--px) * 0.5px),
+    calc(50% - var(--arena-w, 480) * var(--px) * 0.5px),
     calc(var(--px) * 1px)
   );
-  width: calc(var(--arena-w, 384) * var(--px) * 1px);
+  width: calc(var(--arena-w, 480) * var(--px) * 1px);
   height: calc(var(--arena-h, 128) * var(--px) * 1px);
   background-repeat: no-repeat;
   background-size: 100% 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+/* Two stacked frames of silhouettes behind the ropes. */
+.stage__crowd {
+  position: absolute;
+  bottom: calc(44px * var(--px));
+  left: calc(50% - var(--arena-w, 480) * var(--px) * 0.5px);
+  left: round(
+    down,
+    calc(50% - var(--arena-w, 480) * var(--px) * 0.5px),
+    calc(var(--px) * 1px)
+  );
+  width: calc(var(--arena-w, 480) * var(--px) * 1px);
+  height: calc(var(--crowd-h, 28) * var(--px) * 1px);
+  background-size: 100% calc(var(--crowd-frames, 2) * 100%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  animation: crowd-sway 1500ms steps(1) infinite;
+}
+
+.stage__crowd[data-cheer] {
+  animation: crowd-cheer 300ms steps(1) infinite;
+}
+
+@keyframes crowd-sway {
+  0%,
+  49% {
+    background-position-y: 0;
+  }
+  50%,
+  100% {
+    background-position-y: 100%;
+  }
+}
+
+@keyframes crowd-cheer {
+  0%,
+  49% {
+    background-position-y: 100%;
+    transform: translateY(calc(var(--px) * -3px));
+  }
+  50%,
+  100% {
+    background-position-y: 0;
+    transform: translateY(calc(var(--px) * -1px));
+  }
+}
+
+/* Whatever drifts through this arena, on the same pixel grid as the art. */
+.stage__air {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-size: calc(var(--px) * 64px) calc(var(--px) * 64px);
+  image-rendering: pixelated;
+}
+
+.stage__air[data-air="snow"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='%23dceaf2'%3E%3Crect x='6' y='9' width='1' height='1'/%3E%3Crect x='25' y='4' width='1' height='1'/%3E%3Crect x='44' y='17' width='1' height='1'/%3E%3Crect x='15' y='31' width='1' height='1'/%3E%3Crect x='53' y='38' width='1' height='1'/%3E%3Crect x='34' y='47' width='1' height='1'/%3E%3Crect x='9' y='57' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.8;
+  animation: snow-fall 7s steps(64) infinite;
+}
+
+.stage__air[data-air="embers"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='%23f2a94b'%3E%3Crect x='9' y='12' width='1' height='1'/%3E%3Crect x='47' y='29' width='1' height='1'/%3E%3Crect x='21' y='51' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23e2622e'%3E%3Crect x='33' y='7' width='1' height='1'/%3E%3Crect x='58' y='55' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.85;
+  animation: air-rise 5s steps(64) infinite;
+}
+
+.stage__air[data-air="bubbles"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke='%2365dde5'%3E%3Crect x='10.5' y='14.5' width='2' height='2'/%3E%3Crect x='49.5' y='41.5' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23dceaf2'%3E%3Crect x='30' y='6' width='1' height='1'/%3E%3Crect x='22' y='48' width='1' height='1'/%3E%3Crect x='56' y='20' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.55;
+  animation: air-rise 6s steps(64) infinite;
+}
+
+.stage__air[data-air="motes"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E%3Cg fill='%23f5e6cb'%3E%3Crect x='13' y='19' width='1' height='1'/%3E%3Crect x='51' y='44' width='1' height='1'/%3E%3Crect x='36' y='8' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.45;
+  animation: snow-fall 14s steps(64) infinite;
+}
+
+@keyframes air-rise {
+  from {
+    background-position-y: 0;
+  }
+  to {
+    background-position-y: calc(var(--px) * -64px);
+  }
+}
+
+/* House lights down, ring lights up. */
+.stage__light {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 46% 62% at 50% 78%,
+      rgba(255, 246, 224, 0.13) 0%,
+      rgba(255, 246, 224, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 74% 100% at 50% 62%,
+      rgba(11, 14, 31, 0) 45%,
+      rgba(11, 14, 31, 0.58) 100%
+    );
+}
+
+/* Mike took one: the edges of the ring go red for a moment. */
+.stage__hurt {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--px) * 4px) rgba(241, 107, 133, 0.75);
+  background: rgba(241, 107, 133, 0.16);
+  animation: hurt-out 420ms steps(4) both;
+}
+
+@keyframes hurt-out {
+  to {
+    opacity: 0;
+  }
 }
 
 .stage__arena--bare {
@@ -554,15 +822,197 @@
   animation: none;
 }
 
+/* The point of contact: between Mike's glove and the opponent. */
+.stage__contact {
+  position: absolute;
+  left: calc(var(--px) * -26px);
+  top: calc(var(--px) * -52px);
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
 .stage__burst {
   position: absolute;
-  left: calc(var(--px) * -42px);
-  top: calc(var(--px) * -66px);
-  width: calc(var(--px) * 21px);
-  height: calc(var(--px) * 21px);
-  image-rendering: pixelated;
-  animation: burst-pop 360ms steps(1) both;
+  left: calc(var(--px) * -17px);
+  top: calc(var(--px) * -17px);
+  width: calc(var(--px) * 33px);
+  height: calc(var(--px) * 33px);
+  animation: burst-pop 340ms steps(1) both;
+}
+
+.stage__contact i {
+  position: absolute;
+  width: calc(var(--px) * 2px);
+  height: calc(var(--px) * 2px);
+  background: var(--gold);
+  animation: spark-fly 420ms steps(7) both;
+}
+
+.stage__contact i:nth-of-type(3n) {
+  background: #fff6e0;
+}
+
+.stage__contact i:nth-of-type(3n + 1) {
+  background: #e2622e;
+}
+
+@keyframes spark-fly {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(
+      calc(var(--sx) * var(--px) * 1.4px),
+      calc(var(--sy) * var(--px) * 1.4px)
+    );
+    opacity: 0;
+  }
+}
+
+.stage__confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.stage__confetti i {
+  position: absolute;
+  top: calc(var(--px) * -4px);
+  width: calc(var(--px) * 2px);
+  height: calc(var(--px) * 3px);
+  background: var(--gold);
+  animation: confetti-fall var(--fall) steps(28) var(--wait) both;
+}
+
+.stage__confetti i:nth-child(4n + 1) {
+  background: var(--cranberry-light);
+}
+
+.stage__confetti i:nth-child(4n + 2) {
+  background: #5cc39d;
+}
+
+.stage__confetti i:nth-child(4n + 3) {
+  background: var(--ivory);
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(calc(var(--sway) * var(--px) * 1px), calc(var(--px) * 62px));
+  }
+  100% {
+    transform: translate(0, calc(var(--px) * 134px));
+  }
+}
+
+/*
+ * The round card: who is next and which door they come from. It crosses the
+ * rafters, above the fighters' heads, and is gone before the round's first
+ * beat.
+ */
+.stage__intro {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--px) * 8px);
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--px) * 3px);
+  padding: calc(var(--px) * 5px) calc(var(--px) * 6px);
+  background: rgba(11, 14, 31, 0.9);
+  box-shadow:
+    0 calc(var(--px) * -1px) 0 0 var(--ink),
+    0 calc(var(--px) * -2px) 0 0 var(--gold),
+    0 calc(var(--px) * 1px) 0 0 var(--ink),
+    0 calc(var(--px) * 2px) 0 0 var(--gold);
+  text-align: center;
+  pointer-events: none;
+  animation: card-cross 2600ms steps(1) both;
+}
+
+.stage__intro p {
+  margin: 0;
+}
+
+.stage__intro-round {
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: calc(var(--px) * 4.5px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.stage__intro-name {
+  font-family: var(--font-press-start), ui-monospace, monospace;
+  font-size: calc(var(--px) * 9px);
+  line-height: 1.15;
+  color: var(--gold);
+  text-shadow: calc(var(--px) * 1px) calc(var(--px) * 1px) 0 var(--cranberry);
+}
+
+.stage__intro-door {
+  max-width: 72ch;
+  font-size: calc(var(--px) * 6.2px);
+  line-height: 1.15;
+  color: var(--ivory);
+}
+
+.stage__intro-door b {
+  margin-right: 0.35em;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.72em;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--retry);
+}
+
+/* The player is already on the clock: keep the card out of the ring. */
+.stage__intro[data-hurry] {
+  top: 0;
+  padding-block: calc(var(--px) * 2px);
+}
+
+.stage__intro[data-hurry] .stage__intro-name,
+.stage__intro[data-hurry] .stage__intro-round {
+  display: none;
+}
+
+@keyframes card-cross {
+  0% {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  2% {
+    clip-path: inset(-10% 66% -10% 0);
+  }
+  4% {
+    clip-path: inset(-10% 33% -10% 0);
+  }
+  6%,
+  90% {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+  93% {
+    clip-path: inset(-10% 0 -10% 33%);
+  }
+  96% {
+    clip-path: inset(-10% 0 -10% 66%);
+  }
+  100% {
+    clip-path: inset(-10% 0 -10% 100%);
+  }
 }
 
 .stage__finish {
@@ -594,6 +1044,16 @@
   text-transform: uppercase;
 }
 
+/* An opponent still on their feet keeps their face: the word goes over Mike. */
+@media (min-width: 640px) {
+  .stage__finish:not([data-kind="ko"]) {
+    inset-inline: 0 auto;
+    top: calc(var(--px) * 14px);
+    width: calc(50% - var(--px) * 12px);
+    font-size: calc(var(--px) * 10px);
+  }
+}
+
 .stage__finish small {
   display: block;
   text-transform: none;
@@ -603,11 +1063,13 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--snow);
-  text-shadow:
-    1px 1px 0 var(--ink),
-    -1px 1px 0 var(--ink),
-    1px -1px 0 var(--ink),
-    -1px -1px 0 var(--ink);
+  text-shadow: none;
+}
+
+.stage__finish small span {
+  display: inline-block;
+  padding: calc(var(--px) * 1px) calc(var(--px) * 3px);
+  background: rgba(11, 14, 31, 0.86);
 }
 
 /*
@@ -720,8 +1182,16 @@
 }
 
 @media (min-width: 640px) {
+  /* With room to spare the bubble sits at the speaker's shoulder. */
   .stage__taunt {
+    right: calc(100% - var(--opp-x) + var(--px) * 34px);
+    left: auto;
+    max-width: min(20rem, calc(var(--opp-x) - var(--px) * 42px));
     font-size: 1.02rem;
+  }
+
+  .stage__retry {
+    left: max(calc(var(--px) * 4px), calc(var(--mike-x) - var(--px) * 82px));
   }
 }
 
@@ -804,7 +1274,7 @@
 /* One line, so it clears S.A.N.T.A.'s hat. */
 .hug__caption b {
   font-family: var(--font-press-start), ui-monospace, monospace;
-  font-size: calc(var(--px) * 6px);
+  font-size: calc(var(--px) * 9px);
   font-weight: 400;
   line-height: 1.1;
   color: var(--gold);
@@ -812,6 +1282,68 @@
     calc(var(--px) * 1px) calc(var(--px) * 1px) 0 var(--ink),
     calc(var(--px) * -1px) 0 0 var(--ink),
     0 calc(var(--px) * -1px) 0 var(--ink);
+}
+
+/* With room beside the pair the word gets the size it has earned. */
+@media (min-width: 640px) {
+  .hug__caption {
+    inset-inline: 0 auto;
+    top: calc(var(--px) * 26px);
+    display: grid;
+    width: calc(50% - var(--px) * 44px);
+    justify-items: center;
+    gap: calc(var(--px) * 4px);
+  }
+
+  .hug__caption b {
+    font-size: calc(var(--px) * 22px);
+    text-shadow:
+      calc(var(--px) * 1px) 0 0 var(--ink),
+      calc(var(--px) * -1px) 0 0 var(--ink),
+      0 calc(var(--px) * -1px) 0 var(--ink),
+      calc(var(--px) * 2px) calc(var(--px) * 2px) 0 var(--cranberry);
+    animation: ko-slam 420ms steps(1) both;
+  }
+
+  p.hug__caption span {
+    font-size: 1.1rem;
+  }
+}
+
+.stage__hearts {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  color: #f0647c;
+  pointer-events: none;
+}
+
+.stage__hearts svg {
+  position: absolute;
+  bottom: calc(var(--px) * 40px);
+  width: calc(var(--px) * 7px);
+  height: calc(var(--px) * 6px);
+  opacity: 0;
+  animation: heart-rise var(--rise) steps(24) var(--wait) infinite;
+}
+
+.stage__hearts svg:nth-child(3n) {
+  color: var(--gold);
+}
+
+@keyframes heart-rise {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--px) * -84px));
+    opacity: 0;
+  }
 }
 
 .hug__caption span {
@@ -849,6 +1381,10 @@
 .speaker--ref {
   flex-direction: row-reverse;
   text-align: right;
+}
+
+.commentary {
+  --px: 2;
 }
 
 .portrait {
@@ -1030,98 +1566,6 @@
   color: var(--cyan);
 }
 
-/* Queue strip. */
-.lane {
-  position: relative;
-  height: 2rem;
-  overflow: hidden;
-  background: var(--ink);
-  box-shadow:
-    0 -2px 0 0 var(--panel-border),
-    0 2px 0 0 var(--panel-border),
-    -2px 0 0 0 var(--panel-border),
-    2px 0 0 0 var(--panel-border);
-  margin: 2px;
-}
-
-.lane__job {
-  position: absolute;
-  top: 0.25rem;
-  height: 1.5rem;
-  min-width: 1.6rem;
-  overflow: hidden;
-  padding: 0 0.3rem;
-  font-family: var(--font-data), ui-monospace, monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.5rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lane__job[data-status="running"] {
-  background: var(--cyan);
-  color: var(--ink);
-}
-
-.lane__job[data-status="done"] {
-  background: var(--evergreen-light);
-  color: var(--ink);
-}
-
-.lane__job[data-status="cancelled"] {
-  background: #33445c;
-  color: var(--snow);
-}
-
-.lane__job[data-status="failed"] {
-  background: var(--failure);
-  color: var(--ink);
-}
-
-.lane__job[data-status="pending"] {
-  background: var(--slate);
-  color: var(--text-dim);
-}
-
-.lane__job[data-highlight="true"] {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
-
-.queue-slide {
-  animation: queue-slide 400ms steps(6);
-}
-
-.slot-row {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.slot-row span {
-  height: 2rem;
-  flex: 1 1 0;
-  background: var(--ink);
-  box-shadow:
-    0 -2px 0 0 var(--panel-border),
-    0 2px 0 0 var(--panel-border),
-    -2px 0 0 0 var(--panel-border),
-    2px 0 0 0 var(--panel-border);
-  margin: 2px;
-}
-
-.slot-row span[data-filled="true"] {
-  background:
-    linear-gradient(var(--ivory), var(--ivory)) center / 0.4rem 100% no-repeat,
-    linear-gradient(var(--ivory), var(--ivory)) center / 100% 0.4rem no-repeat,
-    var(--cranberry);
-  box-shadow:
-    0 -2px 0 0 var(--gold),
-    0 2px 0 0 var(--gold),
-    -2px 0 0 0 var(--gold),
-    2px 0 0 0 var(--gold);
-}
-
 .action-slot {
   /* Keep the natural document position when its only bar docks. */
   margin: 3px;
@@ -1131,14 +1575,14 @@
   display: grid;
   align-content: center;
   gap: 0.25rem;
-  min-height: 11.25rem;
+  min-height: 7.5rem;
   margin: 0;
   padding: 0.65rem 0.85rem;
 }
 
 @media (min-width: 640px) {
   .action-bar.panel {
-    min-height: 8.625rem;
+    min-height: 6.5rem;
   }
 }
 
@@ -1207,6 +1651,8 @@
 }
 
 .bell-control__next {
+  margin: 0;
+  font-size: 1.12rem;
   color: var(--ivory);
   line-height: 1.2;
 }
@@ -1217,6 +1663,118 @@
     gap: 0.35rem;
     font-size: 1rem;
   }
+}
+
+/* What is being asked on the left, the button for it on the right. */
+.control-prompt__say {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--ivory);
+}
+
+.control-prompt__say small {
+  display: block;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.control-prompt {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.btn.control-big {
+  min-height: 3.75rem;
+  font-size: 1.35rem;
+}
+
+/* A mash round on a phone: the count beside the button, so the row it frees
+   shows the taps landing on the board. */
+@media (max-width: 639px) {
+  .action-bar.panel {
+    min-height: 6rem;
+  }
+
+  .control-prompt:has(.control-big) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  /* The countdown and the wait stay in the corner reading below. */
+  .action-bar[data-docked="true"] .corner__wait {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .corner__auto-row .btn {
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .control-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+
+  .control-prompt .control-options {
+    flex-shrink: 0;
+    max-width: 65%;
+  }
+
+  .control-prompt .control-options .btn {
+    min-height: 3.75rem;
+    padding-inline: 1.4rem;
+    font-size: 1.2rem;
+  }
+
+  .btn.control-big {
+    min-width: 15rem;
+  }
+
+  .bell-control {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.25rem;
+  }
+
+  .bell-control__next,
+  .bell-control .corner__wait {
+    grid-column: 1;
+  }
+
+  .bell-control > button,
+  .bell-control .corner__auto {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .bell-control > button {
+    min-height: 3.5rem;
+  }
+
+  .corner__auto-row {
+    justify-content: flex-end;
+  }
+}
+
+.bell-control__next span {
+  display: block;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
 }
 
 .keycap {
@@ -1232,6 +1790,13 @@
   line-height: 1.4rem;
 }
 
+/* No keyboard, no key to press. */
+@media (hover: none) and (pointer: coarse) {
+  .keycap {
+    display: none;
+  }
+}
+
 .countdown {
   font-family: var(--font-press-start), ui-monospace, monospace;
   font-size: 1.1rem;
@@ -1240,14 +1805,6 @@
 
 /* ------------------------------------------------------ lesson and corner */
 
-/* The round panel opens with what the round teaches, in one sentence. */
-.lesson__title {
-  flex-wrap: wrap;
-  gap: 0.4rem 0.6rem;
-  color: var(--gold);
-}
-
-.lesson__api,
 .corner__api {
   padding: 0.1rem 0.4rem;
   background: var(--deep);
@@ -1257,20 +1814,6 @@
   letter-spacing: 0;
   text-transform: none;
   overflow-wrap: anywhere;
-}
-
-.lesson {
-  margin-bottom: 0.7rem;
-  padding-bottom: 0.65rem;
-  border-bottom: 2px solid var(--panel-border);
-}
-
-.lesson__definition {
-  margin: 0;
-  max-width: 68ch;
-  font-size: 1.12rem;
-  line-height: 1.3;
-  color: var(--ivory);
 }
 
 /* Under the ring while there is nothing to press. */
@@ -1288,9 +1831,9 @@
 
 .watch-line__text {
   margin: 0.35rem 0 0;
-  max-width: 72ch;
-  font-size: 1.12rem;
-  line-height: 1.3;
+  max-width: 100ch;
+  font-size: 1.06rem;
+  line-height: 1.25;
   color: var(--ivory);
 }
 
@@ -1434,6 +1977,13 @@
   color: var(--gold);
 }
 
+.corner__door {
+  margin: 0 0 0.4rem;
+  font-size: 1.06rem;
+  line-height: 1.25;
+  color: var(--ivory);
+}
+
 .corner__api-row {
   margin: 0 0 0.5rem;
 }
@@ -1516,6 +2066,10 @@
     --opp-x: 73%;
   }
 
+  .stage__crowd {
+    bottom: calc(44px * var(--px));
+  }
+
   .action-bar.panel {
     min-height: 0;
   }
@@ -1524,37 +2078,10 @@
     max-width: 27%;
   }
 
-  .control-prompt {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .control-prompt .control-options {
-    flex-shrink: 0;
-    max-width: 65%;
-  }
-
-  .control-prompt > p {
-    margin: 0;
-  }
-
-  .bell-control {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    column-gap: 1rem;
-  }
-
-  .bell-control__next,
-  .bell-control .corner__wait {
-    grid-column: 1;
-  }
-
-  .bell-control > button,
-  .bell-control .corner__auto {
-    grid-column: 2;
-    grid-row: 1 / 3;
+  .control-prompt .control-options .btn,
+  .btn.control-big,
+  .bell-control > button {
+    min-height: 2.75rem;
   }
 }
 
@@ -1586,7 +2113,7 @@
 .runtime__name {
   margin: 0;
   font-family: var(--font-press-start), ui-monospace, monospace;
-  font-size: 0.5625rem;
+  font-size: 0.72rem;
   line-height: 1.4;
   color: var(--snow);
 }
@@ -1681,16 +2208,47 @@
   overflow-wrap: anywhere;
 }
 
-.rt-card pre {
+/* A function's config as code; the setting the round is about is lit. */
+.config-code {
   margin: 0;
+  font-family: var(--font-data), ui-monospace, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.config-code__line {
+  display: block;
+  padding-left: calc(var(--indent) * 1.1em + 1.4em);
+  text-indent: -1em;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 11rem;
-  overflow: auto;
-  font-family: var(--font-data), ui-monospace, monospace;
-  font-size: 0.75rem;
-  line-height: 1.5;
+  border-left: 3px solid transparent;
+}
+
+.config-code__line[data-lit] {
+  border-left-color: var(--gold);
+  background: rgba(245, 198, 106, 0.1);
+}
+
+.config-code [data-kind="key"] {
   color: var(--snow);
+}
+
+.config-code [data-lit] [data-kind="key"] {
+  color: var(--gold);
+}
+
+.config-code [data-kind="string"] {
+  color: var(--success);
+}
+
+.config-code [data-kind="number"] {
+  color: #ffb37a;
+}
+
+.config-code [data-kind="literal"] {
+  color: var(--cyan);
 }
 
 .rt-note {
@@ -1877,16 +2435,16 @@
 
 @keyframes mike-lunge {
   0% {
-    transform: translate(calc(var(--px) * 5px), calc(var(--px) * -3px));
+    transform: translate(calc(var(--px) * 8px), calc(var(--px) * -4px));
   }
-  18% {
-    transform: translate(calc(var(--px) * 12px), calc(var(--px) * -7px));
+  14% {
+    transform: translate(calc(var(--px) * 19px), calc(var(--px) * -10px));
   }
   55% {
-    transform: translate(calc(var(--px) * 8px), calc(var(--px) * -5px));
+    transform: translate(calc(var(--px) * 12px), calc(var(--px) * -7px));
   }
   78% {
-    transform: translate(calc(var(--px) * 3px), calc(var(--px) * -2px));
+    transform: translate(calc(var(--px) * 4px), calc(var(--px) * -2px));
   }
   100% {
     transform: none;
@@ -1907,13 +2465,13 @@
 @keyframes took-hit {
   0% {
     transform: translate(calc(var(--px) * 4px), calc(var(--px) * -2px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
-  16% {
-    transform: translate(calc(var(--px) * 5px), calc(var(--px) * -2px));
-    filter: brightness(0) invert(1);
+  14% {
+    transform: translate(calc(var(--px) * 7px), calc(var(--px) * -2px));
+    filter: brightness(1.5);
   }
-  30% {
+  26% {
     transform: translate(calc(var(--px) * -3px), 0);
     filter: none;
   }
@@ -1962,7 +2520,7 @@
 @keyframes ko-tip {
   0% {
     transform: translate(calc(var(--px) * 3px), calc(var(--px) * -2px));
-    filter: brightness(0) invert(1);
+    filter: brightness(2.1) saturate(0.5);
   }
   14% {
     transform: translate(calc(var(--px) * -6px), calc(var(--px) * -4px))
@@ -2103,17 +2661,6 @@
   }
 }
 
-@keyframes queue-slide {
-  from {
-    transform: translateX(-12px);
-    opacity: 0.4;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
 @keyframes led-blink {
   0%,
   49% {
@@ -2131,13 +2678,18 @@
   .stage__slot--opponent,
   .stage__actor,
   .stage__bob,
+  .bar-lag,
+  .hug__caption b,
   .stage__burst,
+  .stage__crowd,
+  .stage__air,
+  .stage__intro,
+  .stage__hurt,
   .stage__finish,
   .stage__retry,
   .stage__retry svg,
   .stage__gold,
   .snow-layer,
-  .queue-slide,
   .runtime__status .led-live,
   .door-current .door__mark,
   .fight-loading__dots span {
@@ -2158,7 +2710,10 @@
     filter: saturate(0.5) brightness(0.75);
   }
 
-  .stage__burst {
+  .stage__contact,
+  .stage__confetti,
+  .stage__hearts,
+  .stage__hurt {
     display: none;
   }
 
