@@ -66,7 +66,7 @@ Test reports say which results came from the Dev Server and which from Cloud.
 - `tests/workflow-regressions.test.ts`: all seven children use event attempt 2 and deterministic job ids without a campaign load; their first work step and conditional wake remain; round 7 retries a compressed app-clock burst except at mercy; the actual scorer returns and persists `player-loved-the-ending`.
 - `tests/domain/rounds.test.ts`: round-key parser rejects malformed values; 2 s stall followed by 250/430 ms gaps fails app evidence; 1.05 s gaps pass; one jab fails; exactly 500 ms passes and 499 ms fails. The future Inngest clock is explicitly not implemented.
 - `tests/jobs.test.ts` and `tests/ui/stageDirector.test.ts`: job kind/lane/role feed data, event-first classification and historical ledger fallback; missing evidence does not clear, then the repair does.
-- `tests/campaigns.test.ts` and `tests/tally.test.ts`: `m4-primetime` only for new campaigns; renamed score idempotency and receipt persistence; existing name-agnostic reaction tally checks.
+- `tests/campaigns.test.ts` and `tests/tally.test.ts`: `m5-lessons` only for new campaigns; renamed score idempotency and receipt persistence; existing name-agnostic reaction tally checks.
 
 Deployment integration remains an owner-authorized follow-up: additive settings schema deploy, in-flight resume smoke, actual Cloud usage measurement and the Inngest-clock spike. Offline tests do not prove provider scheduling, billing or delivery.
 

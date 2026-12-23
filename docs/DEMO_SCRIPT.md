@@ -11,6 +11,8 @@ Measured on production on 2026-12-11 (Inngest Cloud), hands-off, from pressing *
 
 The other fight of the Brisk pair took 3:10: with two fights at once, one of them waited about six seconds longer in each of rounds 6 and 7 and about nine in round 10. Expect more of that if several viewers start together. The local Dev Server gave 3:26 and 2:48.
 
+Those numbers predate the lessons rework of 2026-12-23 (`m5-lessons`), whose rounds 3 and 6 do more. On the local Dev Server it takes 3:47 on Relaxed and 2:56 on Brisk, so expect production to run ten to twenty seconds over the table. Measure again after the deploy.
+
 Relaxed waits at each corner for 2.6 seconds plus 35 ms per character of the coach's line, between 4 and 8 seconds. Brisk waits 3 seconds. Neither changes what the workflow does; the pace only decides when the browser sends the bell.
 
 The demo is always a real run. Nothing is pre-recorded unless the app is at capacity, in which case the replay is labelled as one.
@@ -62,9 +64,9 @@ Fields on the event page: name, email, company, LinkedIn profile, deployed URL, 
 
 ### Pitch: "Why is it weird, and why does it work?"
 
-> Season's Beatings is a boxing game where throwing one punch takes one Inngest workflow, twelve functions and twelve opponents, each of them a production incident wearing gloves. Mash Kraken starts over every time you poke her, so Mike waits for quiet (debounce). Batch Cassidy sends short orders back, so Mike groups five punches (batching). King Queue puts his court first, so Mike chooses express (priority). After all that engineering the punch lands as a hug, and whether you liked the hug is scored in a live experiment (agent evals).
+> Season's Beatings is a boxing game where throwing one punch takes one Inngest workflow, twelve functions and twelve opponents. Each opponent is a production incident wearing gloves, and each one opens with the complaint from its door on your calendar. Don Delegato's office loses the message until Mike's own retries would be gone, so Mike sends his corner instead (invoke). The Mutex Twins have one greedy head and one quiet one, so each head gets its own line (concurrency keys). Mash Kraken starts over every time you poke her, so Mike waits for quiet (debounce). After all that engineering the punch lands as a hug, and whether you liked the hug is scored in a live experiment (agent evals).
 >
-> It works because nothing is simulated. Every retry, cancellation, queue and score on screen is a real run, and the receipt at the end lists the run IDs.
+> It works because nothing is simulated. Every retry, cancellation, queue and score on screen is a real run. A board on the front of the ring draws each one as it happens, and the receipt says what would have gone wrong without it, with the run IDs to prove what went right.
 
 Revise the numbers in the pitch to match what ships.
 

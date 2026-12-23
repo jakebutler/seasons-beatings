@@ -172,6 +172,55 @@ describe("comparisonFor", () => {
   });
 });
 
+// The featured replay was recorded before `m5-lessons`, so rounds 3, 5, 6 and
+// 10 hold the facts the earlier rules stored.
+describe("a run recorded under the earlier rules", () => {
+  const at = (jobId: string, startedAt: number, lane?: string) => ({
+    jobId, lane, startedAt, finishedAt: startedAt + 600,
+  });
+  const stored: Record<number, Record<string, unknown>> = {
+    3: { childAttempts: 3, parentInvokeCount: 1, childRunId: "run", tip: "block" },
+    5: { cancelledRunId: "run", damageFromCancelled: 0, damageApplied: 0, clearedByCancel: true },
+    6: {
+      jobCount: 6,
+      noOverlapWithinLane: true,
+      someCrossLaneOverlap: true,
+      intervals: [0, 1, 2].flatMap((i) => [
+        at(`l${i}`, i * 700, "left"),
+        at(`r${i}`, i * 700 + 20, "right"),
+      ]),
+    },
+    10: {
+      startOrder: ["blocker", "mike", "c1", "c2", "c3"],
+      expressChosen: true,
+      expressJumped: true,
+      jobCount: 5,
+    },
+  };
+
+  it("still draws every board", () => {
+    for (const [round, facts] of Object.entries(stored)) {
+      const primitive = Number(round);
+      const view = makeView({
+        round: primitive,
+        evidence: [{ primitive, status: "observed", facts, runIds: ["run"] }],
+      });
+      expect(ringBoard(view)?.headline, `round ${round}`).toBeTruthy();
+    }
+  });
+
+  it("compares only what that run stored", () => {
+    expect(comparisonFor(3, stored[3])).toEqual({
+      without: "Mike would have to chase the answer himself.",
+      here: "Answered on try 3. Mike asked once.",
+    });
+    expect(comparisonFor(5, stored[5])?.here).toBe("Cancelled in its sleep. 0 damage.");
+    // Three punches a head: the quiet head never jumped a queue, so say nothing.
+    expect(comparisonFor(6, stored[6])).toBeNull();
+    expect(comparisonFor(10, stored[10])).toBeNull();
+  });
+});
+
 describe("ordinal", () => {
   it("handles the teens", () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21].map(ordinal)).toEqual([

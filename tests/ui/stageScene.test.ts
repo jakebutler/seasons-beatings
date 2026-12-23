@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { MIKE_ID, resolveSprite } from "@/src/ui/fightersManifest";
 import { NO_CUES, type StageCues } from "@/src/ui/stageDirector";
-import { hugCommitted, roundIsCleared, stageScene } from "@/src/ui/stageScene";
+import {
+  hugCommitted,
+  receiptIsReady,
+  roundIsCleared,
+  stageScene,
+} from "@/src/ui/stageScene";
 import { ev, makeView } from "./fixtures";
 
 const cues = (over: Partial<StageCues>): StageCues => ({ ...NO_CUES, ...over });
@@ -213,5 +218,31 @@ describe("stageScene", () => {
     expect(s.opponent.pose).toBe("hug");
     expect(hugCommitted(makeView({ round: 12 }))).toBe(false);
     expect(hugCommitted(makeView({ status: "completed" }))).toBe(true);
+  });
+});
+
+describe("receiptIsReady", () => {
+  const hug = ev(1, 12, "hug.committed");
+  const row = {
+    primitive: 12,
+    status: "observed" as const,
+    facts: {},
+    runIds: [],
+  };
+
+  it("waits for round 12's own row after the hug", () => {
+    expect(receiptIsReady(makeView({ round: 12, feed: [hug] }))).toBe(false);
+    expect(
+      receiptIsReady(makeView({ round: 12, feed: [hug], evidence: [row] })),
+    ).toBe(true);
+  });
+
+  it("opens on a finished campaign even if that row never arrived", () => {
+    const feed = [hug, ev(2, 12, "campaign.completed")];
+    expect(receiptIsReady(makeView({ round: 12, feed }))).toBe(true);
+  });
+
+  it("does not open before the hug", () => {
+    expect(receiptIsReady(makeView({ round: 12, evidence: [row] }))).toBe(false);
   });
 });

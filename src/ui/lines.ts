@@ -63,7 +63,7 @@ export const ROUND_LINES: Record<number, RoundLines> = {
   },
   11: {
     taunt: "Minimum order quantity: five.",
-    coach: "She charges by the delivery, kid. Five punches, one box. Short orders come back.",
+    coach: "Cassidy charges by the delivery, kid. Five punches, one box. Short orders come back.",
     outcome: "The whole order in one delivery. One write, not five.",
   },
   12: {

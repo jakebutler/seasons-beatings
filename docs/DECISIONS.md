@@ -31,6 +31,9 @@ Rounds 2, 4, 7, 8, 11 and 12 already taught the right thing; only their wording 
 | Bigger impacts, confetti on a clear, a damage trail on the health bar, faces in the HUD, a 4× ring on large screens | | |
 | The hug gets the largest word in the game, and hearts | It is the joke the whole fight sets up | A one-line caption |
 | Drawings for the next round are held as image objects | `<link rel="preload">` for an image shown minutes later filled the console with warnings | `preload()` |
+| The ring, the board and the action share one screen, without docking, at every size `e2e/layout.spec.ts` holds | The board is a new row between the ring and the button. The stage gives up rafters on short screens (122, 116 or 108 rows of 128; 112 on a phone), the phone HUD is one line shorter, and the phone's bell sits beside its caption | |
+| A social card and icons, drawn by `scripts/social.ts` | A shared link showed no image and the tab showed the scaffold's icon | |
+| The receipt waits for round 12's own evidence | It opened on "11 of 12 primitives observed" for a moment and then corrected itself | Showing it as soon as the hug was stored |
 
 ### Cost
 
