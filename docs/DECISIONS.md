@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was decided, why, and what it replaced. Add spike answers and measurements here as they come in.
 
+## 2026-12-23: The demo video shows the hug
+
+The owner chose one full version of the demo video for the entry and for social, hug included. This replaces "Keep the hug out of public posts before the stream" in [DEMO_SCRIPT](DEMO_SCRIPT.md). The rule that nothing in the game before round 12 gives the ending away is unchanged.
+
 ## 2026-12-23: Lessons in the ring, and twelve arenas
 
 The owner asked for a full playthrough, an audit against the lessons on the [event page](https://www.inngest.com/12-days-of-workflows), and the visuals taken from "an 8 to a 10". The audit played whole campaigns by autoplay and by hand on the local stack and read each round against that day's door and the course code at `636d9b5`. Rules version `m5-lessons`. Built on a branch; nothing is deployed until the owner merges.
